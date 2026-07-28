@@ -1,0 +1,233 @@
+// Simple toggle interaction for notification switches
+document.querySelectorAll('.profile__toggle').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    const isOn = btn.classList.toggle('profile__toggle--on');
+    btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+  });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+    const currentPage = window.location.pathname.split("/").pop();
+    const navLinks = document.querySelectorAll(".sidebar__nav a");
+
+    navLinks.forEach(link => {
+        if (link.getAttribute("href") === currentPage) {
+            link.classList.add("active");
+        } else {
+            link.classList.remove("active");
+        }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const navLinks = document.querySelectorAll('.navbar__menu .navbar__links:not(.button), .navbar__btn .navbar__links:not(.button)');
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+
+    navLinks.forEach((link) => {
+        const href = link.getAttribute('href');
+        if (href && (href === currentPage || href === `./${currentPage}`)) {
+            link.classList.add('active');
+        }
+
+        link.addEventListener('click', () => {
+            navLinks.forEach((item) => item.classList.remove('active'));
+            link.classList.add('active');
+        });
+    });
+});
+
+// --- Mobile sidebar toggle (User Dashboard, My Tickets, Browse Events, Profile) ---
+document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const openBtn = document.getElementById('sidebarToggle');
+    const closeBtn = document.getElementById('sidebarClose'); // may be null now — that's fine
+
+    // Guard clause: only run this on pages that actually have the sidebar markup
+    if (!sidebar || !overlay || !openBtn) return;   // CHANGED: removed !closeBtn from this check
+
+    function openSidebar() {
+        sidebar.classList.add('is-open');
+        overlay.classList.add('is-visible');
+        document.body.style.overflow = 'hidden'; // stop background scroll while drawer is open
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove('is-open');
+        overlay.classList.remove('is-visible');
+        document.body.style.overflow = '';
+    }
+
+    openBtn.addEventListener('click', openSidebar);
+    if (closeBtn) {                                   // NEW: only attach if the button exists
+        closeBtn.addEventListener('click', closeSidebar);
+    }
+    overlay.addEventListener('click', closeSidebar);
+
+    // Close the drawer automatically when a nav link is tapped
+    document.querySelectorAll('.sidebar__nav a').forEach(function (link) {
+        link.addEventListener('click', closeSidebar);
+    });
+
+    // If the viewport is resized back to desktop width, make sure
+    // the mobile-only classes don't linger.
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 768) {
+            closeSidebar();
+        }
+    });
+});
+// ============================================
+// EVENTS DATA
+// NOTE: The EVENTS array is now defined per-page (in an inline <script>
+// tag before this file loads, OR fetched from Firestore by that page's
+// own JS file, e.g. events-public-preview.js), not here. This lets each
+// page supply real data — Firestore-backed or hardcoded — without
+// conflicting with this shared script.
+// ============================================
+
+// ============================================
+// RENDER EVENTS
+// Two card "modes" rendered from the EVENTS data above:
+//
+//   compact -> image + name + status dot only (events-public-preview.html / navbar previews)
+//   full    -> image + name + description + Details button (user-dashboard.html)
+//
+// Usage: add a container with the attribute data-events-mount="compact"
+// or data-events-mount="full" anywhere in the page, and this script will
+// fill it in automatically once the DOM is ready (or whenever the page's
+// own script calls renderEvents() again after loading Firestore data).
+// ============================================
+
+function renderCompactEventCard(event) {
+    return `
+        <div class="event-mini">
+            <div class="event-mini__img-wrap">
+                <img src="${event.image}" alt="${event.name}" class="event-mini__img">
+                <span class="event-mini__dot event-mini__dot--${event.status}" title="${event.status}"></span>
+            </div>
+            <p class="event-mini__name">${event.name}</p>
+        </div>
+    `;
+}
+
+function renderFullEventCard(event) {
+    return `
+        <div class="events__card">
+            <img src="${event.image}" alt="${event.name}" class="events__img">
+            <div class="events__info">
+                <h3>${event.name}</h3>
+                ${event.date ? `<p class="events__date">${event.date}</p>` : ""}
+                ${event.description ? `<p class="events__desc">${event.description}</p>` : ""}
+                <a href="${event.detailsUrl}" class="events__btn">Details</a>
+            </div>
+        </div>
+    `;
+}
+
+// ============================================
+// SEARCH
+// Reads ?search= from the URL, filters EVENTS by name/description,
+// and renders the result into every [data-events-mount] container.
+// Pulled into a named function so the Enter-key handler below can
+// re-run it without a full page reload.
+// ============================================
+
+function renderEvents() {
+    if (typeof EVENTS === 'undefined') return; // guard: page didn't define EVENTS yet
+
+    const params = new URLSearchParams(window.location.search);
+    const searchTerm = (params.get('search') || '').trim().toLowerCase();
+
+    let eventsToRender = EVENTS;
+    if (searchTerm) {
+        eventsToRender = EVENTS.filter(function (event) {
+            return event.name.toLowerCase().includes(searchTerm) ||
+                   (event.description && event.description.toLowerCase().includes(searchTerm));
+        });
+    }
+
+    document.querySelectorAll("[data-events-mount]").forEach(function (container) {
+        const mode = container.getAttribute("data-events-mount");
+        const renderFn = mode === "full" ? renderFullEventCard : renderCompactEventCard;
+
+        container.innerHTML = eventsToRender.length
+            ? eventsToRender.map(renderFn).join("")
+            : `<p class="events__empty">No events found${searchTerm ? ` for "${searchTerm}"` : ""}.</p>`;
+    });
+
+    // Keep the search box showing what was searched, on whichever page has one
+    if (searchTerm) {
+        document.querySelectorAll('.hero__search').forEach(function (input) {
+            input.value = params.get('search');
+        });
+    }
+}
+
+// CHANGED: script.js can now be loaded dynamically (e.g. by browse-events.js,
+// after Firestore data has already arrived) — meaning DOMContentLoaded may
+// have already fired by the time this line runs, so that listener alone
+// would never call renderEvents(). We now check document.readyState: if the
+// DOM is already parsed by the time this script executes, run immediately;
+// otherwise fall back to waiting for the event as before.
+if (document.readyState === 'loading') {
+    document.addEventListener("DOMContentLoaded", renderEvents);
+} else {
+    renderEvents();
+}
+
+// --- Hero search: Enter key triggers search on any page with .hero__search ---
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.hero__search').forEach(function (input) {
+        input.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+
+            const term = input.value.trim();
+
+            if (document.querySelector('[data-events-mount]')) {
+                const url = new URL(window.location.href);
+                term ? url.searchParams.set('search', term) : url.searchParams.delete('search');
+                window.history.replaceState({}, '', url);
+                renderEvents();
+            } else {
+                // CHANGED: redirect target updated from events-public-view.html
+                // to events-public-preview.html (Firebase-backed events page)
+                window.location.href = term
+                    ? 'events-public-preview.html?search=' + encodeURIComponent(term)
+                    : 'events-public-preview.html';
+            }
+        });
+    });
+});
+
+// --- Mobile hamburger menu toggle ---
+(function () {
+    const toggleBtn = document.getElementById('mobile-menu');
+    const menu = document.getElementById('navbar__menu');
+    const closeBtn = document.getElementById('navbar-close-btn');
+
+    if (!toggleBtn || !menu || !closeBtn) return;
+
+    function openMenu() {
+        menu.classList.add('active');
+        toggleBtn.classList.add('is-active');
+    }
+
+    function closeMenu() {
+        menu.classList.remove('active');
+        toggleBtn.classList.remove('is-active');
+    }
+
+    toggleBtn.addEventListener('click', openMenu);
+    closeBtn.addEventListener('click', closeMenu);
+
+    menu.querySelectorAll('a').forEach(function (link) {
+        link.addEventListener('click', closeMenu);
+    });
+
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 960) {
+            closeMenu();
+        }
+    });
+})();

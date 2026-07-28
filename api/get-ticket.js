@@ -1,0 +1,195 @@
+// api/get-ticket.js
+//
+// Vercel serverless function — replaces get-ticket.php.
+// Issues a ticket for the logged-in user for a given event, generates a
+// signed QR code image, uploads it to Cloudinary, and saves the ticket
+// (including the QR image URL) in Firestore.
+//
+// Firestore layout used:
+//   events/{eventId}                        <- event doc (name, eventDate, venue, etc.)
+//   events/{eventId}/tickets/{ticketDocId}   <- one doc per issued ticket
+//
+// Expects a POST request with:
+//   Authorization: Bearer <firebase-id-token>
+//   body: { eventId: "ml-tournament-2026" }
+//
+// Requires these npm packages (add to package.json):
+//   npm install qrcode cloudinary firebase-admin
+//
+// Requires these Vercel environment variables:
+//   FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+//   CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+//   TICKET_SECRET_KEY  (any long random string — replaces the old PHP constant)
+
+const { initializeApp, cert, getApps } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const crypto = require('crypto');
+const QRCode = require('qrcode');
+const { v2: cloudinary } = require('cloudinary');
+
+if (!getApps().length) {
+    initializeApp({
+        credential: cert({
+            projectId: process.env.FIREBASE_PROJECT_ID,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+            privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+        }),
+    });
+}
+
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+const db = getFirestore();
+const auth = getAuth();
+const TICKET_SECRET_KEY = process.env.TICKET_SECRET_KEY;
+
+function setCors(res) {
+    res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+// Uploads a QR code (as a Data URI) to Cloudinary and returns the hosted URL.
+// Using a Data URI upload avoids ever writing the image to local disk,
+// which matters on Vercel since serverless functions have no persistent
+// filesystem (unlike the old PHP version's `tickets_qr/` folder on a
+// normal server).
+async function uploadQrToCloudinary(qrContent, ticketCode) {
+    const dataUri = await QRCode.toDataURL(qrContent, {
+        errorCorrectionLevel: 'L', // matches QR_ECLEVEL_L from the old PHP version
+        margin: 2,
+        width: 400,
+    });
+
+    const uploadResult = await cloudinary.uploader.upload(dataUri, {
+        folder: 'tickets_qr',
+        public_id: `qr_${ticketCode}`,
+        overwrite: false,
+    });
+
+    return uploadResult.secure_url;
+}
+
+module.exports = async (req, res) => {
+    setCors(res);
+
+    if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+    }
+
+    if (req.method !== 'POST') {
+        res.status(405).json({ status: 'error', message: 'Method not allowed' });
+        return;
+    }
+
+    try {
+        // ---- 1. Auth check (replaces $_SESSION['user_id']) ----
+        const authHeader = req.headers.authorization || '';
+        const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+
+        if (!idToken) {
+            res.status(401).json({ status: 'error', message: 'Not logged in.' });
+            return;
+        }
+
+        let decodedToken;
+        try {
+            decodedToken = await auth.verifyIdToken(idToken);
+        } catch (err) {
+            res.status(401).json({ status: 'error', message: 'Invalid or expired session.' });
+            return;
+        }
+
+        const uid = decodedToken.uid;
+
+        // ---- 2. Look up the event ----
+        const eventId = (req.body && req.body.eventId) || '';
+        if (!eventId) {
+            res.status(400).json({ status: 'error', message: 'No event specified.' });
+            return;
+        }
+
+        const eventRef = db.collection('events').doc(eventId);
+        const eventSnap = await eventRef.get();
+
+        if (!eventSnap.exists) {
+            res.status(404).json({ status: 'error', message: 'Event not found.' });
+            return;
+        }
+
+        const event = eventSnap.data();
+
+        // ---- 3. Look up the current user's profile ----
+        const userSnap = await db.collection('users').doc(uid).get();
+        const currentUser = userSnap.exists ? userSnap.data() : {};
+
+        const attendeeName = currentUser.name || decodedToken.name || 'Attendee';
+        const attendeeEmail = currentUser.email || decodedToken.email || '';
+
+        // ---- 4. Prevent duplicate tickets for the same event ----
+        const ticketsRef = eventRef.collection('tickets');
+        const existing = await ticketsRef
+            .where('attendeeUid', '==', uid)
+            .limit(1)
+            .get();
+
+        if (!existing.empty) {
+            res.status(200).json({
+                status: 'duplicate',
+                message: 'You already have a ticket for this event.',
+                ticketId: existing.docs[0].id,
+            });
+            return;
+        }
+
+        // ---- 5. Generate a unique ticket code ----
+        const ticketCode = crypto.randomBytes(8).toString('hex').toUpperCase();
+
+        // ---- 6. Sign it — this is what makes the QR code unforgeable ----
+        const payload = `${ticketCode}|${eventId}`;
+        const signature = crypto
+            .createHmac('sha256', TICKET_SECRET_KEY)
+            .update(payload)
+            .digest('hex');
+        const qrContent = `${payload}|${signature}`;
+
+        // ---- 7. Generate the QR image and upload it to Cloudinary ----
+        const qrImageUrl = await uploadQrToCloudinary(qrContent, ticketCode);
+
+        // ---- 8. Save the ticket in Firestore ----
+        const ticketData = {
+            ticketCode,
+            eventId,
+            eventName: event.name || '',
+            eventDate: event.eventDate || null,
+            venue: event.venue || '',
+            attendeeUid: uid,
+            attendeeName,
+            attendeeEmail,
+            status: 'issued',           // 'issued' | 'used'
+            signature,
+            qrImageUrl,                  // <-- stored QR image, hosted on Cloudinary
+            scannedAt: null,
+            scannedBy: null,
+            createdAt: FieldValue.serverTimestamp(),
+        };
+
+        const newTicketRef = await ticketsRef.add(ticketData);
+
+        res.status(200).json({
+            status: 'ok',
+            ticketId: newTicketRef.id,
+            ticketCode,
+            qrImageUrl,
+        });
+    } catch (err) {
+        console.error('get-ticket failed:', err);
+        res.status(500).json({ status: 'error', message: 'Could not issue ticket.' });
+    }
+};

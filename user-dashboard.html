@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="dashboard-page">
+
+<div class="mobile-topbar">
+    <button class="sidebar__toggle" id="sidebarToggle" aria-label="Open menu">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+    <span class="mobile-topbar__logo">OLLC EventPass</span>
+</div>
+
+<div class="sidebar__overlay" id="sidebarOverlay"></div>
+
+<div class="dashboard__container">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__header">
+            <div class="sidebar__profile" id="sidebarProfile">
+                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
+                    <div class="sidebar__profile-avatar" id="sidebarAvatar">?</div>
+                    <span class="sidebar__profile-name" id="sidebarName">Loading...</span>
+                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
+                </button>
+                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
+                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="user-dashboard.html" class="active"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
+            <a href="browse-events.html"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard__content">
+        <header class="dashboard__welcome" id="home">
+            <div class="dashboard__welcome-text">
+                <span class="dashboard__welcome-eyebrow">DASHBOARD</span>
+                <h1>Welcome back, <span class="highlight" id="username">User</span>!</h1>
+                <p>Ready for your next event? Here's what's happening.</p>
+            </div>
+            <div class="dashboard__welcome-icon">
+                <i class="fa-solid fa-ticket"></i>
+            </div>
+        </header>
+
+        <section class="stats">
+            <div class="stat-card">
+                <h3 id="activeTicketsCount">0</h3>
+                <p>Active Tickets</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalEventsCount">0</h3>
+                <p>Total Events</p>
+            </div>
+        </section>
+
+        <section class="recent-tickets">
+            <h2>Your Upcoming Tickets</h2>
+            <div id="ticketsContainer">
+                <p class="recent-tickets__empty">Loading your tickets...</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="script.js"></script>
+<script type="module" src="user-dashboard.js"></script>
+<script>
+    (function () {
+        var trigger = document.getElementById('sidebarProfileTrigger');
+        var dropdown = document.getElementById('sidebarProfileDropdown');
+        var profile = document.getElementById('sidebarProfile');
+        if (!trigger || !dropdown || !profile) return;
+
+        trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = profile.classList.toggle('open');
+            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!profile.contains(e.target)) {
+                profile.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    })();
+</script>
+</body>
+</html>

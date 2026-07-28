@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Tickets - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="dashboard-page">
+
+<!-- Mobile-only topbar with hamburger toggle -->
+<div class="mobile-topbar">
+    <button class="sidebar__toggle" id="sidebarToggle" aria-label="Open menu">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+    <span class="mobile-topbar__logo">OLLC EventPass</span>
+</div>
+
+<!-- Overlay shown behind the sidebar on mobile when it's open -->
+<div class="sidebar__overlay" id="sidebarOverlay"></div>
+
+<div class="dashboard__container">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__header">
+            <div class="sidebar__profile" id="sidebarProfile">
+                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
+                    <div class="sidebar__profile-avatar" id="sidebarAvatar">U</div>
+                    <span class="sidebar__profile-name" id="sidebarName">User</span>
+                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
+                </button>
+                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
+                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+                </div>
+            </div>
+            <button class="sidebar__close" id="sidebarClose" aria-label="Close menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="user-dashboard.html"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="my-tickets.html" class="active"><i class="fa-solid fa-ticket"></i> My Tickets</a>
+            <a href="browse-events.html"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard__content">
+        <section class="mytickets mytickets--embedded">
+            <h1>My Tickets</h1>
+            <div class="ticket__container" id="ticketContainer">
+                <p class="recent-tickets__empty" id="ticketLoading">Loading your tickets…</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="script.js"></script>
+
+<!-- Firebase SDK (v10 modular, via CDN) -->
+<script type="module">
+    import { auth, db } from './firebase-config.js';
+    import {
+        onAuthStateChanged,
+        signOut
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+        doc,
+        getDoc,
+        collection,
+        query,
+        where,
+        orderBy,
+        getDocs
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const ticketContainer = document.getElementById('ticketContainer');
+    const sidebarAvatar = document.getElementById('sidebarAvatar');
+    const sidebarName = document.getElementById('sidebarName');
+
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+            // Not logged in — send back to login
+            window.location.href = "login.html";
+            return;
+        }
+
+        // Load user profile info for the sidebar
+        try {
+            const userSnap = await getDoc(doc(db, "users", user.uid));
+            if (userSnap.exists()) {
+                const userData = userSnap.data();
+                sidebarName.textContent = userData.name || user.email || "User";
+                if (userData.avatar) {
+                    sidebarAvatar.style.backgroundImage = `url('${userData.avatar}')`;
+                    sidebarAvatar.style.backgroundSize = "cover";
+                    sidebarAvatar.style.backgroundPosition = "center";
+                    sidebarAvatar.textContent = "";
+                } else {
+                    sidebarAvatar.textContent = (userData.name || user.email || "U").charAt(0).toUpperCase();
+                }
+            }
+        } catch (err) {
+            console.error("Failed to load user profile:", err);
+        }
+
+        // Load this user's tickets
+        loadTickets(user);
+    });
+
+    async function loadTickets(user) {
+        try {
+            const ticketsRef = collection(db, "tickets");
+            const q = query(
+                ticketsRef,
+                where("attendeeEmail", "==", user.email),
+                orderBy("createdAt", "desc")
+            );
+            const snapshot = await getDocs(q);
+
+            if (snapshot.empty) {
+                ticketContainer.innerHTML =
+                    '<p class="recent-tickets__empty">You have no tickets yet. <a href="browse-events.html">Browse events</a> to get one.</p>';
+                return;
+            }
+
+            let html = "";
+            snapshot.forEach((docSnap) => {
+                const ticket = docSnap.data();
+                html += renderTicketCard(ticket);
+            });
+            ticketContainer.innerHTML = html;
+        } catch (err) {
+            console.error("Failed to load tickets:", err);
+            ticketContainer.innerHTML =
+                '<p class="recent-tickets__empty">Something went wrong loading your tickets. Please try again later.</p>';
+        }
+    }
+
+    function renderTicketCard(ticket) {
+        const statusLabel = ticket.status === "issued" ? "Valid" : "Used";
+        return `
+        <div class="ticket__card">
+            <div class="ticket__ticket-header">
+                <span class="ticket__tag">Admit One</span>
+                <span class="ticket__status">${escapeHtml(statusLabel)}</span>
+            </div>
+            <div class="ticket__grid">
+                <div class="ticket__details">
+                    <p class="ticket__event_name">OLLC EventPass</p>
+                    <p class="ticket__info">Ticket Number: <strong>#${escapeHtml(ticket.ticketCode || "")}</strong></p>
+                    <p class="ticket__info">Event: ${escapeHtml(ticket.eventName || "")}</p>
+                    <p class="ticket__info">Date: ${escapeHtml(ticket.eventDate || "")}</p>
+                    <p class="ticket__info">venue: ${escapeHtml(ticket.venue || "")}</p>
+                </div>
+                <div class="ticket__qr-block">
+                    <img src="${escapeHtml(ticket.qrPath || "")}" alt="Ticket QR code">
+                    <p class="ticket__qr-label">Scan at entry</p>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // Sidebar profile chevron dropdown (Edit Profile)
+    (function () {
+        var trigger = document.getElementById('sidebarProfileTrigger');
+        var dropdown = document.getElementById('sidebarProfileDropdown');
+        var profile = document.getElementById('sidebarProfile');
+        if (!trigger || !dropdown || !profile) return;
+
+        trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = profile.classList.toggle('open');
+            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!profile.contains(e.target)) {
+                profile.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    })();
+</script>
+</body>
+</html>

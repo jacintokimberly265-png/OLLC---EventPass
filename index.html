@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body class="home-page">
+
+<div class="page-wrapper">
+
+        <!-- BACKGROUND WATERMARKS FLOATING OVER SECTIONS -->
+        <img src="images/logo-cropped.png" class="global-watermark watermark-top-right" alt="">
+
+<header>
+    <nav class="navbar">
+        <div class="navbar__container">
+           <a href="index.html" id="navbar__logo">
+    <div class="logo__icon-container">
+       <img src="images/logo-cropped.png" alt="OLLC EventPass Logo" class="logo__icon-img">
+    </div>
+    <div class="logo__text">
+        <span class="logo__title">OLLC EventPass</span>
+        <span class="logo__subtitle">Our Lady of Lourdes College</span>
+    </div>
+</a>
+            <ul class="navbar__menu" id="navbar__menu">
+                <li class="navbar__close-item">
+                    <button class="navbar__close" id="navbar-close-btn" aria-label="Close menu">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </li>
+                <li class="navbar__item"><a href="index.html#home" class="navbar__links">
+                    <i class="fa-solid fa-house"></i> Home</a></li>
+                <li class="navbar__item"><a href="index.html#features" class="navbar__links">
+                    <i class="fa-solid fa-star"></i> Features</a></li>
+                <li class="navbar__item"><a href="events-public-preview.html" class="navbar__links">
+                    <i class="fa-solid fa-calendar-days"></i> Events</a></li>
+                <li class="navbar__btn mobile"><a href="signup.html" class="navbar__links button">Sign Up</a></li>
+            </ul>
+
+            <div class="navbar__btn desktop">
+                <a href="signup.html" class="navbar__links button">Sign Up</a>
+            </div>
+
+            <!-- Hamburger toggle, only visible on mobile via CSS media query -->
+            <div class="navbar__toggle" id="mobile-menu">
+                <i class="fa-solid fa-bars"></i>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<main>
+    <section class="hero">
+        <div class="hero__container">
+            <h1 class="hero__heading">Smart Event</h1>
+            <p class="hero__description">Ticketing System</p>
+            <p class="hero__subtext">Discover, register, and manage your event passes all in one place. Experience seamless entry with our smart QR code system.</p>
+            <div class="hero__btns">
+                <div class="hero__search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass hero__search-icon"></i>
+                    <input type="text" id="heroSearch" class="hero__search" placeholder="Search...">
+                </div>
+                <a href="events-public-preview.html" style="text-decoration: none;">
+                    <button class="hero__event-btn">Events</button>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="home-features" id="features">
+         <img src="images/logo-cropped.png" class="watermark-logo" alt="">
+        <div class="home-features__container">
+            <h2 class="home-features__heading">Features</h2>
+
+            <div class="home-features__grid">
+                <div class="home-features__card">
+                    <div class="home-features__icon">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <h3 class="home-features__title">Discover Events</h3>
+                    <p class="home-features__text">Find the best concerts, conferences, and meetups near you.</p>
+                </div>
+
+                <div class="home-features__card">
+                    <div class="home-features__icon">
+                        <i class="fa-solid fa-clipboard-list"></i>  
+                    </div>
+                    <h3 class="home-features__title">Easy Registration</h3>
+                    <p class="home-features__text">Sign up for events in just a few clicks with secure checkout.</p>
+                </div>
+
+                <div class="home-features__card">
+                    <div class="home-features__icon">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </div>
+                    <h3 class="home-features__title">Smart Entry</h3>
+                    <p class="home-features__text">Use your digital QR code ticket for fast and contactless check-in.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="footer__container">
+        <p class="footer__copy">©2026 OLLC EventPass</p>
+        <div class="footer__links">
+            <a href="privacy-policy.html">Privacy Policy</a>
+            <a href="terms-of-service.html">Terms of Service</a>
+            <a href="support.html">Support</a>
+        </div>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+
+</body>
+</html>

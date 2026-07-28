@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="signup-body">
+    <div class="signup__wrapper">
+        <div class="signup__card">
+            <div class="signup__visual">
+                <h1>&ldquo;Fast, Easy Event Access&rdquo;</h1>
+                <p>Create your account to get instant digital passes, discover events, and check in with a simple QR code.</p>
+                <img src="images/logo-cropped.png" alt="OLLC EventPass Logo" class="signup__visual-logo">
+            </div>
+
+            <div class="signup__form-container">
+                <form class="signup__form" id="signupForm">
+                    <h2>Create Account</h2>
+
+                    <p id="signupError" style="color:red; display:none;"></p>
+
+                    <div class="signup__field">
+                        <input id="signupName" name="name" type="text" placeholder=" " required>
+                        <label for="signupName">Name</label>
+                    </div>
+
+                    <div class="signup__field">
+                        <input id="signupEmail" name="email" type="email" placeholder=" " required>
+                        <label for="signupEmail">Email</label>
+                    </div>
+
+                    <div class="signup__field">
+                        <input id="signupPassword" name="password" type="password" placeholder=" " required>
+                        <label for="signupPassword">Password</label>
+                    </div>
+
+                    <div class="signup__field">
+                        <input id="signupConfirmPassword" name="confirm_password" type="password" placeholder=" " required>
+                        <label for="signupConfirmPassword">Confirm Password</label>
+                    </div>
+
+                    <div class="signup__checkbox">
+                        <input type="checkbox" id="terms" required>
+                        <label for="terms">I agree on Privacy Policy and Terms of Service</label>
+                    </div>
+
+                    <button type="submit" class="signup__btn">Sign up</button>
+
+                    <p class="signup__login-link">
+                        Already have an account? <a href="login.html">Log In</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script type="module" src="signup.js"></script>
+</body>
+</html>

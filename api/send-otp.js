@@ -1,0 +1,117 @@
+// api/send-otp.js
+//
+// Vercel serverless function — generates a 6-digit OTP, stores it in
+// Firestore with a 5-minute expiry, and emails it via Nodemailer +
+// Gmail SMTP. Replaces the OTP-generation half of verify-otp.php.
+//
+// Called AFTER Firebase Auth email/password sign-in succeeds on the
+// client, as a second-factor step. Expects a valid Firebase ID token
+// so it knows which user to send the code to.
+//
+// Data model addition (Firestore):
+//   users/{uid}.otp_code        -> string, 6 digits
+//   users/{uid}.otp_expires_at  -> Firestore Timestamp
+
+const { initializeApp, cert, getApps } = require('firebase-admin/app');
+const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+const nodemailer = require('nodemailer');
+
+if (!getApps().length) {
+    initializeApp({
+        credential: cert({
+            projectId: process.env.FIREBASE_PROJECT_ID,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+            privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+        }),
+    });
+}
+
+const db = getFirestore();
+const auth = getAuth();
+
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD,
+    },
+});
+
+function setCors(res) {
+    res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+module.exports = async (req, res) => {
+    setCors(res);
+
+    if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+    }
+
+    if (req.method !== 'POST') {
+        res.status(405).json({ status: 'error', message: 'Method not allowed' });
+        return;
+    }
+
+    const authHeader = req.headers.authorization || '';
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+
+    if (!idToken) {
+        res.status(401).json({ status: 'error', message: 'Not authorized' });
+        return;
+    }
+
+    let decodedToken;
+    try {
+        decodedToken = await auth.verifyIdToken(idToken);
+    } catch (err) {
+        res.status(401).json({ status: 'error', message: 'Not authorized' });
+        return;
+    }
+
+    const uid = decodedToken.uid;
+
+    try {
+        const userRef = db.collection('users').doc(uid);
+        const userSnap = await userRef.get();
+
+        if (!userSnap.exists) {
+            res.status(404).json({ status: 'error', message: 'User not found' });
+            return;
+        }
+
+        const userData = userSnap.data();
+        const email = userData.email || decodedToken.email;
+
+        if (!email) {
+            res.status(400).json({ status: 'error', message: 'No email on file' });
+            return;
+        }
+
+        // Generate a 6-digit code
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        const expiresAt = Timestamp.fromMillis(Date.now() + 5 * 60 * 1000); // +5 minutes
+
+        await userRef.update({
+            otp_code: otp,
+            otp_expires_at: expiresAt,
+        });
+
+        await transporter.sendMail({
+            from: `"OLLC EventPass" <${process.env.GMAIL_USER}>`,
+            to: email,
+            subject: 'Your OLLC EventPass verification code',
+            text: `Your verification code is ${otp}. It expires in 5 minutes.`,
+            html: `<p>Your verification code is <strong>${otp}</strong>.</p><p>It expires in 5 minutes.</p>`,
+        });
+
+        res.status(200).json({ status: 'success', message: 'Code sent' });
+    } catch (err) {
+        console.error('send-otp failed:', err);
+        res.status(500).json({ status: 'error', message: 'Could not send code, try again' });
+    }
+};

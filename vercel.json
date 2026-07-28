@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/scan-ticket.js": {
+      "maxDuration": 10
+    }
+  }
+}

@@ -1,0 +1,88 @@
+// api/search-events.js
+//
+// Vercel serverless function — replaces search-events.php.
+// Searches the Firestore "events" collection by name/description/venue.
+// Firestore has no native LIKE/contains query, so we fetch and filter
+// in memory (fine at this scale — same LIMIT 50 cap as the old query).
+
+const { initializeApp, cert, getApps } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+
+if (!getApps().length) {
+    initializeApp({
+        credential: cert({
+            projectId: process.env.FIREBASE_PROJECT_ID,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+            privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+        }),
+    });
+}
+
+const db = getFirestore();
+
+function setCors(res) {
+    res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+module.exports = async (req, res) => {
+    setCors(res);
+
+    if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+    }
+
+    if (req.method !== 'GET') {
+        res.status(405).json({ status: 'error', message: 'Method not allowed' });
+        return;
+    }
+
+    try {
+        // CHANGED: accept either ?q= or ?search= so this endpoint works
+        // no matter which param name the calling frontend script uses
+        // (script.js's Enter-key handler currently sets `search`, while
+        // this endpoint originally only read `q`).
+        const rawSearch = req.query.q || req.query.search || '';
+        const search = rawSearch.trim().toLowerCase();
+
+        const snapshot = await db
+            .collection('events')
+            .orderBy('created_at', 'desc')
+            .limit(50)
+            .get();
+
+        let events = snapshot.docs.map((doc) => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                name: data.name,
+                description: data.description,
+                image: data.image,
+                status: data.status,
+                date: data.event_date,
+                venue: data.venue,
+            };
+        });
+
+        if (search) {
+            events = events.filter((event) =>
+                (event.name || '').toLowerCase().includes(search) ||
+                (event.description || '').toLowerCase().includes(search) ||
+                (event.venue || '').toLowerCase().includes(search)
+            );
+        }
+
+        // Build detailsUrl (points to the Firebase-based events page now)
+        events = events.map((event) => ({
+            ...event,
+            detailsUrl: `event-details.html?id=${encodeURIComponent(event.id)}`,
+        }));
+
+        res.status(200).json(events);
+    } catch (err) {
+        console.error('search-events failed:', err);
+        res.status(500).json({ status: 'error', message: 'Could not fetch events' });
+    }
+};

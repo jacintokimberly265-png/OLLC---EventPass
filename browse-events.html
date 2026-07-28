@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Events - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<style>
+    .events__title {
+        display: inline-block;
+        animation: floatText 3s ease-in-out infinite;
+    }
+
+    @keyframes floatText {
+        0%, 100% {
+            transform: translateY(0px);
+            text-shadow: 0 0 10px rgba(0, 195, 255, 0.4);
+        }
+        50% {
+            transform: translateY(-8px);
+            text-shadow: 0 0 20px rgba(8, 0, 255, 0.99);
+        }
+    }
+</style>
+<body class="dashboard-page">
+
+<!-- Mobile-only topbar with hamburger toggle -->
+<div class="mobile-topbar">
+    <button class="sidebar__toggle" id="sidebarToggle" aria-label="Open menu">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+    <span class="mobile-topbar__logo">OLLC EventPass</span>
+</div>
+
+<!-- Overlay shown behind the sidebar on mobile when it's open -->
+<div class="sidebar__overlay" id="sidebarOverlay"></div>
+
+<div class="dashboard__container">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__header">
+            <div class="sidebar__profile" id="sidebarProfile">
+                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
+                    <div class="sidebar__profile-avatar" id="sidebarAvatar">U</div>
+                    <span class="sidebar__profile-name" id="sidebarName">User</span>
+                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
+                </button>
+                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
+                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+                </div>
+            </div>
+            <button class="sidebar__close" id="sidebarClose" aria-label="Close menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="user-dashboard.html"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
+            <a href="browse-events.html" class="active"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard__content">
+        <section class="events events--embedded">
+           <h1 class="events__title">Explore Events</h1>
+            <!-- Full view: image + name + description + Details button -->
+            <div class="events__container" data-events-mount="full"></div>
+        </section>
+    </main>
+</div>
+
+<script src="script.js"></script>
+<script type="module" src="browse-events.js"></script>
+</body>
+</html>
