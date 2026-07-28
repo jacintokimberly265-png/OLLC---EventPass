@@ -66,7 +66,7 @@
     import {
         doc,
         getDoc,
-        collection,
+        collectionGroup,
         query,
         where,
         orderBy,
@@ -109,12 +109,12 @@
 
     async function loadTickets(user) {
         try {
-            const ticketsRef = collection(db, "tickets");
-            const q = query(
-                ticketsRef,
-                where("attendeeEmail", "==", user.email),
-                orderBy("createdAt", "desc")
-            );
+            const ticketsRef = collectionGroup(db, "tickets");
+const q = query(
+    ticketsRef,
+    where("attendeeUid", "==", user.uid),
+    orderBy("createdAt", "desc")
+);
             const snapshot = await getDocs(q);
 
             if (snapshot.empty) {
@@ -149,11 +149,11 @@
                     <p class="ticket__event_name">OLLC EventPass</p>
                     <p class="ticket__info">Ticket Number: <strong>#${escapeHtml(ticket.ticketCode || "")}</strong></p>
                     <p class="ticket__info">Event: ${escapeHtml(ticket.eventName || "")}</p>
-                    <p class="ticket__info">Date: ${escapeHtml(ticket.eventDate || "")}</p>
+                    <p class="ticket__info">Date: ${escapeHtml(ticket.eventDate?.toDate ? ticket.eventDate.toDate().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : (ticket.eventDate || ""))}</p>
                     <p class="ticket__info">venue: ${escapeHtml(ticket.venue || "")}</p>
                 </div>
                 <div class="ticket__qr-block">
-                    <img src="${escapeHtml(ticket.qrPath || "")}" alt="Ticket QR code">
+                    <img src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code">
                     <p class="ticket__qr-label">Scan at entry</p>
                 </div>
             </div>
