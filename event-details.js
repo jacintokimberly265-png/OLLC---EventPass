@@ -22,7 +22,7 @@ const sidebarAvatar = document.getElementById('sidebarAvatar');
 const sidebarName = document.getElementById('sidebarName');
 const eventContainer = document.getElementById('eventContainer');
 
-let currentEventId = null; // CHANGED: kept in scope so the Register button handler can read it
+let currentEventId = null; // kept in scope so the Register button handler can read it
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -70,9 +70,12 @@ async function loadEvent() {
 }
 
 function renderEvent(eventId, event) {
-    currentEventId = eventId; // CHANGED: store for the Register button handler
+    currentEventId = eventId; // store for the Register button handler
 
     document.title = `${event.name || 'Event'} - OLLC EventPass`;
+
+    const hasPrice = event.price !== undefined && event.price !== null && Number(event.price) > 0;
+    const priceDisplay = hasPrice ? `₱${Number(event.price).toFixed(2)}` : 'Free';
 
     eventContainer.innerHTML = `
         <a href="browse-events.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
@@ -85,11 +88,12 @@ function renderEvent(eventId, event) {
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(event.venue || '')}</span>
                 </div>
                 <p>${escapeHtml(event.description || '')}</p>
-                <!-- CHANGED: was <a href="get-ticket.php?event_id=..."> — now a
-                     button that calls api/get-ticket.js via handleRegisterClick,
-                     since ticket issuing now needs a POST request with an
-                     Authorization header (Firebase ID token), which a plain
-                     link/GET request can't send. -->
+                <p class="event-price"><strong>${priceDisplay}</strong></p>
+                <!-- CHANGED: Register now starts a PayMongo GCash payment via
+                     api/create-payment.js instead of issuing a free ticket
+                     directly via api/get-ticket.js. The actual ticket is only
+                     created after PayMongo confirms payment, via
+                     api/paymongo-webhook.js. -->
                 <button type="button" id="registerBtn" class="btn-register">Register Now!</button>
             </div>
         </div>
@@ -113,14 +117,14 @@ async function handleRegisterClick() {
     }
 
     // Basic loading state so the button can't be double-clicked while the
-    // request (auth check + QR generation + Cloudinary upload) is in flight.
+    // payment link is being created.
     btn.disabled = true;
-    btn.textContent = "Getting your ticket...";
+    btn.textContent = "Starting payment...";
 
     try {
         const idToken = await user.getIdToken();
 
-        const res = await fetch('/api/get-ticket', {
+        const res = await fetch('/api/create-payment', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -131,23 +135,27 @@ async function handleRegisterClick() {
 
         const data = await res.json();
 
-        if (data.status === 'duplicate') {
+        if (res.status === 409) {
             alert('You already have a ticket for this event.');
             window.location.href = 'my-tickets.html';
             return;
         }
 
-        if (data.status !== 'ok') {
-            alert(data.message || 'Could not get ticket. Please try again.');
+        if (data.status !== 'success' || !data.checkoutUrl) {
+            alert(data.message || 'Could not start payment. Please try again.');
             btn.disabled = false;
             btn.textContent = "Register Now!";
             return;
         }
 
-        // Success — go see the new ticket.
-        window.location.href = 'my-tickets.html';
+        // Redirect to PayMongo's GCash checkout page.
+        // After payment, PayMongo sends the user back to payment-success.html,
+        // and the actual ticket is created by paymongo-webhook.js once the
+        // payment is confirmed server-side.
+        window.location.href = data.checkoutUrl;
+
     } catch (err) {
-        console.error('Failed to get ticket:', err);
+        console.error('Failed to start payment:', err);
         alert('Something went wrong. Please try again.');
         btn.disabled = false;
         btn.textContent = "Register Now!";

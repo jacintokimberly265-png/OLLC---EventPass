@@ -16,9 +16,8 @@
 // This prevents a user from getting a free ticket by just calling
 // this endpoint without actually paying.
 //
-// Assumption: events/{eventId} has a numeric `price` field, in PHP pesos
-// (e.g. price: 250 means ₱250.00). Adjust the field name below if yours
-// differs.
+// Event field: events/{eventId} has a `name` field (event title) and a
+// numeric `price` field, in PHP pesos (e.g. price: 250 means ₱250.00).
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -145,7 +144,7 @@ module.exports = async (req, res) => {
                         },
                         currency: 'PHP',
                         capture_type: 'automatic',
-                        description: `Ticket: ${eventData.title || eventId}`,
+                        description: `Ticket: ${eventData.name || eventId}`,
                         metadata: {
                             uid,
                             eventId,
