@@ -94,7 +94,7 @@ function renderEvent(eventId, event) {
                      directly via api/get-ticket.js. The actual ticket is only
                      created after PayMongo confirms payment, via
                      api/paymongo-webhook.js. -->
-                <button type="button" id="registerBtn" class="btn-register">Register Now!</button>
+                <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
             </div>
         </div>
     `;
@@ -158,7 +158,7 @@ async function handleRegisterClick() {
         console.error('Failed to start payment:', err);
         alert('Something went wrong. Please try again.');
         btn.disabled = false;
-        btn.textContent = "Register Now!";
+        btn.textContent = "Buy Ticket";
     }
 }
 
