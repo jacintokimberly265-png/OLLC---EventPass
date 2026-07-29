@@ -72,6 +72,26 @@
     </main>
 </div>
 
+  <div class="placeholder-text">
+        <h1>Ollie Chat Test Page</h1>
+        <p>Click the chat bubble in the bottom-right corner to test Ollie.</p>
+    </div>
+
+    <!-- ==================== OLLIE CHAT WIDGET ==================== -->
+    <button id="ollie-bubble" aria-label="Chat with Ollie">💬</button>
+
+    <div id="ollie-window">
+        <div id="ollie-header">
+            <span class="title">💬 Ollie — OLLC EventPass</span>
+            <button class="close-btn" id="ollie-close">✕</button>
+        </div>
+        <div id="ollie-messages"></div>
+        <div id="ollie-input-row">
+            <input type="text" id="ollie-input" placeholder="Ask Ollie anything...">
+            <button id="ollie-send">Send</button>
+        </div>
+    </div>
+
 <script src="script.js"></script>
 <script type="module" src="user-dashboard.js"></script>
 <script>
@@ -94,6 +114,76 @@
             }
         });
     })();
+
+    (function () {
+        const CHATBOT_ENDPOINT = "https://ollc-eventpass.vercel.app/api/chatbot";
+
+        const bubble = document.getElementById('ollie-bubble');
+        const win = document.getElementById('ollie-window');
+        const closeBtn = document.getElementById('ollie-close');
+        const messagesEl = document.getElementById('ollie-messages');
+        const input = document.getElementById('ollie-input');
+        const sendBtn = document.getElementById('ollie-send');
+
+        let hasGreeted = false;
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = 'ollie-msg ' + sender;
+            div.textContent = text;
+            messagesEl.appendChild(div);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            return div;
+        }
+
+        bubble.addEventListener('click', () => {
+            win.classList.toggle('open');
+            if (win.classList.contains('open') && !hasGreeted) {
+                addMessage("Hi! I'm Ollie 👋 Ask me anything about events or tickets on OLLC EventPass!", 'bot');
+                hasGreeted = true;
+            }
+        });
+
+        closeBtn.addEventListener('click', () => win.classList.remove('open'));
+
+        async function sendMessage() {
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+            sendBtn.disabled = true;
+
+            const typingEl = addMessage('Ollie is typing...', 'typing');
+
+            try {
+                const res = await fetch(CHATBOT_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text })
+                });
+                const data = await res.json();
+
+                typingEl.remove();
+
+                if (data.status === 'success') {
+                    addMessage(data.reply, 'bot');
+                } else {
+                    addMessage(data.message || "Sorry, something went wrong.", 'bot');
+                }
+            } catch (err) {
+                typingEl.remove();
+                addMessage("Network error — please try again.", 'bot');
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    })();    
 </script>
 </body>
 </html>
