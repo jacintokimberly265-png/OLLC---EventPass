@@ -3,10 +3,15 @@
 // Vercel serverless function — checks the submitted 6-digit code
 // against the one stored in Firestore, and clears it once used.
 // Replaces the verification half of verify-otp.php.
+//
+// Includes brute-force protection: locks out after 5 failed attempts
+// per code (reset whenever send-otp.js issues a new one), and uses a
+// timing-safe comparison for the OTP check.
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
+const crypto = require('crypto');
 
 if (!getApps().length) {
     initializeApp({
@@ -21,10 +26,21 @@ if (!getApps().length) {
 const db = getFirestore();
 const auth = getAuth();
 
+const MAX_FAILED_ATTEMPTS = 5;
+
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+// Timing-safe 6-digit OTP comparison
+function otpsMatch(entered, stored) {
+    if (!entered || !stored) return false;
+    const enteredBuf = Buffer.from(String(entered).padEnd(6, ' '));
+    const storedBuf = Buffer.from(String(stored).padEnd(6, ' '));
+    return enteredBuf.length === storedBuf.length &&
+        crypto.timingSafeEqual(enteredBuf, storedBuf);
 }
 
 module.exports = async (req, res) => {
@@ -76,18 +92,38 @@ module.exports = async (req, res) => {
         const userData = userSnap.data();
         const storedOtp = userData.otp_code;
         const expiresAt = userData.otp_expires_at;
-
+        const failedAttempts = userData.otp_failed_attempts || 0;
         const notExpired = expiresAt && expiresAt.toMillis() > Date.now();
 
-        if (!storedOtp || enteredOtp !== storedOtp || !notExpired) {
+        // ---- Lockout check ----
+        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+            res.status(429).json({
+                status: 'error',
+                message: 'Too many incorrect attempts. Please request a new code.',
+            });
+            return;
+        }
+
+        // ---- No code / expired code ----
+        if (!storedOtp || !notExpired) {
             res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
             return;
         }
 
-        // Clear the code so it can't be reused, mark verified for this session
+        // ---- Wrong code: increment attempts, then reject ----
+        if (!otpsMatch(enteredOtp, storedOtp)) {
+            await userRef.update({
+                otp_failed_attempts: FieldValue.increment(1),
+            });
+            res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
+            return;
+        }
+
+        // ---- Success: clear the code and the attempt counter ----
         await userRef.update({
             otp_code: FieldValue.delete(),
             otp_expires_at: FieldValue.delete(),
+            otp_failed_attempts: FieldValue.delete(),
         });
 
         res.status(200).json({

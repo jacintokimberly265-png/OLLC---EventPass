@@ -9,13 +9,15 @@
 // so it knows which user to send the code to.
 //
 // Data model addition (Firestore):
-//   users/{uid}.otp_code        -> string, 6 digits
-//   users/{uid}.otp_expires_at  -> Firestore Timestamp
+//   users/{uid}.otp_code            -> string, 6 digits
+//   users/{uid}.otp_expires_at      -> Firestore Timestamp
+//   users/{uid}.otp_failed_attempts -> number, resets to 0 on each new code
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
-const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
 
 if (!getApps().length) {
     initializeApp({
@@ -37,6 +39,9 @@ const transporter = nodemailer.createTransport({
         pass: process.env.GMAIL_APP_PASSWORD,
     },
 });
+
+const OTP_TTL_MS = 5 * 60 * 1000;       // 5 minutes
+const RESEND_COOLDOWN_MS = 60 * 1000;   // 60 seconds between sends
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -92,13 +97,32 @@ module.exports = async (req, res) => {
             return;
         }
 
-        // Generate a 6-digit code
-        const otp = String(Math.floor(100000 + Math.random() * 900000));
-        const expiresAt = Timestamp.fromMillis(Date.now() + 5 * 60 * 1000); // +5 minutes
+        // ---- Rate limit: block resend within cooldown window ----
+        // last-sent time = expiry timestamp minus the TTL we originally set
+        if (userData.otp_expires_at) {
+            const lastSentAt = userData.otp_expires_at.toMillis() - OTP_TTL_MS;
+            const msSinceLastSend = Date.now() - lastSentAt;
 
+            if (msSinceLastSend < RESEND_COOLDOWN_MS) {
+                const waitSeconds = Math.ceil((RESEND_COOLDOWN_MS - msSinceLastSend) / 1000);
+                res.status(429).json({
+                    status: 'error',
+                    message: `Please wait ${waitSeconds}s before requesting another code`,
+                });
+                return;
+            }
+        }
+
+        // ---- Generate a cryptographically secure 6-digit code ----
+        const otp = String(crypto.randomInt(100000, 1000000));
+        const expiresAt = Timestamp.fromMillis(Date.now() + OTP_TTL_MS);
+
+        // New code = fresh attempt counter, so a legit resend isn't
+        // penalized by earlier wrong guesses on the old code
         await userRef.update({
             otp_code: otp,
             otp_expires_at: expiresAt,
+            otp_failed_attempts: 0,
         });
 
         await transporter.sendMail({
