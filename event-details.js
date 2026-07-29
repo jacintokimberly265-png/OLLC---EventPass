@@ -144,7 +144,7 @@ async function handleRegisterClick() {
         if (data.status !== 'success' || !data.checkoutUrl) {
             alert(data.message || 'Could not start payment. Please try again.');
             btn.disabled = false;
-            btn.textContent = "Register Now!";
+            btn.textContent = "Buy Ticket";
             return;
         }
 
