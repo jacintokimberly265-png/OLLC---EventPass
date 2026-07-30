@@ -88,18 +88,14 @@ function renderEvent(eventId, event) {
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(event.venue || '')}</span>
                 </div>
                 <p>${escapeHtml(event.description || '')}</p>
-                <p class="event-price"><strong>${priceDisplay}</strong></p>
                 <!-- CHANGED: Register now starts a PayMongo GCash payment via
                      api/create-payment.js instead of issuing a free ticket
                      directly via api/get-ticket.js. The actual ticket is only
                      created after PayMongo confirms payment, via
                      api/paymongo-webhook.js. -->
                 <div class="purchase-row">
-                    <div class="quantity-box" aria-label="Quantity: 1 (fixed, one ticket per purchase)">
-                        <span class="quantity-label">Quantity:</span>
-                        <span class="quantity-value">1</span>
-                    </div>
                     <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
+                    <span class="event-price"><strong>${priceDisplay}</strong></span>
                 </div>
             </div>
         </div>
