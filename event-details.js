@@ -94,7 +94,13 @@ function renderEvent(eventId, event) {
                      directly via api/get-ticket.js. The actual ticket is only
                      created after PayMongo confirms payment, via
                      api/paymongo-webhook.js. -->
-                <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
+                <div class="purchase-row">
+                    <div class="quantity-box" aria-label="Quantity: 1 (fixed, one ticket per purchase)">
+                        <span class="quantity-label">Quantity:</span>
+                        <span class="quantity-value">1</span>
+                    </div>
+                    <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
+                </div>
             </div>
         </div>
     `;
