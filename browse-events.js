@@ -74,6 +74,10 @@ async function loadEvents() {
                       })
                     : e.eventDate,
                 description: e.description,
+                // NEW: price and venue for the redesigned event card
+                // (title + price row, location line under it).
+                price: e.price ?? null,
+                venue: e.venue || e.location || "",
                 detailsUrl: `event-details.html?id=${encodeURIComponent(docSnap.id)}`
             });
         });

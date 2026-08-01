@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Two card "modes" rendered from the EVENTS data above:
 //
 //   compact -> image + name + status dot only (events-public-preview.html / navbar previews)
-//   full    -> image + name + description + Details button (user-dashboard.html)
+//   full    -> image + date badge + title/price + venue + Buy Ticket Now button (user-dashboard.html)
 //
 // Usage: add a container with the attribute data-events-mount="compact"
 // or data-events-mount="full" anywhere in the page, and this script will
@@ -114,12 +114,17 @@ function renderCompactEventCard(event) {
 function renderFullEventCard(event) {
     return `
         <div class="events__card">
-            <img src="${event.image}" alt="${event.name}" class="events__img">
+            <div class="events__img-wrap">
+                <img src="${event.image}" alt="${event.name}" class="events__img">
+                ${event.date ? `<span class="events__date-badge">${event.date}</span>` : ""}
+            </div>
             <div class="events__info">
-                <h3>${event.name}</h3>
-                ${event.date ? `<p class="events__date">${event.date}</p>` : ""}
-                ${event.description ? `<p class="events__desc">${event.description}</p>` : ""}
-                <a href="${event.detailsUrl}" class="events__btn">Details</a>
+                <div class="events__info-top">
+                    <h3>${event.name}</h3>
+                    ${event.price ? `<span class="events__price">₱${event.price}</span>` : ""}
+                </div>
+                ${event.venue ? `<p class="events__venue">${event.venue}</p>` : ""}
+                <a href="${event.detailsUrl}" class="events__btn">Buy Ticket Now</a>
             </div>
         </div>
     `;

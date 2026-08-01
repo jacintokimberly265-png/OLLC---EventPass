@@ -971,6 +971,25 @@ body.dashboard-page .events--embedded .events__card p {
     display: block;
 }
 
+.events__img-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.events__date-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #ffffff;
+    color: #0c1374;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    white-space: nowrap;
+}
+
 /* Browse Events (body.dashboard-page) only: fill the box completely, no black strip.
    Scoped so events-public-view.html's .events__img above is untouched. */
 body.dashboard-page .events__img {
@@ -980,9 +999,25 @@ body.dashboard-page .events__img {
 .events__info {
     padding: 1.5rem;
 }
+
+.events__info-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 0.5rem;
+}
+
 .events__info h3 {
     font-size: 1.1rem;
-    margin-bottom: 1rem;
+    margin: 0;
+}
+
+.events__price {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0c1374;
+    white-space: nowrap;
 }
 
 .events__info p {
