@@ -124,7 +124,7 @@ function renderFullEventCard(event) {
                     ${event.price ? `<span class="events__price">₱${event.price}</span>` : ""}
                 </div>
                 ${event.venue ? `<p class="events__venue">${event.venue}</p>` : ""}
-                <a href="${event.detailsUrl}" class="events__btn">Buy Ticket Now</a>
+                <a href="${event.detailsUrl}" class="events__btn">View Details</a>
             </div>
         </div>
     `;
