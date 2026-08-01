@@ -963,31 +963,34 @@ body.dashboard-page .events--embedded .events__card p {
     flex-direction: column;
 }
 
-.events__img {
-    width: 100%;
-    aspect-ratio: 4 / 3;       /* box shape closer to the poster images -> less black space */
-    object-fit: contain;       /* Shows the WHOLE image, no cropping */
-    background-color: #050510; /* Matches dark theme so any leftover space blends in */
-    display: block;
-}
 
 .events__img-wrap {
     position: relative;
     width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.events__img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
 }
 
 .events__date-badge {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 14px;
+    right: 14px;
     background: #ffffff;
-    color: #0c1374;
+    color: #111;
     font-size: 0.8rem;
     font-weight: 700;
-    padding: 6px 12px;
+    padding: 8px 16px;
     border-radius: 999px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25);
     white-space: nowrap;
+    z-index: 2;
 }
 
 /* Browse Events (body.dashboard-page) only: fill the box completely, no black strip.
