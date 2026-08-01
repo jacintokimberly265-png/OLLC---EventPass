@@ -7,9 +7,9 @@
 // create-payment.js without paying.
 //
 // Configure this endpoint's URL (https://<your-site>/api/paymongo-webhook)
-// in the PayMongo Dashboard -> Developers -> Webhooks, subscribed to at
-// least the "payment_intent.succeeded" event, and copy the "Signing Secret"
-// PayMongo gives you into the PAYMONGO_WEBHOOK_SECRET env var on Vercel.
+// in the PayMongo Dashboard -> Webhooks -> Create Webhook, subscribed to at
+// least the "payment.paid" event, and copy the secret key PayMongo shows
+// you into the PAYMONGO_WEBHOOK_SECRET env var on Vercel.
 //
 // Ticket doc written to: events/{eventId}/tickets/{uid}_{eventId}
 // (same path create-payment.js checks to prevent duplicate purchases)
@@ -111,10 +111,12 @@ module.exports = async (req, res) => {
     }
 
     const eventType = event?.data?.attributes?.type;
-    const resource = event?.data?.attributes?.data;
+    const resource = event?.data?.attributes?.data; // a Payment resource for payment.paid
 
-    // We only care about a payment intent that actually succeeded.
-    if (eventType !== 'payment_intent.succeeded') {
+    // We only care about a payment that actually succeeded. (PayMongo does
+    // NOT send "payment_intent.succeeded" — the real events are
+    // "payment.paid" and "payment.failed".)
+    if (eventType !== 'payment.paid') {
         // Acknowledge everything else so PayMongo doesn't keep retrying it.
         res.status(200).json({ status: 'ignored', eventType: eventType || 'unknown' });
         return;
@@ -122,16 +124,22 @@ module.exports = async (req, res) => {
 
     try {
         const attrs = resource?.attributes || {};
-        const metadata = attrs.metadata || {};
-        const { uid, eventId, ticketId } = metadata;
 
-        if (!uid || !eventId || !ticketId) {
-            console.error('paymongo-webhook: missing metadata on payment intent', resource?.id);
-            // 200 so PayMongo doesn't retry a payment we can never reconcile;
-            // this should never happen since create-payment.js always sets it.
-            res.status(200).json({ status: 'error', message: 'Missing metadata' });
+        // The Payment resource doesn't reliably carry the metadata we set on
+        // the Payment Intent, but `description` does propagate. We encoded
+        // it in create-payment.js as "oe|<uid>|<eventId>" — parse that back.
+        const description = String(attrs.description || '');
+        const match = description.match(/^oe\|([^|]+)\|([^|]+)$/);
+
+        if (!match) {
+            console.error('paymongo-webhook: could not parse description', resource?.id, description);
+            // 200 so PayMongo doesn't retry a payment we can never reconcile.
+            res.status(200).json({ status: 'error', message: 'Unrecognized description format' });
             return;
         }
+
+        const [, uid, eventId] = match;
+        const ticketId = `${uid}_${eventId}`;
 
         const ticketRef = db
             .collection('events').doc(eventId)
@@ -144,8 +152,8 @@ module.exports = async (req, res) => {
             return;
         }
 
-        // Pull the payment id (for the receipt) out of the intent's payments list.
-        const paymentId = attrs.payments?.[0]?.data?.id || resource?.id;
+        // `resource` IS the Payment itself here (event type payment.paid).
+        const paymentId = resource?.id;
         const amountPesos = (attrs.amount || 0) / 100;
 
         // Look up event + user for display fields on the receipt.
@@ -168,7 +176,6 @@ module.exports = async (req, res) => {
             attendeeEmail: userData.email || '',
             amount: amountPesos,
             currency: 'PHP',
-            paymentIntentId: resource.id,
             paymentId,
             status: 'paid',
             checkedIn: false,

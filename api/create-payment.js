@@ -144,7 +144,15 @@ module.exports = async (req, res) => {
                         },
                         currency: 'PHP',
                         capture_type: 'automatic',
-                        description: `Ticket: ${eventData.name || eventId}`,
+                        // IMPORTANT: PayMongo's payment.paid webhook delivers a
+                        // Payment resource, not the Payment Intent, and does not
+                        // reliably carry `metadata` over. `description` IS
+                        // documented to propagate to the Payment resource, so we
+                        // encode our identifiers into it in a fixed, parseable
+                        // format and read that back in paymongo-webhook.js
+                        // instead of depending on metadata being present there.
+                        description: `oe|${uid}|${eventId}`,
+                        statement_descriptor: (eventData.name || 'OLLC EventPass').slice(0, 22),
                         metadata: {
                             uid,
                             eventId,
