@@ -955,14 +955,14 @@ body.dashboard-page .events--embedded .events__card p {
 }
 
 .events__card {
-    background: #fff; /* White card background */
-    border-radius: 10px;
-    overflow: hidden; /* Clips the image to the border radius */
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
     color: #000;
     display: flex;
     flex-direction: column;
+    padding: 16px 16px 0;
 }
-
 
 .events__img-wrap {
     position: relative;
@@ -1000,7 +1000,7 @@ body.dashboard-page .events__img {
 }
 
 .events__info {
-    padding: 1.5rem;
+    padding: 1.25rem 4px 1.5rem;
 }
 
 .events__info-top {
