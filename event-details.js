@@ -79,24 +79,22 @@ function renderEvent(eventId, event) {
 
     eventContainer.innerHTML = `
         <a href="browse-events.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
-        <div class="event-preview-card" aria-label="Event preview card">
-            <img src="${escapeHtml(event.image || '')}" alt="${escapeHtml(event.name || '')}" class="event-preview-card__img">
-            <div class="event-content event-preview-card__content">
-                <h1>${escapeHtml(event.name || '')}</h1>
+        <div class="event-hero" aria-label="Event details">
+            <div class="event-hero__banner">
+                <img src="${escapeHtml(event.image || '')}" alt="${escapeHtml(event.name || '')}" class="event-hero__img">
+                <div class="event-hero__fade"></div>
+            </div>
+            <div class="event-hero__body">
+                <div class="event-hero__title-row">
+                    <h1>${escapeHtml(event.name || '')}</h1>
+                    <span class="event-hero__price">${priceDisplay}</span>
+                </div>
                 <div class="meta-row">
                     <span><i class="fa-solid fa-calendar"></i> ${escapeHtml(event.date || '')}</span>
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(event.venue || '')}</span>
                 </div>
-                <p>${escapeHtml(event.description || '')}</p>
-                <!-- CHANGED: Register now starts a PayMongo GCash payment via
-                     api/create-payment.js instead of issuing a free ticket
-                     directly via api/get-ticket.js. The actual ticket is only
-                     created after PayMongo confirms payment, via
-                     api/paymongo-webhook.js. -->
-                <div class="purchase-row">
-                    <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
-                    <span class="event-price"><strong>${priceDisplay}</strong></span>
-                </div>
+                <p class="event-hero__desc">${escapeHtml(event.description || '')}</p>
+                <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
             </div>
         </div>
     `;
