@@ -3875,17 +3875,16 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     max-width: 240px;
     margin-top: 6px;
 }
-
 .event-hero {
     position: relative;
     width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
-    min-height: 520px;
-    border-radius: 0;
+    min-height: 100vh;
+    max-width: none;
+    margin: 0;
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;
+    background-attachment: fixed;
     display: flex;
     align-items: flex-end;
     overflow: hidden;
@@ -3894,7 +3893,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
 .event-hero__overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, rgba(2,3,13,0) 0%, rgba(2,3,13,0.75) 55%, #02030d 100%);
+    background: linear-gradient(to bottom, rgba(2,3,13,0.15) 0%, rgba(2,3,13,0.65) 55%, #02030d 100%);
     pointer-events: none;
 }
 
@@ -3902,7 +3901,9 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     position: relative;
     z-index: 2;
     width: 100%;
-    padding: 40px 5% 48px;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 5% 80px;
 }
 
 .event-hero__title-row {
