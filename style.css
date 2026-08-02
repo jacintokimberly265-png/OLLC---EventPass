@@ -4019,3 +4019,35 @@ body.event-details-embedded .dashboard__content {
         font-size: 14px;
     }
 }
+
+/* ============================================================
+   EVENT DETAILS: full-bleed banner background, no card wrapper
+   ============================================================ */
+
+body.event-details-embedded .dashboard__content {
+    padding: 0;
+    background: none; /* avoid a flash of the dashboard bg before the event-hero paints */
+}
+
+body.event-details-embedded .immersive-hero--embedded {
+    padding: 0;
+}
+
+body.event-details-embedded .immersive-hero--embedded .container {
+    max-width: none;
+    padding: 0;
+}
+
+/* Reposition the back link now that there's no padding to anchor it */
+body.event-details-embedded .immersive-hero--embedded .nav-back {
+    top: 24px;
+    left: 24px;
+    right: auto;
+}
+
+@media (max-width: 600px) {
+    body.event-details-embedded .immersive-hero--embedded .nav-back {
+        top: 16px;
+        left: 16px;
+    }
+}
