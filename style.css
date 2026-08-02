@@ -3936,6 +3936,29 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     color: #ffffff;
 }
 
+/* ============================================================
+   EVENT HERO: description → stacked icons → right-aligned button
+   ============================================================ */
+
+.meta-row--vertical {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 4px 0 28px;
+}
+
+.event-hero__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.event-hero .btn-register {
+    width: auto;
+    max-width: none;
+    padding: 15px 42px;
+}
+
 /* Event details: hide the sidebar entirely so "Back to Events" is the way out */
 body.event-details-embedded .sidebar,
 body.event-details-embedded .sidebar__overlay,

@@ -86,12 +86,14 @@ function renderEvent(eventId, event) {
                     <h1>${escapeHtml(event.name || '')}</h1>
                     <span class="event-hero__price">${priceDisplay}</span>
                 </div>
-                <div class="meta-row">
+                <p class="event-hero__desc">${escapeHtml(event.description || '')}</p>
+                <div class="meta-row meta-row--vertical">
                     <span><i class="fa-solid fa-calendar"></i> ${escapeHtml(event.date || '')}</span>
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(event.venue || '')}</span>
                 </div>
-                <p class="event-hero__desc">${escapeHtml(event.description || '')}</p>
-                <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
+                <div class="event-hero__actions">
+                    <button type="button" id="registerBtn" class="btn-register">Buy Ticket</button>
+                </div>
             </div>
         </div>
     `;
