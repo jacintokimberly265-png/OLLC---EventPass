@@ -3894,12 +3894,13 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(135deg,
+        linear-gradient(115deg,
             rgba(2,3,13,0) 0%,
-            rgba(2,3,13,0) 38%,
-            rgba(2,3,13,0.55) 58%,
-            rgba(2,3,13,0.88) 75%,
-            #02030d 95%
+            rgba(2,3,13,0) 35%,
+            rgba(2,3,13,0.5) 50%,
+            rgba(2,3,13,0.85) 65%,
+            #02030d 80%,
+            #02030d 100%
         ),
         linear-gradient(to bottom,
             rgba(2,3,13,0.1) 0%,
