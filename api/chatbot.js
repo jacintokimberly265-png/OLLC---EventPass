@@ -28,8 +28,47 @@ Scope:
   check the Browse Events page.
 `.trim();
 
+// Current model — gemini-2.0-flash was shut down June 1, 2026.
+// Flash-Lite is free-tier eligible and cheapest for a support bot.
+const GEMINI_MODEL = 'gemini-2.5-flash-lite';
+
+// --- Very simple in-memory rate limiter -----------------------------------
+// NOTE: this resets whenever the serverless function cold-starts, and each
+// concurrent instance has its own counter — it's a basic abuse guard, not a
+// precise limiter. Good enough to stop one client from burning through
+// Gemini's free-tier quota (shared per project, not per key). For real
+// production scale, swap this for Vercel KV / Upstash Redis.
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const RATE_LIMIT_MAX_REQUESTS = 8;      // per IP, per window
+const requestLog = new Map(); // ip -> [timestamps]
+
+function isRateLimited(ip) {
+    const now = Date.now();
+    const timestamps = (requestLog.get(ip) || []).filter(
+        (t) => now - t < RATE_LIMIT_WINDOW_MS
+    );
+
+    if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
+        requestLog.set(ip, timestamps);
+        return true;
+    }
+
+    timestamps.push(now);
+    requestLog.set(ip, timestamps);
+    return false;
+}
+
+function getClientIp(req) {
+    const forwarded = req.headers['x-forwarded-for'];
+    if (forwarded) return forwarded.split(',')[0].trim();
+    return req.socket?.remoteAddress || 'unknown';
+}
+// ---------------------------------------------------------------------------
+
 function setCors(res) {
-    res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
+    const allowedOrigin = process.env.ALLOWED_ORIGIN;
+    // Fail closed if not configured, instead of silently allowing '*'.
+    res.setHeader('Access-Control-Allow-Origin', allowedOrigin || 'null');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
@@ -44,6 +83,16 @@ module.exports = async (req, res) => {
 
     if (req.method !== 'POST') {
         res.status(405).json({ status: 'error', message: 'Method not allowed' });
+        return;
+    }
+
+    const clientIp = getClientIp(req);
+
+    if (isRateLimited(clientIp)) {
+        res.status(429).json({
+            status: 'error',
+            message: "Ollie's getting a lot of messages right now — try again in a minute.",
+        });
         return;
     }
 
@@ -64,10 +113,13 @@ module.exports = async (req, res) => {
         const apiKey = process.env.GEMINI_API_KEY;
 
         const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
             {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': apiKey, // header instead of query string, keeps key out of logs/URLs
+                },
                 body: JSON.stringify({
                     system_instruction: {
                         parts: [{ text: OLLIE_SYSTEM_PROMPT }],
