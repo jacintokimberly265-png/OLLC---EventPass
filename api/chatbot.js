@@ -3,8 +3,18 @@
 // Vercel serverless function — powers "Ollie," the OLLC EventPass
 // support chatbot, using Google's Gemini API.
 //
-// Phase 1: persona only, no live Firestore data yet.
-// Later phases will ground responses in real event/ticket data.
+// Phase 2: grounded in live Firestore event + ticket data.
+
+const admin = require('firebase-admin');
+
+if (!admin.apps.length) {
+    admin.initializeApp({
+        credential: admin.credential.cert(
+            JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
+        ),
+    });
+}
+const db = admin.firestore();
 
 const OLLIE_SYSTEM_PROMPT = `
 You are Ollie, the friendly support assistant for OLLC EventPass —
@@ -23,9 +33,12 @@ Scope:
 - If asked something unrelated to OLLC EventPass (e.g. random trivia,
   topics outside the platform), politely redirect back to how you can
   help with events or tickets.
-- Do not make up specific event names, dates, or prices — if you
-  don't have real data on hand, say you're not sure and suggest they
-  check the Browse Events page.
+- You will be given CURRENT EVENT DATA and, if available, the user's
+  TICKET DATA appended below these instructions. Use ONLY that data
+  to answer specific questions about event names, dates, prices, or
+  ticket status. Do not invent details that aren't in the data.
+- If the data doesn't cover what's being asked, say you're not sure
+  and suggest they check the Browse Events or My Tickets page.
 `.trim();
 
 // Current model. Note: Gemini models get retired on a rolling basis —
@@ -34,6 +47,59 @@ Scope:
 // in the future, check https://ai.google.dev/gemini-api/docs/latest-model
 // for the current recommended Flash-Lite model ID and swap it in below.
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+// --- Firestore grounding ----------------------------------------------------
+
+function formatDate(ts) {
+    if (!ts || typeof ts.toDate !== 'function') return 'TBA';
+    return ts.toDate().toLocaleString('en-PH', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
+}
+
+async function getUpcomingEventsContext() {
+    try {
+        const snapshot = await db
+            .collection('events')
+            .where('status', '==', 'upcoming')
+            .get();
+
+        if (snapshot.empty) return 'No upcoming events are currently listed.';
+
+        return snapshot.docs
+            .map((doc) => {
+                const e = doc.data();
+                return `- ${e.name} | ${formatDate(e.eventDate)} | ₱${e.price} | ${e.description || ''}`.trim();
+            })
+            .join('\n');
+    } catch (err) {
+        console.error('Firestore events query failed:', err);
+        return null; // Ollie still works, just without event grounding
+    }
+}
+
+async function getUserTicketsContext(uid) {
+    if (!uid) return null;
+    try {
+        const snapshot = await db
+            .collectionGroup('tickets')
+            .where('attendeeUid', '==', uid)
+            .get();
+
+        if (snapshot.empty) return 'This user currently has no tickets.';
+
+        return snapshot.docs
+            .map((doc) => {
+                const t = doc.data();
+                return `- ${t.eventName} at ${t.venue} | ${formatDate(t.eventDate)} | status: ${t.status} | code: ${t.ticketCode}`;
+            })
+            .join('\n');
+    } catch (err) {
+        console.error('Firestore tickets query failed:', err);
+        return null;
+    }
+}
 
 // --- Very simple in-memory rate limiter -----------------------------------
 // NOTE: this resets whenever the serverless function cold-starts, and each
@@ -100,6 +166,9 @@ module.exports = async (req, res) => {
     }
 
     const userMessage = String(req.body?.message || '').trim();
+    // Optional: pass the logged-in user's Firebase UID from the frontend so
+    // Ollie can answer questions about *their* tickets specifically.
+    const userId = req.body?.userId ? String(req.body.userId).trim() : null;
 
     if (!userMessage) {
         res.status(400).json({ status: 'error', message: 'No message provided' });
@@ -113,6 +182,19 @@ module.exports = async (req, res) => {
     }
 
     try {
+        const [eventsContext, ticketsContext] = await Promise.all([
+            getUpcomingEventsContext(),
+            getUserTicketsContext(userId),
+        ]);
+
+        let groundedPrompt = OLLIE_SYSTEM_PROMPT;
+        if (eventsContext) {
+            groundedPrompt += `\n\nCURRENT EVENT DATA:\n${eventsContext}`;
+        }
+        if (ticketsContext) {
+            groundedPrompt += `\n\nTHIS USER'S TICKET DATA:\n${ticketsContext}`;
+        }
+
         const apiKey = process.env.GEMINI_API_KEY;
 
         const response = await fetch(
@@ -125,7 +207,7 @@ module.exports = async (req, res) => {
                 },
                 body: JSON.stringify({
                     system_instruction: {
-                        parts: [{ text: OLLIE_SYSTEM_PROMPT }],
+                        parts: [{ text: groundedPrompt }],
                     },
                     contents: [
                         {
