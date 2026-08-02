@@ -79,11 +79,8 @@ function renderEvent(eventId, event) {
 
     eventContainer.innerHTML = `
         <a href="browse-events.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
-        <div class="event-hero" aria-label="Event details">
-            <div class="event-hero__banner">
-                <img src="${escapeHtml(event.image || '')}" alt="${escapeHtml(event.name || '')}" class="event-hero__img">
-                <div class="event-hero__fade"></div>
-            </div>
+        <div class="event-hero" style="background-image: url('${escapeHtml(event.image || '')}');" aria-label="Event details">
+            <div class="event-hero__overlay"></div>
             <div class="event-hero__body">
                 <div class="event-hero__title-row">
                     <h1>${escapeHtml(event.name || '')}</h1>
