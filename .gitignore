@@ -69,3 +69,12 @@ node_modules/
 .dataconnect
 
 .vercel
+
+# Firebase service account keys
+*firebase-adminsdk*.json
+serviceAccountKey.json
+service-account*.json
+
+# Extra env variants (.env only doesn't catch these)
+.env.local
+.env.*.local
