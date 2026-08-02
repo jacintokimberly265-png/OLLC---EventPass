@@ -3910,6 +3910,37 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     pointer-events: none;
 }
 
+/* ============================================================
+   Folded-corner effect (diagonal black flap with fold crease)
+   ============================================================ */
+
+.event-hero__fold {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    clip-path: polygon(100% 0%, 100% 100%, 26% 100%);
+    background: linear-gradient(135deg, #0a0e2c 0%, #050814 45%, #000000 100%);
+}
+
+.event-hero__fold::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg,
+        transparent 45%,
+        rgba(255,255,255,0.14) 48%,
+        rgba(255,255,255,0.03) 51%,
+        transparent 55%
+    );
+}
+
+.event-hero__fold::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 70px 0 90px -50px rgba(0,0,0,0.7);
+}
+
 .event-hero__body {
     position: relative;
     z-index: 2;
