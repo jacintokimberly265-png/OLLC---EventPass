@@ -28,9 +28,12 @@ Scope:
   check the Browse Events page.
 `.trim();
 
-// Current model — gemini-2.0-flash was shut down June 1, 2026.
-// Flash-Lite is free-tier eligible and cheapest for a support bot.
-const GEMINI_MODEL = 'gemini-2.5-flash-lite';
+// Current model. Note: Gemini models get retired on a rolling basis —
+// gemini-2.0-flash was shut down June 1, 2026, and gemini-2.5-flash-lite
+// was discontinued July 22, 2026. If you hit a 404 "model not found" again
+// in the future, check https://ai.google.dev/gemini-api/docs/latest-model
+// for the current recommended Flash-Lite model ID and swap it in below.
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 // --- Very simple in-memory rate limiter -----------------------------------
 // NOTE: this resets whenever the serverless function cold-starts, and each
