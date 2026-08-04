@@ -135,11 +135,13 @@ async function handleRegisterClick() {
 
         const data = await res.json();
 
-        if (res.status === 409) {
-            alert('You already have a ticket for this event.');
-            window.location.href = 'my-tickets.html';
-            return;
-        }
+       if (res.status === 409) {
+    alert('You already have a ticket for this event.');
+    btn.disabled = false;
+    btn.textContent = "Buy Ticket";
+    window.location.href = 'my-tickets.html';
+    return;
+}
 
         if (data.status !== 'success' || !data.checkoutUrl) {
             alert(data.message || 'Could not start payment. Please try again.');
