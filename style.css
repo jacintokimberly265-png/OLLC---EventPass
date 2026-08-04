@@ -3879,7 +3879,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     position: relative;
     width: 100%;
     min-height: 100vh;
-    min-height: 100dvh; /* 100% of the viewport height, including mobile browser UI */
+    aspect-ratio: 3 / 4;   
     max-width: none;
     margin: 0;
     background-size: cover;
