@@ -3895,8 +3895,6 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
 @media (max-width: 768px) {
     .event-hero {
         background-attachment: scroll;
-        min-height: 70vh;
-        min-height: 70dvh;
     }
 }
 
