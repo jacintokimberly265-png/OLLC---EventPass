@@ -35,7 +35,7 @@ service cloud.firestore {
       // (Admin SDK bypasses these rules entirely).
       match /tickets/{ticketCode} {
         allow read: if isSignedIn() &&
-          (resource.data.userId == request.auth.uid || isStaff() || isAdmin());
+          (resource.data.uid == request.auth.uid || isStaff() || isAdmin());
         allow write: if isAdmin(); // temporary — until purchase flow exists
       }
     }
