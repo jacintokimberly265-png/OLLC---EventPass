@@ -113,7 +113,7 @@
             const ticketsRef = collectionGroup(db, "tickets");
 const q = query(
     ticketsRef,
-    where("attendeeUid", "==", user.uid),
+    where("uid", "==", user.uid),
     orderBy("createdAt", "desc")
 );
             const snapshot = await getDocs(q);

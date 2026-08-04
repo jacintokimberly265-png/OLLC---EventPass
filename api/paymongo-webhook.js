@@ -177,7 +177,7 @@ module.exports = async (req, res) => {
             amount: amountPesos,
             currency: 'PHP',
             paymentId,
-            status: 'paid',
+            status: 'issued',
             checkedIn: false,
             createdAt: FieldValue.serverTimestamp(),
         });
