@@ -5,16 +5,19 @@
 //
 // Phase 2: grounded in live Firestore event + ticket data.
 
-const admin = require('firebase-admin');
+const { initializeApp, cert, getApps } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 
-if (!admin.apps.length) {
-    admin.initializeApp({
-        credential: admin.credential.cert(
-            JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-        ),
+if (!getApps().length) {
+    initializeApp({
+        credential: cert({
+            projectId: process.env.FIREBASE_PROJECT_ID,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+            privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+        }),
     });
 }
-const db = admin.firestore();
+const db = getFirestore();
 
 const OLLIE_SYSTEM_PROMPT = `
 You are Ollie, the friendly support assistant for OLLC EventPass —
