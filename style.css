@@ -3879,6 +3879,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     position: relative;
     width: 100%;
     min-height: 100vh;
+    min-height: 100dvh; /* 100% of the viewport height, including mobile browser UI */
     max-width: none;
     margin: 0;
     background-size: cover;
@@ -3888,6 +3889,15 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     display: flex;
     align-items: flex-end;
     overflow: hidden;
+}
+
+/* NEW: disable fixed attachment on small screens — it breaks rendering on mobile */
+@media (max-width: 768px) {
+    .event-hero {
+        background-attachment: scroll;
+        min-height: 70vh;
+        min-height: 70dvh;
+    }
 }
 
 .event-hero__overlay {
