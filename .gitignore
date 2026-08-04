@@ -78,3 +78,5 @@ service-account*.json
 # Extra env variants (.env only doesn't catch these)
 .env.local
 .env.*.local
+.vercel
+.env*
