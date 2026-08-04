@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { doc, getDoc, collection, query, where, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { doc, getDoc, collectionGroup, query, where, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 // Wait to see if a user is logged in before doing anything
 onAuthStateChanged(auth, async (user) => {
@@ -35,19 +35,25 @@ onAuthStateChanged(auth, async (user) => {
     avatarEl.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
   }
 
-  // Load tickets (assumes a "tickets" collection keyed by attendeeEmail)
-  await loadTickets(currentUser.email);
+  // Load tickets — tickets live in the "tickets" subcollection under each
+  // event doc (events/{eventId}/tickets), keyed by attendeeUid, so we use
+  // collectionGroup to search across all events at once.
+  await loadTickets(user.uid);
+
+  // Make the UID available to Ollie's chat widget so it can look up this
+  // user's own tickets when answering questions.
+  window.currentUserUid = user.uid;
 });
 
-async function loadTickets(email) {
+async function loadTickets(uid) {
   const now = new Date();
 
-  const ticketsRef = collection(db, "tickets");
+  const ticketsRef = collectionGroup(db, "tickets");
   const q = query(
     ticketsRef,
-    where("attendeeEmail", "==", email),
+    where("attendeeUid", "==", uid),
     where("status", "==", "issued"),
-    orderBy("eventDatetime", "asc")
+    orderBy("eventDate", "asc")
   );
 
   const container = document.getElementById('ticketsContainer');
@@ -62,9 +68,9 @@ async function loadTickets(email) {
     snapshot.forEach((docSnap) => {
       const ticket = docSnap.data();
       allEventIds.add(ticket.eventId);
-      const eventDate = ticket.eventDatetime?.toDate ? ticket.eventDatetime.toDate() : new Date(ticket.eventDatetime);
+      const eventDate = ticket.eventDate?.toDate ? ticket.eventDate.toDate() : new Date(ticket.eventDate);
       if (eventDate >= now) {
-        upcomingTickets.push(ticket);
+        upcomingTickets.push({ ...ticket, _eventDate: eventDate });
       }
     });
 
@@ -80,7 +86,7 @@ async function loadTickets(email) {
       <div class="ticket-row">
         <div class="ticket-info">
           <strong>${escapeHtml(ticket.eventName)}</strong>
-          <span>${escapeHtml(ticket.eventDate)}</span>
+          <span>${escapeHtml(formatDate(ticket._eventDate))}</span>
         </div>
         <a href="my-tickets.html" class="view-btn"><i class="fa-solid fa-qrcode"></i> View QR</a>
       </div>
@@ -90,6 +96,11 @@ async function loadTickets(email) {
     console.error("Error loading tickets:", error);
     container.innerHTML = `<p class="recent-tickets__empty">Unable to load tickets right now.</p>`;
   }
+}
+
+function formatDate(date) {
+  if (!(date instanceof Date) || isNaN(date)) return '';
+  return date.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function escapeHtml(str) {
