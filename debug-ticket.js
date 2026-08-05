@@ -18,12 +18,42 @@ require('dotenv').config({ path: '.env.local' });
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
+function normalizePrivateKey(raw) {
+    if (!raw) return raw;
+    let key = raw.trim();
+    // Strip wrapping quotes if vercel env pull included them literally
+    if (
+        (key.startsWith('"') && key.endsWith('"')) ||
+        (key.startsWith("'") && key.endsWith("'"))
+    ) {
+        key = key.slice(1, -1);
+    }
+    // If it already contains real newlines, leave it alone. Otherwise,
+    // convert literal "\n" text sequences into real newlines.
+    if (!key.includes('\n') && key.includes('\\n')) {
+        key = key.replace(/\\n/g, '\n');
+    }
+    return key;
+}
+
+const rawKey = process.env.FIREBASE_PRIVATE_KEY || '';
+console.log('--- PRIVATE KEY DEBUG ---');
+console.log('Raw length:', rawKey.length);
+console.log('Starts with:', JSON.stringify(rawKey.slice(0, 40)));
+console.log('Contains real newline:', rawKey.includes('\n'));
+console.log('Contains literal \\n text:', rawKey.includes('\\n'));
+
+const privateKey = normalizePrivateKey(rawKey);
+console.log('Normalized starts with:', JSON.stringify(privateKey.slice(0, 40)));
+console.log('Normalized ends with:', JSON.stringify(privateKey.slice(-40)));
+console.log('-------------------------\n');
+
 if (!getApps().length) {
     initializeApp({
         credential: cert({
             projectId: process.env.FIREBASE_PROJECT_ID,
             clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-            privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+            privateKey,
         }),
     });
 }
