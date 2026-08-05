@@ -1,21 +1,16 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
   
-
     function isSignedIn() {
       return request.auth != null;
     }
-
     function getUserRole() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
-
     function isStaff() {
       return isSignedIn() && getUserRole() == 'staff';
     }
-
     function isAdmin() {
       return isSignedIn() && getUserRole() == 'admin';
     }
@@ -31,13 +26,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
 
-      // TICKETS — subcollection under each event. No purchase flow yet,
-      // so no client-side create. Scanning happens via scan-ticket.js
-      // (Admin SDK bypasses these rules entirely).
+      // TICKETS — subcollection under each event. Created server-side only
+      // (paymongo-webhook.js via Admin SDK, which bypasses these rules).
       match /tickets/{ticketCode} {
         allow read: if isSignedIn() &&
           (resource.data.uid == request.auth.uid || isStaff() || isAdmin());
-        allow write: if isAdmin(); // temporary — until purchase flow exists
+        allow write: if isAdmin();
       }
     }
 
