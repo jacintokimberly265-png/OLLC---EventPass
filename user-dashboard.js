@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { doc, getDoc, collectionGroup, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { doc, getDoc, collectionGroup, query, where, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 // Wait to see if a user is logged in before doing anything
 onAuthStateChanged(auth, async (user) => {
@@ -49,10 +49,16 @@ async function loadTickets(uid) {
   const now = new Date();
 
   const ticketsRef = collectionGroup(db, "tickets");
+  const q = query(
+    ticketsRef,
+    where("uid", "==", uid),
+    where("status", "==", "issued"),
+    orderBy("eventDate", "asc")
+  );
   const container = document.getElementById('ticketsContainer');
 
   try {
-    const snapshot = await getDocs(ticketsRef);
+    const snapshot = await getDocs(q);
 
     // Filter upcoming tickets (event hasn't happened yet)
     const upcomingTickets = [];
@@ -60,8 +66,6 @@ async function loadTickets(uid) {
 
     snapshot.forEach((docSnap) => {
       const ticket = docSnap.data();
-      if (!ticket.uid || ticket.uid !== uid) return;
-      if (ticket.status !== 'issued') return;
       allEventIds.add(ticket.eventId);
       const eventDate = ticket.eventDate?.toDate ? ticket.eventDate.toDate() : new Date(ticket.eventDate);
       if (eventDate >= now) {

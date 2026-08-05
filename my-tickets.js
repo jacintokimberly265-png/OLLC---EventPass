@@ -6,6 +6,9 @@ import {
     doc,
     getDoc,
     collectionGroup,
+    query,
+    where,
+    orderBy,
     getDocs
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
@@ -51,21 +54,22 @@ onAuthStateChanged(auth, async (user) => {
 async function loadTickets(user) {
     try {
         const ticketsRef = collectionGroup(db, "tickets");
-        const snapshot = await getDocs(ticketsRef);
+        const q = query(
+            ticketsRef,
+            where("uid", "==", user.uid),
+            orderBy("createdAt", "desc")
+        );
+        const snapshot = await getDocs(q);
 
-        const myTickets = snapshot.docs
-            .map((docSnap) => docSnap.data())
-            .filter((ticket) => ticket.uid && ticket.uid === user.uid)
-            .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
-
-        if (!myTickets.length) {
+        if (snapshot.empty) {
             ticketContainer.innerHTML =
                 '<p class="recent-tickets__empty">You have no tickets yet. <a href="browse-events.html">Browse events</a> to get one.</p>';
             return;
         }
 
         let html = "";
-        myTickets.forEach((ticket) => {
+        snapshot.forEach((docSnap) => {
+            const ticket = docSnap.data();
             html += renderTicketCard(ticket);
         });
         ticketContainer.innerHTML = html;
@@ -74,13 +78,6 @@ async function loadTickets(user) {
         ticketContainer.innerHTML =
             '<p class="recent-tickets__empty">Something went wrong loading your tickets. Please try again later.</p>';
     }
-}
-
-function getCreatedAtMs(ticket) {
-    if (ticket.createdAt?.toDate) {
-        return ticket.createdAt.toDate().getTime();
-    }
-    return 0;
 }
 
 function renderTicketCard(ticket) {
