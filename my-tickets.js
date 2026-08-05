@@ -6,9 +6,6 @@ import {
     doc,
     getDoc,
     collectionGroup,
-    query,
-    where,
-    orderBy,
     getDocs
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
@@ -53,41 +50,37 @@ onAuthStateChanged(auth, async (user) => {
 
 async function loadTickets(user) {
     try {
-        // CHANGED: tickets live in a SUBCOLLECTION under each event
-        // (events/{eventId}/tickets/{ticketId}), not a top-level "tickets"
-        // collection. To search across every event for this one user, we
-        // need a collectionGroup query targeting "tickets" wherever it
-        // appears, filtered by attendeeUid (set by api/get-ticket.js).
         const ticketsRef = collectionGroup(db, "tickets");
-        const q = query(
-            ticketsRef,
-            where("uid", "==", user.uid),
-            orderBy("createdAt", "desc")
-        );
-        const snapshot = await getDocs(q);
+        const snapshot = await getDocs(ticketsRef);
 
-        if (snapshot.empty) {
+        const myTickets = snapshot.docs
+            .map((docSnap) => docSnap.data())
+            .filter((ticket) => ticket.uid && ticket.uid === user.uid)
+            .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
+
+        if (!myTickets.length) {
             ticketContainer.innerHTML =
                 '<p class="recent-tickets__empty">You have no tickets yet. <a href="browse-events.html">Browse events</a> to get one.</p>';
             return;
         }
 
         let html = "";
-        snapshot.forEach((docSnap) => {
-            const ticket = docSnap.data();
+        myTickets.forEach((ticket) => {
             html += renderTicketCard(ticket);
         });
         ticketContainer.innerHTML = html;
     } catch (err) {
         console.error("Failed to load tickets:", err);
-        // CHANGED: a collectionGroup query with where()+orderBy() on
-        // different fields needs a composite index. On first run, Firestore
-        // will throw a "query requires an index" error in the console with
-        // a direct link to create it — click that link once and the query
-        // will work from then on.
         ticketContainer.innerHTML =
             '<p class="recent-tickets__empty">Something went wrong loading your tickets. Please try again later.</p>';
     }
+}
+
+function getCreatedAtMs(ticket) {
+    if (ticket.createdAt?.toDate) {
+        return ticket.createdAt.toDate().getTime();
+    }
+    return 0;
 }
 
 function renderTicketCard(ticket) {

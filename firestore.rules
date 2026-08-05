@@ -28,9 +28,13 @@ service cloud.firestore {
 
       // TICKETS — subcollection under each event. Created server-side only
       // (paymongo-webhook.js via Admin SDK, which bypasses these rules).
-     match /tickets/{ticketCode} {
-  allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
-  allow write: if isAdmin();
+      match /tickets/{ticketId} {
+        allow read: if isSignedIn() && (
+          resource.data.uid == request.auth.uid ||
+          isStaff() ||
+          isAdmin()
+        );
+        allow write: if isAdmin();
       }
     }
 

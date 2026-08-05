@@ -87,7 +87,7 @@ async function getUserTicketsContext(uid) {
     try {
         const snapshot = await db
             .collectionGroup('tickets')
-            .where('attendeeUid', '==', uid)
+            .where('uid', '==', uid)
             .get();
 
         if (snapshot.empty) return 'This user currently has no tickets.';

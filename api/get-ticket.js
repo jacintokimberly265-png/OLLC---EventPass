@@ -135,7 +135,7 @@ module.exports = async (req, res) => {
         // ---- 4. Prevent duplicate tickets for the same event ----
         const ticketsRef = eventRef.collection('tickets');
         const existing = await ticketsRef
-            .where('attendeeUid', '==', uid)
+            .where('uid', '==', uid)
             .limit(1)
             .get();
 
@@ -169,7 +169,7 @@ module.exports = async (req, res) => {
             eventName: event.name || '',
             eventDate: event.eventDate || null,
             venue: event.venue || '',
-            attendeeUid: uid,
+            uid,
             attendeeName,
             attendeeEmail,
             status: 'issued',           // 'issued' | 'used'
