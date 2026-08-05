@@ -11,10 +11,29 @@
 // least the "payment.paid" event, and copy the secret key PayMongo shows
 // you into the PAYMONGO_WEBHOOK_SECRET env var on Vercel.
 //
-// Ticket doc written to: events/{eventId}/tickets/{uid}_{eventId}
-// (same path create-payment.js checks to prevent duplicate purchases)
+// Also requires (already in use by scan-ticket.js, reused here so QR codes
+// generated at purchase time verify correctly at the door):
+//   TICKET_SECRET_KEY   — HMAC signing secret for QR payloads
+//   CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET
+//
+// Data model (matches scan-ticket.js / staff-scanner.html exactly):
+//   events/{eventId}/tickets/{ticketCode}  -> {
+//     ticketCode, eventId, uid,
+//     eventName, event_name,        // camelCase for my-tickets.html, snake_case for scan-ticket.js
+//     attendeeName, attendee_name,
+//     eventDate, venue, qrImageUrl, amount, currency, paymentId,
+//     status: 'issued' | 'used' | 'void',
+//     scanned_at, scanned_by,       // set by scan-ticket.js at check-in, not here
+//     createdAt,
+//   }
+//
+// QR payload format (unchanged from the existing scanner):
+//   ticketCode|eventId|hmacSignature
+//   where hmacSignature = HMAC-SHA256(TICKET_SECRET_KEY, `${ticketCode}|${eventId}`)
 
 const crypto = require('crypto');
+const QRCode = require('qrcode');
+const cloudinary = require('cloudinary').v2;
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
@@ -30,7 +49,14 @@ if (!getApps().length) {
 
 const db = getFirestore();
 
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
 const PAYMONGO_WEBHOOK_SECRET = process.env.PAYMONGO_WEBHOOK_SECRET;
+const TICKET_SECRET_KEY = process.env.TICKET_SECRET_KEY;
 
 // Vercel Serverless Functions (Node.js runtime) normally auto-parse JSON
 // bodies. We need the RAW body to verify PayMongo's signature, so body
@@ -87,6 +113,61 @@ function verifyPaymongoSignature(rawBody, signatureHeader, secret) {
     }
 }
 
+// Generates a random 16-char uppercase hex ticket code, e.g. "ACAD2B62EA95AD21".
+// This becomes both the Firestore doc ID (events/{eventId}/tickets/{ticketCode})
+// and the identifier embedded in the QR, exactly matching scan-ticket.js's
+// expectations.
+function generateTicketCode() {
+    return crypto.randomBytes(8).toString('hex').toUpperCase();
+}
+
+// Same signing scheme as scan-ticket.js: HMAC-SHA256 of "ticketCode|eventId"
+// using TICKET_SECRET_KEY. scan-ticket.js recomputes this on scan and
+// rejects anything that doesn't match — so QR codes generated here will
+// verify correctly at the door.
+function signTicket(ticketCode, eventId) {
+    if (!TICKET_SECRET_KEY) {
+        throw new Error('TICKET_SECRET_KEY is not set');
+    }
+    return crypto
+        .createHmac('sha256', TICKET_SECRET_KEY)
+        .update(`${ticketCode}|${eventId}`)
+        .digest('hex');
+}
+
+// Renders the QR code (encoding "ticketCode|eventId|signature", scan-ticket.js's
+// expected format) as a PNG buffer, uploads it to Cloudinary, and returns the
+// public URL.
+async function generateAndUploadQr(ticketCode, eventId) {
+    const signature = signTicket(ticketCode, eventId);
+    const qrPayload = `${ticketCode}|${eventId}|${signature}`;
+
+    // PNG buffer in memory — nothing touches disk.
+    const qrBuffer = await QRCode.toBuffer(qrPayload, {
+        type: 'png',
+        width: 500,
+        margin: 2,
+    });
+
+    const uploadResult = await new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+            {
+                folder: 'ollc-eventpass/tickets',
+                public_id: ticketCode,
+                overwrite: true,
+                resource_type: 'image',
+            },
+            (err, result) => {
+                if (err) reject(err);
+                else resolve(result);
+            }
+        );
+        uploadStream.end(qrBuffer);
+    });
+
+    return uploadResult.secure_url;
+}
+
 module.exports = async (req, res) => {
     if (req.method !== 'POST') {
         res.status(405).json({ status: 'error', message: 'Method not allowed' });
@@ -139,21 +220,20 @@ module.exports = async (req, res) => {
         }
 
         const [, uid, eventId] = match;
-        const ticketId = `${uid}_${eventId}`;
+        const paymentId = resource?.id;
 
-        const ticketRef = db
-            .collection('events').doc(eventId)
-            .collection('tickets').doc(ticketId);
-
-        // Idempotency: PayMongo may send the same event more than once.
-        const existing = await ticketRef.get();
-        if (existing.exists) {
+        // ---- Idempotency: PayMongo may send the same event more than once.
+        // The ticket doc ID is now a random ticketCode (not deterministic
+        // from uid+eventId, since scan-ticket.js requires the doc ID to be
+        // the ticketCode). So idempotency is checked by paymentId instead
+        // of by doc existence.
+        const eventsRef = db.collection('events').doc(eventId).collection('tickets');
+        const existingForPayment = await eventsRef.where('paymentId', '==', paymentId).limit(1).get();
+        if (!existingForPayment.empty) {
             res.status(200).json({ status: 'already_processed' });
             return;
         }
 
-        // `resource` IS the Payment itself here (event type payment.paid).
-        const paymentId = resource?.id;
         const amountPesos = (attrs.amount || 0) / 100;
 
         // Look up event + user for display fields on the receipt.
@@ -165,20 +245,46 @@ module.exports = async (req, res) => {
         const eventData = eventSnap.exists ? eventSnap.data() : {};
         const userData = userSnap.exists ? userSnap.data() : {};
 
+        const eventName = eventData.name || 'Event';
+        const attendeeName = userData.name || 'OLLC EventPass User';
+
+        // ---- Generate the ticket code + signed QR image before writing ----
+        const ticketCode = generateTicketCode();
+        let qrImageUrl = '';
+        try {
+            qrImageUrl = await generateAndUploadQr(ticketCode, eventId);
+        } catch (qrErr) {
+            // Don't fail the whole ticket write just because the QR upload
+            // failed — log it so it can be regenerated/fixed manually, but
+            // still issue the ticket since the payment already succeeded.
+            console.error('paymongo-webhook: QR generation/upload failed:', qrErr);
+        }
+
+        // Doc ID is the ticketCode itself, matching scan-ticket.js's lookup:
+        // db.collection('events').doc(eventId).collection('tickets').doc(ticketCode)
+        const ticketRef = eventsRef.doc(ticketCode);
+
         await ticketRef.set({
-            ticketId,
-            uid,
+            ticketCode,
             eventId,
-            eventName: eventData.name || 'Event',
+            uid,
+
+            // camelCase — read by my-tickets.html / payment-success.html
+            eventName,
+            attendeeName,
             eventDate: eventData.date || '',
-            eventVenue: eventData.venue || '',
-            attendeeName: userData.name || 'OLLC EventPass User',
+            venue: eventData.venue || '',
+
+            // snake_case — read/written by scan-ticket.js
+            event_name: eventName,
+            attendee_name: attendeeName,
+
             attendeeEmail: userData.email || '',
             amount: amountPesos,
             currency: 'PHP',
             paymentId,
+            qrImageUrl,
             status: 'issued',
-            checkedIn: false,
             createdAt: FieldValue.serverTimestamp(),
         });
 

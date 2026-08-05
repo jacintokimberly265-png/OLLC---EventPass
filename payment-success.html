@@ -273,7 +273,7 @@
 
         <div class="ticket-id-block">
           <div>
-            <p class="label">Ticket ID</p>
+            <p class="label">Ticket Code</p>
             <p class="id" id="ticketIdValue">&mdash;</p>
           </div>
           <i class="fa-solid fa-ticket"></i>
@@ -290,7 +290,7 @@
 <script type="module">
   import { auth, db } from './firebase-config.js';
   import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-  import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+  import { collection, query, where, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
   const loadingState = document.getElementById('loadingState');
   const timeoutState = document.getElementById('timeoutState');
@@ -318,7 +318,7 @@
 
     document.getElementById('ticketEventName').textContent = ticket.eventName || 'Event';
     document.getElementById('ticketDate').querySelector('span').textContent = ticket.eventDate || 'Date TBA';
-    document.getElementById('ticketVenue').querySelector('span').textContent = ticket.eventVenue || 'Venue TBA';
+    document.getElementById('ticketVenue').querySelector('span').textContent = ticket.venue || 'Venue TBA';
     document.getElementById('ticketAttendee').querySelector('span').textContent = ticket.attendeeName || 'Guest';
 
     const amount = Number(ticket.amount || 0);
@@ -331,7 +331,7 @@
       timeStyle: 'short',
     });
 
-    document.getElementById('ticketIdValue').textContent = ticket.ticketId || '—';
+    document.getElementById('ticketIdValue').textContent = ticket.ticketCode || '—';
 
     loadingState.style.display = 'none';
     timeoutState.style.display = 'none';
@@ -344,16 +344,26 @@
       return;
     }
 
-    const ticketId = `${uid}_${eventId}`;
-    const ticketRef = doc(db, 'events', eventId, 'tickets', ticketId);
+    // NOTE: ticket doc IDs are now random ticketCodes (assigned by
+    // paymongo-webhook.js to match scan-ticket.js's lookup-by-ticketCode
+    // requirement), not a deterministic {uid}_{eventId} id. So instead of
+    // watching one known doc path, we watch a QUERY for this user's ticket
+    // on this event and take the most recent match.
+    const ticketsRef = collection(db, 'events', eventId, 'tickets');
+    const q = query(
+      ticketsRef,
+      where('uid', '==', uid),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    );
 
     timeoutHandle = setTimeout(showTimeout, TIMEOUT_MS);
 
     unsubscribe = onSnapshot(
-      ticketRef,
-      (snap) => {
-        if (snap.exists()) {
-          renderTicket(snap.data());
+      q,
+      (snapshot) => {
+        if (!snapshot.empty) {
+          renderTicket(snapshot.docs[0].data());
         }
       },
       (err) => {

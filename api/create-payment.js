@@ -18,6 +18,12 @@
 //
 // Event field: events/{eventId} has a `name` field (event title) and a
 // numeric `price` field, in PHP pesos (e.g. price: 250 means ₱250.00).
+//
+// NOTE: ticket documents are keyed by a randomly-generated ticketCode
+// (not a deterministic {uid}_{eventId} id), because scan-ticket.js looks
+// tickets up by ticketCode at the door. That means the "does this user
+// already have a ticket for this event" check below has to be a QUERY
+// (where uid == uid) instead of a single doc().get() by a predictable id.
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -107,13 +113,16 @@ module.exports = async (req, res) => {
         }
 
         // ---- 3. Prevent duplicate purchase (1 ticket per user per event) ----
-        const ticketId = `${uid}_${eventId}`;
-        const existingTicket = await db
+        // Ticket doc IDs are random ticketCodes, not {uid}_{eventId}, so this
+        // has to be a query on the `uid` field rather than a direct doc get.
+        const existingTicketQuery = await db
             .collection('events').doc(eventId)
-            .collection('tickets').doc(ticketId)
+            .collection('tickets')
+            .where('uid', '==', uid)
+            .limit(1)
             .get();
 
-        if (existingTicket.exists) {
+        if (!existingTicketQuery.empty) {
             res.status(409).json({ status: 'error', message: 'You already have a ticket for this event' });
             return;
         }
@@ -156,7 +165,6 @@ module.exports = async (req, res) => {
                         metadata: {
                             uid,
                             eventId,
-                            ticketId,
                         },
                     },
                 },
