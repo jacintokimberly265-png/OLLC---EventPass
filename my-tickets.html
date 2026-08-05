@@ -132,7 +132,9 @@
             });
             ticketContainer.innerHTML = html;
         } catch (err) {
-            console.error("Failed to load tickets:", err);
+            console.error("Failed to load tickets — code:", err.code);
+            console.error("Failed to load tickets — message:", err.message);
+            console.error("Failed to load tickets — full object:", err);
             ticketContainer.innerHTML =
                 '<p class="recent-tickets__empty">Something went wrong loading your tickets. Please try again later.</p>';
         }
