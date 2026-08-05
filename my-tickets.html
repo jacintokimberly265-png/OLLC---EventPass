@@ -109,13 +109,14 @@
     });
 
     async function loadTickets(user) {
+        console.log("Querying tickets for uid:", user.uid); // TEMP DEBUG
         try {
             const ticketsRef = collectionGroup(db, "tickets");
-const q = query(
-    ticketsRef,
-    where("uid", "==", user.uid),
-    orderBy("createdAt", "desc")
-);
+            const q = query(
+                ticketsRef,
+                where("uid", "==", user.uid),
+                orderBy("createdAt", "desc")
+            );
             const snapshot = await getDocs(q);
 
             if (snapshot.empty) {
