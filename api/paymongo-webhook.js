@@ -272,7 +272,7 @@ module.exports = async (req, res) => {
             // camelCase — read by my-tickets.html / payment-success.html
             eventName,
             attendeeName,
-            eventDate: eventData.date || '',
+            eventDate: eventData.eventDate || '',
             venue: eventData.venue || '',
 
             // snake_case — read/written by scan-ticket.js
