@@ -28,6 +28,19 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
+    // PERFORMANCE FIX: loadUserProfile() and loadTickets() are independent
+    // of each other, so run them in PARALLEL instead of awaiting the
+    // profile fetch before even starting the ticket fetch. The ticket list
+    // is the largest contentful paint on this page, so making it wait on
+    // an unrelated sidebar profile fetch was adding pure, avoidable delay
+    // to LCP.
+    await Promise.all([
+        loadUserProfile(user),
+        loadTickets(user),
+    ]);
+});
+
+async function loadUserProfile(user) {
     // Load user profile info for the sidebar
     try {
         const userSnap = await getDoc(doc(db, "users", user.uid));
@@ -46,10 +59,7 @@ onAuthStateChanged(auth, async (user) => {
     } catch (err) {
         console.error("Failed to load user profile:", err);
     }
-
-    // Load this user's tickets
-    loadTickets(user);
-});
+}
 
 async function loadTickets(user) {
     try {
@@ -108,7 +118,7 @@ function renderTicketCard(ticket) {
                 <p class="ticket__info">venue: ${escapeHtml(ticket.venue || "")}</p>
             </div>
             <div class="ticket__qr-block">
-                <img src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code">
+                <img src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" width="500" height="500" loading="lazy" style="aspect-ratio: 1 / 1;">
                 <p class="ticket__qr-label">Scan at entry</p>
             </div>
         </div>
