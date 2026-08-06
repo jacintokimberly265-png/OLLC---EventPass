@@ -2213,40 +2213,29 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     border: none;
 }
 
-.signup__visual {
-    color: #1a1a2e;
-    width: 100%;
-    min-height: 320px;
-    padding: 90px 30px 60px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    background: #ffffff; /* RESTORED: white panel background */
+.login__visual {
     position: relative;
-    z-index: 2;
-    border-radius: 0 0 32px 0;
     overflow: hidden;
+    background: #ffffff;
 }
 
-.signup__visual::before {
+.login__visual::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px; /* avoids a hairline seam gap */
-    width: 100%;
-    height: 260px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 260' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230c1374'/%3E%3Cstop offset='50%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%233B6BFF'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%234f8cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,100 C200,180 320,20 520,90 C700,150 860,50 1000,110 L1000,260 L0,260 Z' fill='url(%23g1)' opacity='0.55'/%3E%3Cpath d='M0,160 C220,240 340,90 540,150 C720,205 880,110 1000,170 L1000,260 L0,260 Z' fill='url(%23g2)'/%3E%3C/svg%3E");
-    background-size: 100% 100%;
-    pointer-events: none;
+    left: 50%;
+    bottom: -110px;
+    width: 150%;
+    height: 190px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     z-index: 0;
+    pointer-events: none;
 }
 
-.signup__visual > * {
+.login__visual > * {
     position: relative;
-    z-index: 2; /* keeps h1, p, logo above the wave */
+    z-index: 2;
 }
 
 .signup__visual h1 {
@@ -2593,33 +2582,23 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .login__visual {
-    color: #1a1a2e;
-    width: 100%;
-    padding: 60px 30px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    background: #ffffff; /* RESTORED: white panel background */
     position: relative;
-    z-index: 2;
-    border-radius: 0 0 32px 0;
     overflow: hidden;
+    background: #ffffff;
 }
 
 .login__visual::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    width: 100%;
-    height: 260px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 260' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230c1374'/%3E%3Cstop offset='50%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%233B6BFF'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%234f8cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,100 C200,180 320,20 520,90 C700,150 860,50 1000,110 L1000,260 L0,260 Z' fill='url(%23g1)' opacity='0.55'/%3E%3Cpath d='M0,160 C220,240 340,90 540,150 C720,205 880,110 1000,170 L1000,260 L0,260 Z' fill='url(%23g2)'/%3E%3C/svg%3E");
-    background-size: 100% 100%;
-    pointer-events: none;
+    left: 50%;
+    bottom: -110px;
+    width: 150%;
+    height: 190px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     z-index: 0;
+    pointer-events: none;
 }
 
 .login__visual > * {
