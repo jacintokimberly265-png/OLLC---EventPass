@@ -317,7 +317,11 @@
     if (unsubscribe) unsubscribe();
 
     document.getElementById('ticketEventName').textContent = ticket.eventName || 'Event';
-    document.getElementById('ticketDate').querySelector('span').textContent = ticket.eventDate || 'Date TBA';
+    const eventDate = ticket.eventDate?.toDate ? ticket.eventDate.toDate() : null;
+    const eventDateLabel = eventDate
+      ? eventDate.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
+      : (ticket.eventDate || 'Date TBA');
+    document.getElementById('ticketDate').querySelector('span').textContent = eventDateLabel;
     document.getElementById('ticketVenue').querySelector('span').textContent = ticket.venue || 'Venue TBA';
     document.getElementById('ticketAttendee').querySelector('span').textContent = ticket.attendeeName || 'Guest';
 
