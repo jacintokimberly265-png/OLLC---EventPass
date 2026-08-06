@@ -2627,6 +2627,10 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     z-index: 2;
 }
 
+.login__visual h1 {
+    color:#000c66
+}
+
 .login__visual-logo {
     width: 60px;
     height: 60px;
