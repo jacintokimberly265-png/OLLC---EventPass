@@ -2214,63 +2214,54 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .signup__visual {
+    color: #1a1a2e;
+    width: 100%;
+    padding: 90px 30px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #050b2e; /* dark navy base so the ribbons have depth to sit on */
     position: relative;
-    overflow: hidden; /* clips the wave to the rounded corner */
+    z-index: 2;
+    border-radius: 0 0 32px 0;
+    overflow: hidden;
 }
 
 .signup__visual::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px; /* avoids a hairline seam gap */
-    width: 100%;
-    height: 220px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 220' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230c1374'/%3E%3Cstop offset='50%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%233B6BFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,90 C180,170 320,10 520,70 C700,120 860,30 1000,80 L1000,220 L0,220 Z' fill='url(%23g)'/%3E%3C/svg%3E");
-    background-size: 100% 100%;
-    pointer-events: none;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23081a5c'/%3E%3Cstop offset='50%25' stop-color='%231e40c9'/%3E%3Cstop offset='100%25' stop-color='%234f8cff'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23122a8c'/%3E%3Cstop offset='50%25' stop-color='%233b6bff'/%3E%3Cstop offset='100%25' stop-color='%23a8c5ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='g3' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2305082e'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='800' height='1000' fill='url(%23g3)'/%3E%3Cpath d='M-100,420 C120,340 220,520 400,460 C580,400 640,300 900,380 L900,560 C640,480 580,600 400,640 C220,680 120,540 -100,600 Z' fill='url(%23g1)' opacity='0.85'/%3E%3Cpath d='M-100,600 C140,520 240,700 420,640 C600,580 660,480 900,560 L900,760 C660,660 600,780 420,820 C240,860 140,720 -100,780 Z' fill='url(%23g2)' opacity='0.7'/%3E%3Cpath d='M-100,240 C120,180 260,300 440,240 C620,180 700,120 900,200 L900,340 C700,260 620,320 440,380 C260,440 120,320 -100,380 Z' fill='%234f8cff' opacity='0.35'/%3E%3C/svg%3E");
+    background-size: cover;
+    background-position: center;
     z-index: 0;
+    pointer-events: none;
 }
 
-/* NEW: mobile-only watermark sizing, self-contained and closed */
-@media (max-width: 768px) {
-    .signup__visual::before,
-    .signup__visual::after {
-        height: 130px;
-    }
-
-    .signup__visual::before {
-        -webkit-mask-image: linear-gradient(to bottom, black 10%, transparent 85%);
-        mask-image: linear-gradient(to bottom, black 10%, transparent 85%);
-    }
-
-    .signup__visual::after {
-        -webkit-mask-image: linear-gradient(to top, black 10%, transparent 85%);
-        mask-image: linear-gradient(to top, black 10%, transparent 85%);
-    }
+.signup__visual > * {
+    position: relative;
+    z-index: 2; /* lifts h1, p, logo, form above the wave background */
 }
 
 .signup__visual h1 {
-    font-size: clamp(1.6rem, 6vw, 2.2rem); /* CHANGED: scales down on narrow screens instead of overflowing */
+    font-size: clamp(1.6rem, 6vw, 2.2rem);
     font-weight: 800;
     max-width: 400px;
-    color: #0c1374;
+    color: #ffffff; /* CHANGED: was dark navy, needs to be light now that the panel bg is dark */
     line-height: 1.3;
     text-shadow: none;
     margin: 0 auto;
-    position: relative;
-    z-index: 2;
 }
 
 .signup__visual p {
-    color: rgba(26, 26, 46, 0.7);
+    color: rgba(255, 255, 255, 0.75); /* CHANGED: lightened to read on the dark wave background */
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.6;
     max-width: 380px;
     margin: 16px auto 0;
-    position: relative;
-    z-index: 2;
 }
 
 .signup__visual-logo {
@@ -2278,8 +2269,6 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 90px;
     object-fit: contain;
     margin-top: 24px;
-    position: relative;
-    z-index: 2;
 }
 
 /* Right panel: glass/transparent form */
@@ -2308,11 +2297,11 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     }
 
     .signup__visual {
-        width: calc(50% + 48px); /* extends slightly past the midpoint */
-        margin-right: -48px;      /* pulls the form panel's edge under it */
+        width: calc(50% + 48px);
+        margin-right: -48px;
         min-height: 100vh;
-        padding: 50px 88px 50px 40px; /* extra right padding so text isn't cramped */
-        border-radius: 0 48px 0 0;    /* the overlap curve, now visible */
+        padding: 50px 88px 50px 40px;
+        border-radius: 0 48px 0 0;
         z-index: 2;
     }
 
@@ -2327,10 +2316,11 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         font-size: 2.4rem;
     }
 }
-    .signup__form-container {
-        padding: 40px;
-        margin: 0;
-    }
+
+.signup__form-container {
+    padding: 40px;
+    margin: 0;
+}
 
 .signup__form {
     width: 100%;
@@ -2418,7 +2408,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 
 .signup__btn:hover {
     background: #1986a1;
-     color: #fff;
+    color: #fff;
     transform: scale(1.05);
 }
 
@@ -2598,15 +2588,36 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     box-sizing: border-box;
 }
 
-.login__visual p {
-    color: rgba(26, 26, 46, 0.7);
-    font-size: 1rem;
-    font-weight: 400;
-    line-height: 1.6;
-    max-width: 380px;
-    margin: 16px auto 0;
+.login__visual {
+    color: #1a1a2e;
+    width: 100%;
+    padding: 60px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #050b2e; /* dark navy base so the ribbons have depth to sit on */
     position: relative;
-    z-index: 2; /* keeps it above the watermark strips */
+    z-index: 2;
+    border-radius: 0 0 32px 0;
+    overflow: hidden;
+}
+
+.login__visual::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23081a5c'/%3E%3Cstop offset='50%25' stop-color='%231e40c9'/%3E%3Cstop offset='100%25' stop-color='%234f8cff'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23122a8c'/%3E%3Cstop offset='50%25' stop-color='%233b6bff'/%3E%3Cstop offset='100%25' stop-color='%23a8c5ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='g3' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2305082e'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='800' height='1000' fill='url(%23g3)'/%3E%3Cpath d='M-100,420 C120,340 220,520 400,460 C580,400 640,300 900,380 L900,560 C640,480 580,600 400,640 C220,680 120,540 -100,600 Z' fill='url(%23g1)' opacity='0.85'/%3E%3Cpath d='M-100,600 C140,520 240,700 420,640 C600,580 660,480 900,560 L900,760 C660,660 600,780 420,820 C240,860 140,720 -100,780 Z' fill='url(%23g2)' opacity='0.7'/%3E%3Cpath d='M-100,240 C120,180 260,300 440,240 C620,180 700,120 900,200 L900,340 C700,260 620,320 440,380 C260,440 120,320 -100,380 Z' fill='%234f8cff' opacity='0.35'/%3E%3C/svg%3E");
+    background-size: cover;
+    background-position: center;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.login__visual > * {
+    position: relative;
+    z-index: 2; /* lifts h1, p, logo, form above the wave background */
 }
 
 .login__visual-logo {
@@ -2614,37 +2625,13 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 60px;
     object-fit: contain;
     margin-top: 24px;
-    position: relative;
-    z-index: 2; /* keeps it above the top/bottom watermark strips */
-}
-.signup__visual {
-    position: relative;
-    overflow: hidden; /* clips the wave to the rounded corner */
 }
 
-.signup__visual::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px; /* avoids a hairline seam gap */
-    width: 100%;
-    height: 220px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 220' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230c1374'/%3E%3Cstop offset='50%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%233B6BFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,90 C180,170 320,10 520,70 C700,120 860,30 1000,80 L1000,220 L0,220 Z' fill='url(%23g)'/%3E%3C/svg%3E");
-    background-size: 100% 100%;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.login__visual h1 {
-    position: relative;
-    z-index: 2; /* keeps heading above the cube texture */
-}
 .login__form h3 {
     text-align: center;
     font-weight: 400;
     font-size: 0.95rem;
-    color: rgba(255, 255, 255, 0.7); /* should already be this — check it applied */
+    color: rgba(255, 255, 255, 0.7);
     margin: -12px 0 20px;
 }
 
@@ -2659,7 +2646,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     align-items: center;
     justify-content: center;
     width: 100%;
-    flex: 1;              /* NEW: grows to fill remaining vertical space on mobile */
+    flex: 1;
     box-sizing: border-box;
     position: relative;
     z-index: 1;
@@ -2700,26 +2687,6 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     .login__form {
         max-width: 420px;
         margin: 0 auto;
-    }
-}
-
-/* ==========================================================================
-   MOBILE WATERMARK SPACING
-   ========================================================================== */
-@media (max-width: 768px) {
-    .login__visual::before,
-    .login__visual::after {
-        height: 130px;
-    }
-
-    .login__visual::before {
-        -webkit-mask-image: linear-gradient(to bottom, black 10%, transparent 85%);
-        mask-image: linear-gradient(to bottom, black 10%, transparent 85%);
-    }
-
-    .login__visual::after {
-        -webkit-mask-image: linear-gradient(to top, black 10%, transparent 85%);
-        mask-image: linear-gradient(to top, black 10%, transparent 85%);
     }
 }
 
