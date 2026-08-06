@@ -152,10 +152,18 @@
             const typingEl = addMessage('Ollie is typing...', 'typing');
 
             try {
+                // user-dashboard.js sets window.currentUserUid once the
+                // logged-in user's Firebase auth state resolves. Passing it
+                // here lets api/chatbot.js query Firestore for THIS user's
+                // tickets and ground Ollie's answer in real data, instead of
+                // replying with "you haven't provided any ticket data."
                 const res = await fetch(CHATBOT_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: text })
+                    body: JSON.stringify({
+                        message: text,
+                        userId: window.currentUserUid || null
+                    })
                 });
                 const data = await res.json();
 
