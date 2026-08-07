@@ -3943,6 +3943,25 @@ body.event-details-embedded {
         );
     background-attachment: fixed;
 }
+
+.event-hero__body {
+    max-width: 460px;
+    margin: 0 0 0 5%;
+    background: rgba(18, 14, 38, 0.9);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    padding: 24px 28px;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.4);
+}
+ 
+@media (max-width: 600px) {
+    .event-hero__body {
+        max-width: none;
+        margin: 0 3%;
+        padding: 20px 22px;
+    }
+}
+
 body.event-details-embedded .dashboard__container {
     height: auto;
     align-items: flex-start;
