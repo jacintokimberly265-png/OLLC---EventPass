@@ -4149,6 +4149,7 @@ body.event-details-embedded .immersive-hero--embedded {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     background-size: contain !important;
     background-position: center center !important;
+    background-attachment: scroll !important;
     background-color: #120c26;
 }
 
@@ -4185,7 +4186,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
     justify-content: center;
     gap: 32px;
     width: 100%;
-    max-width: 1100px;
+    max-width: 1400px;
     height: 80vh;
     max-height: 640px;
     min-height: 460px;
