@@ -3926,14 +3926,21 @@ body.event-details-embedded .mobile-topbar {
 body.event-details-embedded .dashboard__container {
     padding-top: 0;
 }
-
 body.event-details-embedded {
     height: auto;
     min-height: 100vh;
     overflow: auto;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    background: radial-gradient(
+            circle at 25% 20%,
+            #4a2f8f 0%,
+            #241a4a 45%,
+            #120c26 75%
+        ),
+        radial-gradient(
+            circle at 80% 30%,
+            rgba(216, 90, 48, 0.28),
+            transparent 45%
+        );
     background-attachment: fixed;
 }
 body.event-details-embedded .dashboard__container {
