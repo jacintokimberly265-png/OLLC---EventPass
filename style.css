@@ -4166,3 +4166,79 @@ body.event-details-embedded .immersive-hero--embedded {
         border-radius: 16px;
     }
 }
+
+/* ============================================================
+   EVENT HERO: two-column side-by-side layout (Info | Image banner)
+   Replaces the overlapping absolute/fixed positioning above with
+   a simple flex split: info card on the left, image banner on the
+   right, filling the available space evenly and stacking on mobile.
+   Placed at the very end so it wins the cascade.
+   ============================================================ */
+
+body.event-details-embedded .immersive-hero--embedded .container {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 32px;
+    width: 100%;
+    height: 100vh;
+    padding: 90px 5% 40px;
+    box-sizing: border-box;
+}
+
+.event-hero {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    bottom: auto;
+    width: 50%;
+    max-width: none;
+    min-width: 0;
+    aspect-ratio: auto;
+    height: 100%;
+    margin: 0;
+    order: 2;
+}
+
+.event-hero__body {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    width: 50%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+    body.event-details-embedded .immersive-hero--embedded .container {
+        flex-direction: column;
+        height: auto;
+        padding: 70px 5% 40px;
+        gap: 20px;
+    }
+
+    .event-hero,
+    .event-hero__body {
+        width: 100%;
+        height: auto;
+    }
+
+    .event-hero {
+        aspect-ratio: 16 / 10;
+        order: 1;
+    }
+
+    .event-hero__body {
+        order: 2;
+    }
+}
