@@ -3927,9 +3927,8 @@ body.event-details-embedded .dashboard__container {
     padding-top: 0;
 }
 body.event-details-embedded {
-    height: auto;
-    min-height: 100vh;
-    overflow: auto;
+    height: 100vh;
+    overflow: hidden;
     background: radial-gradient(
             circle at 25% 20%,
             #4a2f8f 0%,
@@ -3943,22 +3942,89 @@ body.event-details-embedded {
         );
     background-attachment: fixed;
 }
-
+ 
+body.event-details-embedded .immersive-hero--embedded {
+    padding: 0;
+    height: 100vh;
+}
+ 
+body.event-details-embedded .immersive-hero--embedded .container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+}
+ 
+/* Back button: top-left, with spacing from the edge */
+body.event-details-embedded .immersive-hero--embedded .nav-back {
+    position: fixed;
+    top: 32px;
+    left: 32px;
+    right: auto;
+    bottom: auto;
+    z-index: 30;
+}
+ 
+/* Image banner: medium card, pinned top-right */
+.event-hero {
+    position: absolute;
+    top: 80px;
+    right: 5%;
+    left: auto;
+    width: 44%;
+    max-width: 560px;
+    min-width: 320px;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    margin: 0;
+}
+ 
+/* Info card: separate element, pinned bottom-left.
+   position:fixed pulls it out of .event-hero's overflow:hidden
+   clipping (it's still a DOM child of .event-hero, but fixed
+   positioning is relative to the viewport, not the hero box). */
 .event-hero__body {
+    position: fixed;
+    bottom: 8%;
+    left: 5%;
+    top: auto;
+    right: auto;
+    z-index: 20;
+    width: 100%;
     max-width: 460px;
-    margin: 0 0 0 5%;
-    background: rgba(18, 14, 38, 0.9);
+    margin: 0;
+    background: rgba(18, 14, 38, 0.92);
     border: 0.5px solid rgba(255, 255, 255, 0.12);
     border-radius: 20px;
     padding: 24px 28px;
     box-shadow: 0 20px 44px rgba(0, 0, 0, 0.4);
 }
  
-@media (max-width: 600px) {
-    .event-hero__body {
+@media (max-width: 900px) {
+    .event-hero {
+        position: relative;
+        top: 0;
+        right: 0;
+        width: 100%;
         max-width: none;
-        margin: 0 3%;
-        padding: 20px 22px;
+    }
+ 
+    .event-hero__body {
+        position: relative;
+        bottom: 0;
+        left: 0;
+        margin: -40px 5% 0;
+        max-width: none;
+    }
+ 
+    body.event-details-embedded {
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+    }
+ 
+    body.event-details-embedded .immersive-hero--embedded {
+        height: auto;
     }
 }
 
