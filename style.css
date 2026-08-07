@@ -4031,3 +4031,41 @@ body.event-details-embedded .immersive-hero--embedded .nav-back {
         left: 16px;
     }
 }
+
+/* ============================================================
+   EVENT HERO: framed card with side spacing instead of edge-to-edge
+   Overrides the full-bleed rule directly above (which set padding:0
+   on .immersive-hero--embedded) to bring back horizontal breathing
+   room, and rounds/clips the hero image itself so it reads as a
+   poster card floating on the page background rather than a
+   full-width banner. Placed at the END of the file so it wins the
+   cascade against the equal-specificity full-bleed rule above.
+   ============================================================ */
+
+body.event-details-embedded .immersive-hero--embedded {
+    padding: 32px 4% 48px;
+}
+
+.event-hero {
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.event-hero__overlay {
+    border-radius: 24px;
+}
+
+@media (max-width: 600px) {
+    body.event-details-embedded .immersive-hero--embedded {
+        padding: 16px 3% 32px;
+    }
+
+    .event-hero {
+        border-radius: 16px;
+    }
+
+    .event-hero__overlay {
+        border-radius: 16px;
+    }
+}
