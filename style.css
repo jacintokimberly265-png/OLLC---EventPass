@@ -4185,8 +4185,8 @@ body.event-details-embedded .immersive-hero--embedded .container {
     align-items: stretch;
     justify-content: center;
     gap: 32px;
-    width: 100%;
-    max-width: 1400px;
+    width: 92%;
+    max-width: 1700px;
     height: 80vh;
     max-height: 640px;
     min-height: 460px;
