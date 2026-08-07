@@ -3795,7 +3795,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     aspect-ratio: 3 / 4;   
     max-width: none;
     margin: 0;
-    background-size: cover;
+    background-size: contain;
     background-position: center top;
     background-repeat: no-repeat;
     background-attachment: fixed;
