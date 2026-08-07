@@ -89,7 +89,7 @@ function renderEvent(eventId, event) {
                 </div>
                 <p class="event-hero__desc">${escapeHtml(event.description || '')}</p>
                 <div class="meta-row meta-row--vertical">
-                    <span><i class="fa-solid fa-calendar"></i> ${escapeHtml(event.date || '')}</span>
+                    <span><i class="fa-solid fa-calendar-days"></i> ${escapeHtml(event.date || '')}</span>
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(event.venue || '')}</span>
                 </div>
                 <div class="event-hero__actions">

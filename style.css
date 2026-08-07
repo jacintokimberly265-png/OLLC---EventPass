@@ -3787,6 +3787,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     max-width: 240px;
     margin-top: 6px;
 }
+
 .event-hero {
     position: relative;
     width: 100%;
@@ -3810,6 +3811,28 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     }
 }
 
+/* ============================================================
+   EVENT HERO REDESIGN: gradient scrim + price badge
+   Fills in .event-hero__overlay, which event-details.js already
+   renders into the markup but which previously had no CSS at all
+   — meaning the title/price/description text was sitting directly
+   on the raw background image with zero contrast protection.
+   ============================================================ */
+
+.event-hero__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to top,
+        rgba(2, 4, 14, 0.96) 0%,
+        rgba(2, 4, 14, 0.65) 40%,
+        rgba(2, 4, 14, 0.1) 75%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 1;
+}
+
 .event-hero__body {
     position: relative;
     z-index: 2;
@@ -3822,7 +3845,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
 .event-hero__title-row {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 20px;
     margin-bottom: 16px;
 }
@@ -3834,11 +3857,18 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     color: #ffffff;
 }
 
+/* Price as a pill badge instead of plain inline text next to the title */
 .event-hero__price {
-    font-size: 1.4rem;
-    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    background: #2b3eff;
     color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 800;
+    padding: 6px 16px;
+    border-radius: 999px;
     white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(43, 62, 255, 0.35);
 }
 
 .event-hero__desc {
@@ -3858,6 +3888,20 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
     align-items: flex-start;
     gap: 12px;
     margin: 4px 0 28px;
+}
+
+/* Meta row icons: consistent sizing + a subtle chip background so the
+   date/venue row reads as one grouped unit rather than loose text */
+.meta-row--vertical span {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 8px 14px;
+}
+
+.meta-row--vertical i {
+    width: 16px;
+    text-align: center;
 }
 
 .event-hero__actions {
