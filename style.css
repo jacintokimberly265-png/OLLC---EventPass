@@ -3851,7 +3851,7 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
 }
 
 .event-hero__title-row h1 {
-    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+    font-size: clamp(1.3rem, 2.2vw, 1.8rem);
     line-height: 1.3;
     margin: 0;
     color: #ffffff;
@@ -4201,7 +4201,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
     right: auto;
     left: auto;
     bottom: auto;
-    width: 68%;
+    width: 74%;
     max-width: none;
     min-width: 0;
     aspect-ratio: auto;
@@ -4216,7 +4216,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
     bottom: auto;
     left: auto;
     right: auto;
-    width: 32%;
+    width: 26%;
     max-width: none;
     height: 100%;
     margin: 0;
