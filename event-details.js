@@ -82,10 +82,10 @@ function renderEvent(eventId, event) {
         <div class="event-hero" style="background-image: url('${escapeHtml(event.image || '')}');" aria-label="Event details">
            <div class="event-hero__overlay"></div>
            <div class="event-hero__fold"></div>
+           <span class="event-hero__price">${priceDisplay}</span>
             <div class="event-hero__body">
                 <div class="event-hero__title-row">
                     <h1>${escapeHtml(event.name || '')}</h1>
-                    <span class="event-hero__price">${priceDisplay}</span>
                 </div>
                 <p class="event-hero__desc">${escapeHtml(event.description || '')}</p>
                 <div class="meta-row meta-row--vertical">

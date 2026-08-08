@@ -4296,9 +4296,10 @@ body.event-details-embedded .immersive-hero--embedded .container {
 
 .event-hero__price {
     position: absolute;
-    right: 28px;
+    right: 24px;
     bottom: 24px;
     margin: 0;
+    z-index: 6;
 }
 
 @media (max-width: 600px) {
