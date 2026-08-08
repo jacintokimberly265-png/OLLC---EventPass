@@ -4286,3 +4286,28 @@ body.event-details-embedded .immersive-hero--embedded .container {
         padding: 14px 20px;
     }
 }
+/* ============================================================
+   EVENT HERO: move price badge to bottom-right of the info card
+   ============================================================ */
+
+.event-hero__body {
+    padding-bottom: 60px; /* room for the price badge so it doesn't overlap the Buy Ticket button */
+}
+
+.event-hero__price {
+    position: absolute;
+    right: 28px;
+    bottom: 24px;
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .event-hero__body {
+        padding-bottom: 56px;
+    }
+
+    .event-hero__price {
+        right: 22px;
+        bottom: 20px;
+    }
+}
