@@ -4261,7 +4261,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
 @media (max-width: 600px) {
     body.event-details-embedded .immersive-hero--embedded .container {
         width: 100%;
-        padding: 90px 4% 32px;
+        padding: 74px 0 0;
         gap: 16px;
     }
 
