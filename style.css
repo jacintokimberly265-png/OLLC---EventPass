@@ -4201,7 +4201,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
     right: auto;
     left: auto;
     bottom: auto;
-    width: 74%;
+    width: 60%;
     max-width: none;
     min-width: 0;
     aspect-ratio: auto;
@@ -4216,7 +4216,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
     bottom: auto;
     left: auto;
     right: auto;
-    width: 26%;
+    width: 40%;
     max-width: none;
     height: 100%;
     margin: 0;
