@@ -4250,3 +4250,39 @@ body.event-details-embedded .immersive-hero--embedded .container {
         order: 2;
     }
 }
+
+/* ============================================================
+   EVENT HERO: mobile-specific sizing fix
+   Makes the stacked image + info card use the full screen width
+   on phones, and bumps up card padding/text so it doesn't look
+   cramped compared to the desktop two-column layout.
+   ============================================================ */
+
+@media (max-width: 600px) {
+    body.event-details-embedded .immersive-hero--embedded .container {
+        width: 100%;
+        padding: 90px 4% 32px;
+        gap: 16px;
+    }
+
+    .event-hero {
+        aspect-ratio: 4 / 3;
+    }
+
+    .event-hero__body {
+        padding: 20px 22px;
+    }
+
+    .event-hero__title-row h1 {
+        font-size: 1.6rem;
+    }
+
+    .event-hero__desc {
+        font-size: 0.95rem;
+    }
+
+    .event-hero .btn-register {
+        width: 100%;
+        padding: 14px 20px;
+    }
+}
