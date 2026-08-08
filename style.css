@@ -3977,7 +3977,7 @@ body.event-details-embedded .immersive-hero--embedded .nav-back {
     min-height: 0;
     aspect-ratio: 16 / 10;
     margin: 0;
-    background-size: contain !important;
+    background-size: cover!important;
     background-position: center center !important;
     background-color: #120c26;
 }
