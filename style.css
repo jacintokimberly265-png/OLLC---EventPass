@@ -4343,3 +4343,16 @@ body.event-details-embedded .immersive-hero--embedded .container {
         bottom: 20px;
     }
 }
+
+/* ============================================================
+   EVENT HERO: left-align info card content (title, description, meta)
+   ============================================================ */
+
+.event-hero__body {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.meta-row--vertical {
+    align-items: flex-start;
+}
