@@ -400,16 +400,16 @@ body.mytickets-page .mytickets {
     min-height: calc(100vh - 160px);
 }
 body.dashboard-page .stat-card {
-    background: linear-gradient(135deg, #1c1650, #241a5e);
-    border: 0.5px solid #33285f;
+    background: #ffffff;
+    border: none;
     padding: 25px;
     border-radius: 12px;
     width: 200px;
-    box-shadow: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
-body.dashboard-page .stat-card h3 { font-size: 32px; color: #8f7bff; }
-body.dashboard-page .stat-card p { color: #9d97c9; font-size: 14px; }
+body.dashboard-page .stat-card h3 { font-size: 32px; color: #5b3df0; }
+body.dashboard-page .stat-card p { color: #6b6b80; font-size: 14px; }
 
 body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f5f4ff; }
 body.dashboard-page .ticket-row {
