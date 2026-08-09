@@ -3880,6 +3880,32 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
 }
 
 /* ============================================================
+   EVENT HERO: pin Buy Ticket button to bottom-center of the info card
+   ============================================================ */
+
+.event-hero__actions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+}
+
+@media (max-width: 600px) {
+    .event-hero__actions {
+        bottom: 20px;
+        left: 22px;
+        right: 22px;
+    }
+
+    .event-hero .btn-register {
+        width: 100%;
+    }
+}
+
+/* ============================================================
    EVENT HERO: description → stacked icons → right-aligned button
    ============================================================ */
 
