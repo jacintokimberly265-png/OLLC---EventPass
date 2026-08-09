@@ -264,15 +264,14 @@ body.dashboard-page {
 }
 
 body.dashboard-page .dashboard__welcome {
-    background: #101a38;
-    border: 0.5px solid #24345f;
+    background: linear-gradient(120deg, #5b3df0 0%, #3a2ac8 60%, #2a6fd6 100%);
     border-radius: 16px;
     padding: 36px 40px;
     margin-bottom: 40px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: none;
+    box-shadow: 0 10px 30px rgba(91, 61, 240, 0.25);
     color: white;
 }
 
@@ -280,7 +279,7 @@ body.dashboard-page .dashboard__welcome-eyebrow {
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 2px;
-    color: #7d8bb5;
+    color: #d9d3ff;
     text-transform: uppercase;
     opacity: 1;
 }
@@ -288,15 +287,15 @@ body.dashboard-page .dashboard__welcome-eyebrow {
 body.dashboard-page .dashboard__welcome h1 {
     font-size: 28px;
     margin: 8px 0 6px;
-    color: #f2f4fa;
+    color: #ffffff;
 }
 
 body.dashboard-page .dashboard__welcome h1 .highlight {
-    color: #5b8dfa;
+    color: #ffffff;
 }
 
 body.dashboard-page .dashboard__welcome p {
-    color: #9aa4c4;
+    color: #e2defc;
     margin: 0;
     font-size: 15px;
 }
@@ -327,7 +326,7 @@ body.dashboard-page .sidebar {
     top: 0;
     height: 100vh;
     overflow-y: auto; /* only kicks in if sidebar content itself gets too tall */
-    background: linear-gradient(135deg, #001630 0%, #0a2a5e 50%, #001a3d 100%);
+    background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
     padding: 28px 20px;
 }
 
@@ -352,15 +351,14 @@ body.dashboard-page .sidebar__nav a {
 body.dashboard-page .sidebar__nav a:hover {
     background-color: rgba(255, 255, 255, 0.1);
 }
-
 body.dashboard-page .sidebar__nav a.active {
-    background-color: #1a2650;
-    color: #dfe6fb;
+    background: linear-gradient(90deg, #5b3df0, #3a2a9e);
+    color: #ffffff;
     font-weight: 600;
 }
 
   body.dashboard-page .dashboard__content {
-    background-color: #0a0e1c;
+    background: linear-gradient(160deg, #0d0a24 0%, #1a1440 50%, #0a1030 100%);
     flex-grow: 1;
     width: 100%;
     overflow-y: auto;
@@ -402,23 +400,21 @@ body.mytickets-page .mytickets {
     min-height: calc(100vh - 160px);
 }
 body.dashboard-page .stat-card {
-    background: #101a38;
+    background: linear-gradient(135deg, #1c1650, #241a5e);
+    border: 0.5px solid #33285f;
     padding: 25px;
     border-radius: 12px;
     width: 200px;
     box-shadow: none;
 }
 
-body.dashboard-page .stat-card h3 { font-size: 32px; color: #5b8dfa; }
-body.dashboard-page .stat-card p { color: #8a91ab; font-size: 14px; }
+body.dashboard-page .stat-card h3 { font-size: 32px; color: #8f7bff; }
+body.dashboard-page .stat-card p { color: #9d97c9; font-size: 14px; }
 
-body.dashboard-page .stat-card h3 { font-size: 32px; color: #0047AB; }
-body.dashboard-page .stat-card p { color: #888; font-size: 14px; }
-
-body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f2f4fa; }
-
+body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f5f4ff; }
 body.dashboard-page .ticket-row {
-    background: #101a38;
+    background: linear-gradient(135deg, #1c1650, #182548);
+    border: 0.5px solid #2c2560;
     padding: 20px 24px;
     border-radius: 12px;
     display: flex;
@@ -432,14 +428,14 @@ body.dashboard-page .ticket-row {
 body.dashboard-page .ticket-info strong {
     display: block;
     font-size: 17px;
-    color: #f2f4fa;
+    color: #f5f4ff;
     margin-bottom: 4px;
 }
 
-body.dashboard-page .ticket-info span { color: #8a91ab; font-size: 13px; }
+body.dashboard-page .ticket-info span { color: #9d97c9; font-size: 13px; }
 body.dashboard-page .view-btn {
-    background-color: #1a2650;
-    color: #8fb0ff;
+    background: linear-gradient(90deg, #5b3df0, #2a6fd6);
+    color: #ffffff;
     border: none;
     padding: 10px 20px;
     border-radius: 8px;
@@ -450,14 +446,13 @@ body.dashboard-page .view-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: background-color 0.2s ease, transform 0.2s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 body.dashboard-page .view-btn:hover {
-    background-color: #24345f;
     transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(91, 61, 240, 0.4);
 }
-
 body.dashboard-page {
     padding-top: 0;
 }
