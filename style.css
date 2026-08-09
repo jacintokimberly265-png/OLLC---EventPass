@@ -357,8 +357,7 @@ body.dashboard-page .sidebar__nav a.active {
 }
 
   body.dashboard-page .dashboard__content {
-    background: linear-gradient(160deg, #001428 0%, #0d2547 50%, #001120 100%);
-    background-attachment: fixed;
+    background-color: #0a0a0f;
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
