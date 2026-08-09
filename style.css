@@ -3885,12 +3885,17 @@ body.dashboard-page .immersive-hero--embedded .btn-register {
 
 .event-hero__actions {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 32px;
+    right: 32px;
     bottom: 24px;
     margin: 0;
     display: flex;
     justify-content: center;
+}
+
+.event-hero .btn-register {
+    width: 100%;
+    max-width: 320px;
 }
 
 @media (max-width: 600px) {
