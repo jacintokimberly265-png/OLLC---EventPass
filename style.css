@@ -325,7 +325,7 @@ body.dashboard-page .sidebar {
     top: 0;
     height: 100vh;
     overflow-y: auto; /* only kicks in if sidebar content itself gets too tall */
-    background: linear-gradient(135deg, #001f3f 0%, #0a3f86 45%, #0056d6 100%);
+    background: linear-gradient(135deg, #001630 0%, #0a2a5e 50%, #001a3d 100%);
     padding: 28px 20px;
 }
 
@@ -357,8 +357,8 @@ body.dashboard-page .sidebar__nav a.active {
 }
 
   body.dashboard-page .dashboard__content {
-    background-image: url(images/Gemini_Generated_Image_qce8hmqce8hmqce8.png);
-    background-size: cover;
+    background: linear-gradient(160deg, #001428 0%, #0d2547 50%, #001120 100%);
+    background-attachment: fixed;
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
