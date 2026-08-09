@@ -4346,19 +4346,6 @@ body.event-details-embedded .immersive-hero--embedded .container {
 .meta-row--vertical {
     align-items: flex-start;
 }
-.dashboard__topbar {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 20px;
-}
-
-.dashboard__topbar .sidebar__profile {
-    width: auto;
-}
-
-.dashboard__topbar .sidebar__profile-trigger {
-    width: auto;
-}
 .sidebar__logo-card {
     background: #ffffff;
     border-radius: 14px;
@@ -4367,6 +4354,8 @@ body.event-details-embedded .immersive-hero--embedded .container {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .sidebar__logo-img {
@@ -4374,4 +4363,13 @@ body.event-details-embedded .immersive-hero--embedded .container {
     max-width: 140px;
     height: auto;
     display: block;
+}
+
+body.dashboard-page .sidebar {
+    box-sizing: border-box;
+    overflow-x: hidden;
+}
+
+body.dashboard-page .dashboard__container {
+    overflow-x: hidden;
 }
