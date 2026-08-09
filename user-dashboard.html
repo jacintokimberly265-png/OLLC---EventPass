@@ -21,7 +21,15 @@
 
 <div class="dashboard__container">
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar__header">
+        <nav class="sidebar__nav">
+            <a href="user-dashboard.html" class="active"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
+            <a href="browse-events.html"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard__content">
+        <div class="dashboard__topbar">
             <div class="sidebar__profile" id="sidebarProfile">
                 <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
                     <div class="sidebar__profile-avatar" id="sidebarAvatar">?</div>
@@ -33,14 +41,7 @@
                 </div>
             </div>
         </div>
-        <nav class="sidebar__nav">
-            <a href="user-dashboard.html" class="active"><i class="fa-solid fa-house"></i> Home</a>
-            <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
-            <a href="browse-events.html"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
-        </nav>
-    </aside>
 
-    <main class="dashboard__content">
         <header class="dashboard__welcome" id="home">
             <div class="dashboard__welcome-text">
                 <span class="dashboard__welcome-eyebrow">DASHBOARD</span>
@@ -152,11 +153,6 @@
             const typingEl = addMessage('Ollie is typing...', 'typing');
 
             try {
-                // user-dashboard.js sets window.currentUserUid once the
-                // logged-in user's Firebase auth state resolves. Passing it
-                // here lets api/chatbot.js query Firestore for THIS user's
-                // tickets and ground Ollie's answer in real data, instead of
-                // replying with "you haven't provided any ticket data."
                 const res = await fetch(CHATBOT_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

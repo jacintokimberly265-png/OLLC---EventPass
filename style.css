@@ -4346,3 +4346,16 @@ body.event-details-embedded .immersive-hero--embedded .container {
 .meta-row--vertical {
     align-items: flex-start;
 }
+.dashboard__topbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 20px;
+}
+
+.dashboard__topbar .sidebar__profile {
+    width: auto;
+}
+
+.dashboard__topbar .sidebar__profile-trigger {
+    width: auto;
+}
