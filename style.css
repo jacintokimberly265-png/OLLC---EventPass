@@ -4350,7 +4350,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
 
 .event-hero__body {
     align-items: flex-start;
-    text-align: left;
+    text-align: center;
 }
 
 .meta-row--vertical {
