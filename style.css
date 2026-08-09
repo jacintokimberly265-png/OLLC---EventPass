@@ -4346,21 +4346,15 @@ body.event-details-embedded .immersive-hero--embedded .container {
 .meta-row--vertical {
     align-items: flex-start;
 }
-.sidebar__logo-card {
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 16px;
-    margin-bottom: 20px;
+.sidebar__logo {
     display: flex;
-    align-items: center;
     justify-content: center;
-    width: 100%;
-    box-sizing: border-box;
+    margin-bottom: 24px;
 }
 
 .sidebar__logo-img {
     width: 100%;
-    max-width: 140px;
+    max-width: 120px;
     height: auto;
     display: block;
 }
