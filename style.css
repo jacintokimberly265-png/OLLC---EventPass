@@ -4348,15 +4348,36 @@ body.event-details-embedded .immersive-hero--embedded .container {
 }
 .sidebar__logo {
     display: flex;
-    justify-content: center;
+    align-items: center;
+    gap: 10px;
     margin-bottom: 24px;
+    text-decoration: none;
+}
+
+.sidebar__logo-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .sidebar__logo-img {
     width: 100%;
-    max-width: 120px;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
     display: block;
+}
+
+.sidebar__logo-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
 body.dashboard-page .sidebar {
