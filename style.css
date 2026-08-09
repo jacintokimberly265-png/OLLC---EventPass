@@ -413,14 +413,14 @@ body.dashboard-page .stat-card p { color: #9d97c9; font-size: 14px; }
 
 body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f5f4ff; }
 body.dashboard-page .ticket-row {
-    background: linear-gradient(135deg, #1c1650, #182548);
-    border: 0.5px solid #2c2560;
+    background: #ffffff;
+    border: none;
     padding: 20px 24px;
     border-radius: 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     margin-bottom: 14px;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -428,11 +428,11 @@ body.dashboard-page .ticket-row {
 body.dashboard-page .ticket-info strong {
     display: block;
     font-size: 17px;
-    color: #f5f4ff;
+    color: #1a1a2e;
     margin-bottom: 4px;
 }
 
-body.dashboard-page .ticket-info span { color: #9d97c9; font-size: 13px; }
+body.dashboard-page .ticket-info span { color: #6b6b80; font-size: 13px; }
 body.dashboard-page .view-btn {
     background: linear-gradient(90deg, #5b3df0, #2a6fd6);
     color: #ffffff;
