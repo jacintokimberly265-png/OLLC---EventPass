@@ -4367,3 +4367,20 @@ body.dashboard-page .sidebar {
 body.dashboard-page .dashboard__container {
     overflow-x: hidden;
 }
+
+/* ============================================================
+   DASHBOARD TOPBAR: align profile block (avatar, name, chevron)
+   to the top-right corner of the main content area instead of
+   the default top-left. Scoped to the dashboard topbar only so
+   .sidebar__profile's width:100% rule elsewhere is untouched.
+   ============================================================ */
+
+body.dashboard-page .dashboard__topbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 24px;
+}
+
+body.dashboard-page .dashboard__topbar .sidebar__profile {
+    width: auto;
+}
