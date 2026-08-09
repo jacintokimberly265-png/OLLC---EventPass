@@ -264,14 +264,15 @@ body.dashboard-page {
 }
 
 body.dashboard-page .dashboard__welcome {
-    background: linear-gradient(135deg, #001f3f 0%, #0a3f86 45%, #0056d6 100%);
+    background: #101a38;
+    border: 0.5px solid #24345f;
     border-radius: 16px;
     padding: 36px 40px;
     margin-bottom: 40px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 10px 30px rgba(0, 71, 171, 0.2);
+    box-shadow: none;
     color: white;
 }
 
@@ -279,22 +280,23 @@ body.dashboard-page .dashboard__welcome-eyebrow {
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 2px;
-    opacity: 0.7;
+    color: #7d8bb5;
     text-transform: uppercase;
+    opacity: 1;
 }
 
 body.dashboard-page .dashboard__welcome h1 {
     font-size: 28px;
     margin: 8px 0 6px;
-    color: white;
+    color: #f2f4fa;
 }
 
 body.dashboard-page .dashboard__welcome h1 .highlight {
-    color: #9ecdf5;
+    color: #5b8dfa;
 }
 
 body.dashboard-page .dashboard__welcome p {
-    color: rgba(255, 255, 255, 0.85);
+    color: #9aa4c4;
     margin: 0;
     font-size: 15px;
 }
@@ -352,15 +354,13 @@ body.dashboard-page .sidebar__nav a:hover {
 }
 
 body.dashboard-page .sidebar__nav a.active {
-    background-color: rgba(255, 255, 255, 0.25);
+    background-color: #1a2650;
+    color: #dfe6fb;
     font-weight: 600;
 }
 
   body.dashboard-page .dashboard__content {
-    background-color: #0a0a0f;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+    background-color: #0a0e1c;
     flex-grow: 1;
     width: 100%;
     overflow-y: auto;
@@ -401,49 +401,45 @@ body.mytickets-page {
 body.mytickets-page .mytickets {
     min-height: calc(100vh - 160px);
 }
-
 body.dashboard-page .stat-card {
-    background: white;
+    background: #101a38;
     padding: 25px;
     border-radius: 12px;
     width: 200px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    box-shadow: none;
 }
+
+body.dashboard-page .stat-card h3 { font-size: 32px; color: #5b8dfa; }
+body.dashboard-page .stat-card p { color: #8a91ab; font-size: 14px; }
 
 body.dashboard-page .stat-card h3 { font-size: 32px; color: #0047AB; }
 body.dashboard-page .stat-card p { color: #888; font-size: 14px; }
 
-body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; }
+body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f2f4fa; }
 
 body.dashboard-page .ticket-row {
-    background: white;
+    background: #101a38;
     padding: 20px 24px;
     border-radius: 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    box-shadow: none;
     margin-bottom: 14px;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-body.dashboard-page .ticket-row:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
 }
 
 body.dashboard-page .ticket-info strong {
     display: block;
     font-size: 17px;
-    color: #0c1d3a;
+    color: #f2f4fa;
     margin-bottom: 4px;
 }
 
-body.dashboard-page .ticket-info span { color: #777; font-size: 13px; }
-
+body.dashboard-page .ticket-info span { color: #8a91ab; font-size: 13px; }
 body.dashboard-page .view-btn {
-    background-color: #0047AB;
-    color: white;
+    background-color: #1a2650;
+    color: #8fb0ff;
     border: none;
     padding: 10px 20px;
     border-radius: 8px;
@@ -458,7 +454,7 @@ body.dashboard-page .view-btn {
 }
 
 body.dashboard-page .view-btn:hover {
-    background-color: #003580;
+    background-color: #24345f;
     transform: translateY(-1px);
 }
 
