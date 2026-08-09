@@ -4359,3 +4359,19 @@ body.event-details-embedded .immersive-hero--embedded .container {
 .dashboard__topbar .sidebar__profile-trigger {
     width: auto;
 }
+.sidebar__logo-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar__logo-img {
+    width: 100%;
+    max-width: 140px;
+    height: auto;
+    display: block;
+}
