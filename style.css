@@ -3675,11 +3675,50 @@ body.event-details-page .nav-back {
     margin-top: 0;
 }
 
+.home-events__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.home-events__header .home-events__heading {
+    text-align: left;
+    margin-bottom: 0;
+}
+
 .home-events__viewall {
-    background: none;
-    border: none;
+    background: #ffffff;
+    color: #060626;
+    border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
     cursor: pointer;
     font-family: inherit;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+}
+
+.home-events__viewall:hover {
+    background-color: #16213f;
+    color: #ffffff;
+    border-color: #16213f;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+    .home-events__header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
 }
 
 /* Responsive: single column on smaller screens, matches .home-features__container breakpoint */
