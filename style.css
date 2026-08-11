@@ -843,8 +843,9 @@ body.home-page .navbar__btn.desktop {
 }
 
 .home-features__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 24px;
 }
 
@@ -854,6 +855,8 @@ body.home-page .navbar__btn.desktop {
     border-radius: 14px;
     padding: 28px 24px;
     transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    flex: 1 1 300px;
+    max-width: 340px;
 }
 
 .home-features__card:hover {
@@ -894,8 +897,9 @@ body.home-page .navbar__btn.desktop {
 
 /* Stack to a single column on smaller screens */
 @media (max-width: 768px) {
-    .home-features__grid {
-        grid-template-columns: 1fr;
+    .home-features__card {
+        flex: 1 1 100%;
+        max-width: none;
     }
 }
 
