@@ -36,6 +36,10 @@
 
     <main class="dashboard__content">
         <div class="dashboard__topbar">
+            <div class="dashboard__search-wrapper">
+                <i class="fa-solid fa-magnifying-glass dashboard__search-icon"></i>
+                <input type="text" id="dashboardSearch" class="dashboard__search-input" placeholder="Search events...">
+            </div>
             <div class="notif-wrap" style="position: relative;">
                 <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
                     <i class="fa-solid fa-bell"></i>
@@ -114,6 +118,26 @@
 <script src="script.js"></script>
 <script type="module" src="user-dashboard.js"></script>
 <script>
+    (function () {
+        var searchInput = document.getElementById('dashboardSearch');
+        if (!searchInput) return;
+
+        function goToBrowseEvents() {
+            var term = searchInput.value.trim();
+            var url = 'browse-events.html';
+            if (term) {
+                url += '?search=' + encodeURIComponent(term);
+            }
+            window.location.href = url;
+        }
+
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                goToBrowseEvents();
+            }
+        });
+    })();
+
     (function () {
         var trigger = document.getElementById('sidebarProfileTrigger');
         var dropdown = document.getElementById('sidebarProfileDropdown');
