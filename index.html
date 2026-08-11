@@ -79,17 +79,21 @@
 
             <div class="home-events__subrow">
                 <h3 class="home-events__subheading">Ongoing Events</h3>
-                <a href="events-public-preview.html" class="home-events__viewall">View all Events</a>
+                <button type="button" class="home-events__viewall" id="ongoingViewAllBtn">
+                    View all Events <i class="fa-solid fa-chevron-down"></i>
+                </button>
             </div>
-            <div class="home-events__grid" id="ongoingEventsGrid">
+            <div class="home-events__grid home-events__grid--collapsed" id="ongoingEventsGrid">
                 <p class="home-events__empty">Loading events...</p>
             </div>
 
             <div class="home-events__subrow">
                 <h3 class="home-events__subheading">Upcoming Events</h3>
-                <a href="events-public-preview.html" class="home-events__viewall">View all Events</a>
+                <button type="button" class="home-events__viewall" id="upcomingViewAllBtn">
+                    View all Events <i class="fa-solid fa-chevron-down"></i>
+                </button>
             </div>
-            <div class="home-events__grid" id="upcomingEventsGrid">
+            <div class="home-events__grid home-events__grid--collapsed" id="upcomingEventsGrid">
                 <p class="home-events__empty">Loading events...</p>
             </div>
         </div>

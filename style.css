@@ -3538,7 +3538,6 @@ body.event-details-page .nav-back {
 .recent-tickets__empty a:hover {
     color: #9ecdf5;
 }
-
 /* ===== Home / Upcoming Events Section ===== */
 .home-events {
     background: linear-gradient(180deg, #0c1374 0%, #000c66 100%);
@@ -3684,16 +3683,59 @@ body.event-details-page .nav-back {
 }
 
 .home-events__viewall {
+    background: none;
+    border: none;
     color: #ffffff;
     font-size: 1rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     transition: opacity 0.2s ease;
 }
 
 .home-events__viewall:hover {
     opacity: 0.7;
+}
+
+.home-events__viewall i {
+    font-size: 0.8rem;
+    transition: transform 0.25s ease;
+}
+
+.home-events__viewall.is-open i {
+    transform: rotate(180deg);
+}
+
+/* Collapsed state: clip to roughly one row of cards, fade out the rest */
+.home-events__grid--collapsed {
+    max-height: 340px;
+    overflow: hidden;
+    position: relative;
+    transition: max-height 0.35s ease;
+}
+
+.home-events__grid--collapsed::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60px;
+    background: linear-gradient(180deg, transparent 0%, #000c66 90%);
+    pointer-events: none;
+}
+
+.home-events__grid--expanded {
+    max-height: none;
+}
+
+.home-events__grid--expanded::after {
+    display: none;
 }
 
 @media (max-width: 600px) {
@@ -3709,7 +3751,6 @@ body.event-details-page .nav-back {
         grid-template-columns: 1fr;
     }
 }
-
 /* ============================================================
    EMBEDDED EVENT DETAILS CARD (dashboard/sidebar layout)
    Redesigned to match the self-contained rounded "ticket card"

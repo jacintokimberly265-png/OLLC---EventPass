@@ -1,6 +1,8 @@
 // home-events.js
-// Loads "Ongoing" and "Upcoming" events on the public homepage (index.html),
-// plus a toggle button that swaps to a combined "All Events" view.
+// Loads "Ongoing" and "Upcoming" events on the public homepage (index.html).
+// Each section has its own "View all Events" toggle that expands/collapses
+// that section's grid in place (accordion-style) rather than navigating
+// to another page.
 //
 // Matches the schema used in browse-events.js:
 //   collection: "events"
@@ -21,14 +23,8 @@ import {
 
 const ongoingGrid = document.getElementById("ongoingEventsGrid");
 const upcomingGrid = document.getElementById("upcomingEventsGrid");
-const allEventsGrid = document.getElementById("allEventsGrid");
-
-const viewAllBtn = document.getElementById("viewAllEventsBtn");
-const splitView = document.getElementById("splitEventsView");
-const allView = document.getElementById("allEventsView");
 
 let cachedEvents = null; // avoid refetching every toggle click
-let showingAll = false;
 
 function formatDate(eventDate) {
     if (!eventDate) return "TBA";
@@ -118,31 +114,26 @@ async function loadSplitView() {
     }
 }
 
-async function loadAllView() {
-    try {
-        const events = await fetchEvents();
-        renderGrid(allEventsGrid, events);
-    } catch (err) {
-        console.error("Failed to load all events:", err);
-        if (allEventsGrid) allEventsGrid.innerHTML = `<p class="home-events__empty">Unable to load events right now.</p>`;
-    }
-}
+// Per-section expand/collapse toggle. Purely a CSS class toggle on the
+// grid container — no extra Firestore query, no page navigation.
+function setupToggle(btnId, gridEl) {
+    const btn = document.getElementById(btnId);
+    if (!btn || !gridEl) return;
 
-if (viewAllBtn) {
-    viewAllBtn.addEventListener("click", async () => {
-        showingAll = !showingAll;
+    let expanded = false;
 
-        if (showingAll) {
-            splitView.style.display = "none";
-            allView.style.display = "block";
-            viewAllBtn.innerHTML = 'Back <i class="fa-solid fa-arrow-left"></i>';
-            await loadAllView();
-        } else {
-            splitView.style.display = "block";
-            allView.style.display = "none";
-            viewAllBtn.innerHTML = 'View All Events <i class="fa-solid fa-arrow-right"></i>';
-        }
+    btn.addEventListener("click", () => {
+        expanded = !expanded;
+        gridEl.classList.toggle("home-events__grid--expanded", expanded);
+        gridEl.classList.toggle("home-events__grid--collapsed", !expanded);
+        btn.classList.toggle("is-open", expanded);
+        btn.innerHTML = expanded
+            ? 'View less <i class="fa-solid fa-chevron-down"></i>'
+            : 'View all Events <i class="fa-solid fa-chevron-down"></i>';
     });
 }
+
+setupToggle("ongoingViewAllBtn", ongoingGrid);
+setupToggle("upcomingViewAllBtn", upcomingGrid);
 
 loadSplitView();
