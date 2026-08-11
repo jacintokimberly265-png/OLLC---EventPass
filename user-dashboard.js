@@ -19,6 +19,7 @@ const notifBell = document.getElementById('notifBell');
 const notifBadge = document.getElementById('notifBadge');
 const notifDropdown = document.getElementById('notifDropdown');
 const notifList = document.getElementById('notifList');
+const dashboardSearch = document.getElementById('dashboardSearch');
 
 let currentAuthUser = null;
 let currentUserData = null;
@@ -214,4 +215,13 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str || '';
   return div.innerHTML;
+}
+
+if (dashboardSearch) {
+  dashboardSearch.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const term = dashboardSearch.value.trim();
+    const url = term ? `browse-events.html?search=${encodeURIComponent(term)}` : 'browse-events.html';
+    window.location.href = url;
+  });
 }

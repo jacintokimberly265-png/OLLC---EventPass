@@ -4498,3 +4498,59 @@ body.dashboard-page .dashboard__topbar {
 body.dashboard-page .dashboard__topbar .sidebar__profile {
     width: auto;
 }
+/* ============================================================
+   DASHBOARD TOPBAR: compact search bar, styled after the
+   index.html hero search but sized for the topbar row and
+   redirecting to Browse Events on submit instead of searching
+   in place.
+   ============================================================ */
+
+.dashboard__search-wrapper {
+    position: relative;
+    width: 220px;
+}
+
+.dashboard__search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #7a7a8c;
+    pointer-events: none;
+    font-size: 0.85rem;
+}
+
+.dashboard__search-input {
+    width: 100%;
+    padding: 10px 14px 10px 38px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    outline: none;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font-size: 0.85rem;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard__search-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.dashboard__search-input:focus {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--blue-1, #3b6bff);
+    box-shadow: 0 0 0 3px rgba(59, 107, 255, 0.18);
+}
+
+@media (max-width: 768px) {
+    .dashboard__search-wrapper {
+        width: 100%;
+        order: -1;
+        flex-basis: 100%;
+    }
+
+    body.dashboard-page .dashboard__topbar {
+        flex-wrap: wrap;
+        row-gap: 12px;
+    }
+}
