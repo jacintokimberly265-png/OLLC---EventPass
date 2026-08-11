@@ -73,6 +73,35 @@
         </div>
     </section>
 
+    <section class="home-events" id="home-events-section">
+        <div class="home-events__container">
+            <div class="home-events__header">
+                <h2 class="home-events__heading">Ongoing &amp; Upcoming Events</h2>
+                <button type="button" class="home-events__viewall" id="viewAllEventsBtn">
+                    View All Events <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <div id="splitEventsView">
+                <h3 class="home-events__subheading">Ongoing Events</h3>
+                <div class="home-events__grid" id="ongoingEventsGrid">
+                    <p class="home-events__empty">Loading events...</p>
+                </div>
+
+                <h3 class="home-events__subheading">Upcoming Events</h3>
+                <div class="home-events__grid" id="upcomingEventsGrid">
+                    <p class="home-events__empty">Loading events...</p>
+                </div>
+            </div>
+
+            <div id="allEventsView" style="display:none;">
+                <div class="home-events__grid" id="allEventsGrid">
+                    <p class="home-events__empty">Loading events...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section class="home-features" id="features">
          <img src="images/logo-cropped.png" class="watermark-logo" alt="">
         <div class="home-features__container">
@@ -134,6 +163,7 @@
 </footer>
 
 <script src="script.js"></script>
+<script type="module" src="home-events.js"></script>
 
 </body>
 </html>
