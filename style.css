@@ -3664,6 +3664,24 @@ body.event-details-page .nav-back {
     grid-column: 1 / -1;
 }
 
+.home-events__subheading {
+    color: #ffffff;
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 24px 0 16px;
+}
+
+.home-events__subheading:first-child {
+    margin-top: 0;
+}
+
+.home-events__viewall {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+}
+
 /* Responsive: single column on smaller screens, matches .home-features__container breakpoint */
 @media (max-width: 900px) {
     .home-events__grid {
