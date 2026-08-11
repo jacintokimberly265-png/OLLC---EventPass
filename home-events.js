@@ -120,7 +120,13 @@ function setupToggle(btnId, gridEl) {
     const btn = document.getElementById(btnId);
     if (!btn || !gridEl) return;
 
+    // Force the correct collapsed starting state, regardless of
+    // whatever classes/markup shipped in the HTML.
     let expanded = false;
+    gridEl.classList.remove("home-events__grid--expanded");
+    gridEl.classList.add("home-events__grid--collapsed");
+    btn.classList.remove("is-open");
+    btn.innerHTML = 'View all Events <i class="fa-solid fa-chevron-down"></i>';
 
     btn.addEventListener("click", () => {
         expanded = !expanded;
