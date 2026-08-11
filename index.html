@@ -73,31 +73,24 @@
         </div>
     </section>
 
-    <section class="home-events" id="home-events-section">
+   <section class="home-events" id="home-events-section">
         <div class="home-events__container">
-            <div class="home-events__header">
-                <h2 class="home-events__heading">Ongoing &amp; Upcoming Events</h2>
-                <button type="button" class="home-events__viewall" id="viewAllEventsBtn">
-                    View All Events <i class="fa-solid fa-arrow-right"></i>
-                </button>
-            </div>
+            <h2 class="home-events__heading">Ongoing &amp; Upcoming Events</h2>
 
-            <div id="splitEventsView">
+            <div class="home-events__subrow">
                 <h3 class="home-events__subheading">Ongoing Events</h3>
-                <div class="home-events__grid" id="ongoingEventsGrid">
-                    <p class="home-events__empty">Loading events...</p>
-                </div>
-
-                <h3 class="home-events__subheading">Upcoming Events</h3>
-                <div class="home-events__grid" id="upcomingEventsGrid">
-                    <p class="home-events__empty">Loading events...</p>
-                </div>
+                <a href="events-public-preview.html" class="home-events__viewall">View all Events</a>
+            </div>
+            <div class="home-events__grid" id="ongoingEventsGrid">
+                <p class="home-events__empty">Loading events...</p>
             </div>
 
-            <div id="allEventsView" style="display:none;">
-                <div class="home-events__grid" id="allEventsGrid">
-                    <p class="home-events__empty">Loading events...</p>
-                </div>
+            <div class="home-events__subrow">
+                <h3 class="home-events__subheading">Upcoming Events</h3>
+                <a href="events-public-preview.html" class="home-events__viewall">View all Events</a>
+            </div>
+            <div class="home-events__grid" id="upcomingEventsGrid">
+                <p class="home-events__empty">Loading events...</p>
             </div>
         </div>
     </section>
