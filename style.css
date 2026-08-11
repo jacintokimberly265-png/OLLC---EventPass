@@ -3541,7 +3541,7 @@ body.event-details-page .nav-back {
 /* ===== Home / Upcoming Events Section ===== */
 .home-events {
     background: linear-gradient(180deg, #0c1374 0%, #000c66 100%);
-    padding: 60px 20px 40px;
+    padding: 100px 20px 40px;
 }
 
 .home-events__container {
@@ -3554,7 +3554,7 @@ body.event-details-page .nav-back {
     text-align: center;
     font-size: 1.8rem;
     font-weight: 700;
-    margin-bottom: 32px;
+    margin-bottom: 48px;
 }
 
 .home-events__grid {
