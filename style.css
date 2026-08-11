@@ -3561,6 +3561,7 @@ body.event-details-page .nav-back {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 24px;
+    margin-bottom: 8px;
 }
 
 .home-events__card {
@@ -3668,11 +3669,13 @@ body.event-details-page .nav-back {
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    margin: 32px 0 20px;
+    margin: 48px 0 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .home-events__subrow:first-of-type {
-    margin-top: 8px;
+    margin-top: 16px;
 }
 
 .home-events__subheading {
