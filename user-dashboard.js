@@ -1,6 +1,27 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { doc, getDoc, collectionGroup, query, where, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import {
+  doc,
+  getDoc,
+  updateDoc,
+  collection,
+  collectionGroup,
+  query,
+  where,
+  orderBy,
+  limit,
+  getDocs,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+// ---- DOM refs (notification bell) ----
+const notifBell = document.getElementById('notifBell');
+const notifBadge = document.getElementById('notifBadge');
+const notifDropdown = document.getElementById('notifDropdown');
+const notifList = document.getElementById('notifList');
+
+let currentAuthUser = null;
+let currentUserData = null;
 
 // Wait to see if a user is logged in before doing anything
 onAuthStateChanged(auth, async (user) => {
@@ -20,6 +41,8 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   const currentUser = userDocSnap.data();
+  currentAuthUser = user;
+  currentUserData = currentUser;
 
   // Populate name + avatar
   document.getElementById('username').textContent = currentUser.name || 'User';
@@ -39,6 +62,9 @@ onAuthStateChanged(auth, async (user) => {
   // event doc (events/{eventId}/tickets), keyed by uid, so we use
   // collectionGroup to search across all events at once.
   await loadTickets(user.uid);
+
+  // Load the notification bell's dropdown contents/unread state
+  await loadNotifications();
 
   // Make the UID available to Ollie's chat widget so it can look up this
   // user's own tickets when answering questions.
@@ -95,6 +121,88 @@ async function loadTickets(uid) {
     console.error("Error loading tickets:", error);
     container.innerHTML = `<p class="recent-tickets__empty">Unable to load tickets right now.</p>`;
   }
+}
+
+// ---- Notification bell: dropdown contents ----
+async function loadNotifications() {
+  if (!notifList || !currentAuthUser) return;
+
+  try {
+    const ticketsRef = collection(db, "tickets");
+    const q = query(
+      ticketsRef,
+      where("attendeeEmail", "==", currentUserData.email || currentAuthUser.email),
+      orderBy("createdAt", "desc"),
+      limit(10)
+    );
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) {
+      notifList.innerHTML = '<div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">No notifications yet.</div>';
+      return;
+    }
+
+    let latestAt = null;
+    let html = '';
+    snapshot.forEach((docSnap) => {
+      const n = docSnap.data();
+      const isUsed = n.status === 'used';
+      const ts = (isUsed && n.scannedAt) ? n.scannedAt : n.createdAt;
+      const dateObj = ts && ts.toDate ? ts.toDate() : null;
+      if (!latestAt && n.createdAt && n.createdAt.toDate) latestAt = n.createdAt.toDate();
+
+      const dateStr = dateObj ? dateObj.toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
+      }) : '';
+
+      html += `
+        <div style="display:flex; gap:10px; padding:10px 14px; border-bottom:1px solid #f2f2f2; font-size:13px; ${isUsed ? 'opacity:0.7;' : ''}">
+          <i class="fa-solid ${isUsed ? 'fa-circle-check' : 'fa-ticket'}" style="margin-top:2px; color:${isUsed ? '#22c55e' : '#6366f1'};"></i>
+          <div>
+            <div style="font-weight:500; color:${isUsed ? '#6b7280' : '#111827'};">
+              <span style="color:${isUsed ? '#22c55e' : '#6366f1'}; font-weight:600;">${isUsed ? 'Ticket used' : 'Ticket issued'}</span>
+              — ${escapeHtml(n.eventName || '')}
+            </div>
+            <div style="color:var(--text-faint); font-size:12px; margin-top:2px;">${escapeHtml(dateStr)}</div>
+          </div>
+        </div>`;
+    });
+    notifList.innerHTML = html;
+
+    const lastSeen = currentUserData.last_notif_seen_at && currentUserData.last_notif_seen_at.toDate
+      ? currentUserData.last_notif_seen_at.toDate() : null;
+    const hasUnread = latestAt && (!lastSeen || latestAt > lastSeen);
+    notifBadge.style.display = hasUnread ? 'block' : 'none';
+  } catch (err) {
+    console.error("Failed to load notifications:", err);
+    notifList.innerHTML = '<div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">Couldn\'t load notifications.</div>';
+  }
+}
+
+// ---- Notification bell: toggle + mark as read ----
+if (notifBell) {
+  notifBell.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const isOpen = notifDropdown.style.display === 'block';
+    notifDropdown.style.display = isOpen ? 'none' : 'block';
+
+    if (!isOpen && notifBadge.style.display !== 'none') {
+      notifBadge.style.display = 'none';
+      try {
+        await updateDoc(doc(db, "users", currentAuthUser.uid), {
+          last_notif_seen_at: serverTimestamp()
+        });
+      } catch (err) {
+        console.error("Failed to mark notifications read:", err);
+      }
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!notifDropdown.contains(e.target) && e.target !== notifBell) {
+      notifDropdown.style.display = 'none';
+    }
+  });
 }
 
 function formatDate(date) {

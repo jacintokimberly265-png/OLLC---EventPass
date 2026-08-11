@@ -4400,9 +4400,12 @@ body.dashboard-page .dashboard__container {
 
 body.dashboard-page .dashboard__topbar {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 20px;
     margin-bottom: 24px;
 }
+
 
 body.dashboard-page .dashboard__topbar .sidebar__profile {
     width: auto;
