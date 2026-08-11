@@ -3538,6 +3538,7 @@ body.event-details-page .nav-back {
 .recent-tickets__empty a:hover {
     color: #9ecdf5;
 }
+
 /* ===== Home / Upcoming Events Section ===== */
 .home-events {
     background: linear-gradient(180deg, #0c1374 0%, #000c66 100%);
@@ -3554,7 +3555,7 @@ body.event-details-page .nav-back {
     text-align: center;
     font-size: 1.8rem;
     font-weight: 700;
-    margin-bottom: 50px;
+    margin-bottom: 60px;
 }
 
 .home-events__grid {
@@ -3675,7 +3676,7 @@ body.event-details-page .nav-back {
 }
 
 .home-events__subrow:first-of-type {
-    margin-top: 16px;
+    margin-top: 48px;
 }
 
 .home-events__subheading {
