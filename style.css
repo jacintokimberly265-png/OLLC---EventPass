@@ -801,8 +801,8 @@ body.home-page .navbar__btn.desktop {
 .home-features {
     background: linear-gradient(180deg, #0c1374 0%, #000c66 100%);
     padding: 40px 20px 80px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
-
 .watermark-logo {
     position: absolute;
     
