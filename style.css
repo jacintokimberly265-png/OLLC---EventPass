@@ -3379,6 +3379,7 @@ body.dashboard-page .stats {
     gap: 12px;
     justify-content: flex-end;
     margin-bottom: 40px;
+    position: static;
 }
 
 body.dashboard-page .stat-card {
