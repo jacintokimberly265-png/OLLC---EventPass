@@ -273,6 +273,8 @@ body.dashboard-page .dashboard__welcome {
     justify-content: flex-start;
     box-shadow: 0 10px 30px rgba(91, 61, 240, 0.25);
     color: white;
+    flex: 1;       
+    min-width: 0; 
 }
 
 body.dashboard-page .dashboard__welcome-eyebrow {
@@ -4502,7 +4504,7 @@ body.dashboard-page .dashboard__topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
+    gap: 24px; 
     padding-bottom: 24px;
     margin-bottom: 24px;
     border-bottom:1px solid rgba(255, 255, 255, 0.12);
