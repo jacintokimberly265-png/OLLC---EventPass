@@ -3586,15 +3586,15 @@ body.dashboard-page .stat-card {
 .home-events__image {
     position: relative;
     width: 100%;
-    height: 200px;             /* fixed height keeps every card the same size */
-    background-color: #050510; /* matches dark theme, fills any letterbox space */
+    aspect-ratio: 16 / 9;      /* matches the poster's proportions instead of a fixed 200px */
+    background-color: #050510;
     overflow: hidden;
 }
 
 .home-events__image img {
     width: 100%;
     height: 100%;
-    object-fit: cover;       /* shows the full poster, no weird cropping, matches .events__img */
+    object-fit: cover;
     display: block;
 }
 
