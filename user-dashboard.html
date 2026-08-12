@@ -161,11 +161,16 @@
         });
     })();
 
-    (function () {
-        document.querySelectorAll('.stat-card__toggle').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var label = btn.nextElementSibling;
-                btn.classList.toggle('open');
+ (function () {
+        document.querySelectorAll('.stat-card').forEach(function (card) {
+            var toggle = card.querySelector('.stat-card__toggle');
+            var number = card.querySelector('h3');
+            var label = card.querySelector('.stat-card__label');
+            if (!toggle || !number || !label) return;
+
+            toggle.addEventListener('click', function () {
+                toggle.classList.toggle('open');
+                number.classList.toggle('show');
                 label.classList.toggle('show');
             });
         });

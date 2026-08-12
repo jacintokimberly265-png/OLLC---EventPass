@@ -418,6 +418,15 @@ body.dashboard-page .stat-card__toggle.open {
     transform: rotate(180deg);
 }
 
+body.dashboard-page .stat-card h3 {
+    display: none;
+    margin-top: 4px;
+}
+
+body.dashboard-page .stat-card h3.show {
+    display: block;
+}
+
 body.dashboard-page .stat-card__label {
     display: none;
     margin-top: 2px;
@@ -3399,11 +3408,15 @@ body.event-details-page .nav-back {
         margin-bottom: 28px;
     }
 
-    body.dashboard-page .stat-card {
-        width: 100%;
-        max-width: none;
-        flex: 1 1 140px;
-    }
+body.dashboard-page .stat-card {
+    background: #ffffff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 10px;
+    min-width: 40px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
 
     /* --- Ticket rows stack the button under the info on very small screens --- */
     body.dashboard-page .ticket-row {
