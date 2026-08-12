@@ -405,38 +405,8 @@ body.dashboard-page .stat-card {
     position: relative;
     cursor: default;
 }
-
-body.dashboard-page .stat-card__toggle {
-    background: none;
-    border: none;
-    color: #ffffff;
-    font-size: 14px;
-    cursor: pointer;
-    padding: 2px;
-    margin: 0 0 2px;
-    transition: transform 0.2s ease;
-}
-body.dashboard-page .stat-card__toggle.open {
-    transform: rotate(180deg);
-}
-
-body.dashboard-page .stat-card h3 {
-    display: none;
-    margin-top: 4px;
-}
-
-body.dashboard-page .stat-card h3.show {
-    display: block;
-}
-
-body.dashboard-page .stat-card__label {
-    display: none;
-    margin-top: 2px;
-}
-
-body.dashboard-page .stat-card__label.show {
-    display: block;
-}
+body.dashboard-page .stat-card h3 { font-size: 32px; color: #5b3df0; }
+body.dashboard-page .stat-card p { color: #6b6b80; font-size: 14px; }
 
 body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f5f4ff; }
 body.dashboard-page .ticket-row {
@@ -3404,22 +3374,21 @@ body.event-details-page .nav-back {
     }
 
     /* --- Stats cards stack / wrap instead of overflowing --- */
-    body.dashboard-page .stats {
-        flex-wrap: wrap;
-        gap: 14px;
-        margin-bottom: 28px;
-    }
+body.dashboard-page .stats {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-bottom: 40px;
+}
 
 body.dashboard-page .stat-card {
     background: #ffffff;
     border: none;
-    padding: 8px 14px;
-    border-radius: 10px;
-    min-width: 40px;
-    text-align: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    padding: 20px 24px;
+    border-radius: 12px;
+    width: 160px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
-
     /* --- Ticket rows stack the button under the info on very small screens --- */
     body.dashboard-page .ticket-row {
         flex-wrap: wrap;

@@ -43,22 +43,6 @@
                     <p>Ready for your next event? Here's what's happening.</p>
                 </div>
             </header>
-            <section class="stats">
-                <div class="stat-card">
-                    <h3 id="activeTicketsCount">0</h3>
-                    <button type="button" class="stat-card__toggle" aria-label="Show label">
-                        <i class="fa-solid fa-chevron-down"></i>
-                    </button>
-                    <p class="stat-card__label">Active Tickets</p>
-                </div>
-                <div class="stat-card">
-                    <h3 id="totalEventsCount">0</h3>
-                    <button type="button" class="stat-card__toggle" aria-label="Show label">
-                        <i class="fa-solid fa-chevron-down"></i>
-                    </button>
-                    <p class="stat-card__label">Total Events</p>
-                </div>
-            </section>
             <div class="dashboard__topbar-right">
                 <div class="dashboard__search-wrapper">
                     <i class="fa-solid fa-magnifying-glass dashboard__search-icon"></i>
@@ -93,6 +77,17 @@
                 </div>
             </div>
         </div>
+
+        <section class="stats">
+            <div class="stat-card">
+                <h3 id="activeTicketsCount">0</h3>
+                <p>Active Tickets</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalEventsCount">0</h3>
+                <p>Total Events</p>
+            </div>
+        </section>
 
         <section class="recent-tickets">
             <h2>Your Upcoming Tickets</h2>
@@ -158,21 +153,6 @@
                 profile.classList.remove('open');
                 trigger.setAttribute('aria-expanded', 'false');
             }
-        });
-    })();
-
- (function () {
-        document.querySelectorAll('.stat-card').forEach(function (card) {
-            var toggle = card.querySelector('.stat-card__toggle');
-            var number = card.querySelector('h3');
-            var label = card.querySelector('.stat-card__label');
-            if (!toggle || !number || !label) return;
-
-            toggle.addEventListener('click', function () {
-                toggle.classList.toggle('open');
-                number.classList.toggle('show');
-                label.classList.toggle('show');
-            });
         });
     })();
 
