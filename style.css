@@ -369,15 +369,11 @@ body.dashboard-page .mytickets--embedded h1 {
     color: #ffffff;
     margin-bottom: 30px;
 }
-
 body.dashboard-page .stats {
     display: flex;
-    gap: 20px;
+    gap: 12px;
+    justify-content: flex-end;
     margin-bottom: 40px;
-    position: absolute;
-    top: -40px;
-    left: 50%;
-    transform: translateX(-50%);
 }
 
 body.mytickets-page {
@@ -390,12 +386,14 @@ body.mytickets-page {
 body.mytickets-page .mytickets {
     min-height: calc(100vh - 160px);
 }
+
 body.dashboard-page .stat-card {
-    background: none;
+    background: #ffffff;
     border: none;
-    padding: 0;
-    text-align: center;
-    box-shadow: none;
+    padding: 20px 24px;
+    border-radius: 12px;
+    width: 160px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 body.dashboard-page .stat-card h3 { font-size: 32px; color: #5b3df0; }
