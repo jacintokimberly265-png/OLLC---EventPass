@@ -398,6 +398,35 @@ body.dashboard-page .stat-card {
 body.dashboard-page .stat-card h3 { font-size: 32px; color: #5b3df0; }
 body.dashboard-page .stat-card p { color: #6b6b80; font-size: 14px; }
 
+body.dashboard-page .stat-card {
+    position: relative;
+    cursor: default;
+}
+
+body.dashboard-page .stat-card__toggle {
+    background: none;
+    border: none;
+    color: #9a9ab0;
+    font-size: 10px;
+    cursor: pointer;
+    padding: 2px;
+    margin-top: 2px;
+    transition: transform 0.2s ease;
+}
+
+body.dashboard-page .stat-card__toggle.open {
+    transform: rotate(180deg);
+}
+
+body.dashboard-page .stat-card__label {
+    display: none;
+    margin-top: 2px;
+}
+
+body.dashboard-page .stat-card__label.show {
+    display: block;
+}
+
 body.dashboard-page .recent-tickets h2 { margin-bottom: 20px; font-size: 20px; color: #f5f4ff; }
 body.dashboard-page .ticket-row {
     background: #ffffff;
