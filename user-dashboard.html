@@ -35,50 +35,48 @@
     </aside>
 
     <main class="dashboard__content">
-        <div class="dashboard__topbar">
-            <div class="dashboard__search-wrapper">
-                <i class="fa-solid fa-magnifying-glass dashboard__search-icon"></i>
-                <input type="text" id="dashboardSearch" class="dashboard__search-input" placeholder="Search events...">
-            </div>
-            <div class="notif-wrap" style="position: relative;">
-                <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
-                    <i class="fa-solid fa-bell"></i>
-                    <span class="notif-badge" id="notifBadge" style="display:none;"></span>
-                </button>
+        <div class="dashboard__topbar" id="home">
+            <header class="dashboard__welcome">
+                <div class="dashboard__welcome-text">
+                    <span class="dashboard__welcome-eyebrow">DASHBOARD</span>
+                    <h1>Welcome back, <span class="highlight" id="username">User</span>!</h1>
+                    <p>Ready for your next event? Here's what's happening.</p>
+                </div>
+            </header>
+            <div class="dashboard__topbar-right">
+                <div class="dashboard__search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass dashboard__search-icon"></i>
+                    <input type="text" id="dashboardSearch" class="dashboard__search-input" placeholder="Search events...">
+                </div>
+                <div class="notif-wrap" style="position: relative;">
+                    <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="notif-badge" id="notifBadge" style="display:none;"></span>
+                    </button>
 
-                <div id="notifDropdown" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:280px; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #e5e5e5; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; text-align:left;">
-                    <div style="padding:10px 14px; font-weight:600; font-size:13px; border-bottom:1px solid #eee;">
-                        Notifications
-                    </div>
-                    <div id="notifList">
-                        <div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">
-                            Loading…
+                    <div id="notifDropdown" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:280px; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #e5e5e5; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; text-align:left;">
+                        <div style="padding:10px 14px; font-weight:600; font-size:13px; border-bottom:1px solid #eee;">
+                            Notifications
+                        </div>
+                        <div id="notifList">
+                            <div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">
+                                Loading…
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="sidebar__profile" id="sidebarProfile">
-                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
-                    <div class="sidebar__profile-avatar" id="sidebarAvatar">?</div>
-                    <span class="sidebar__profile-name" id="sidebarName">Loading...</span>
-                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
-                </button>
-                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
-                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+                <div class="sidebar__profile" id="sidebarProfile">
+                    <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
+                        <div class="sidebar__profile-avatar" id="sidebarAvatar">?</div>
+                        <span class="sidebar__profile-name" id="sidebarName">Loading...</span>
+                        <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
+                    </button>
+                    <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
+                        <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+                    </div>
                 </div>
             </div>
         </div>
-
-        <header class="dashboard__welcome" id="home">
-            <div class="dashboard__welcome-text">
-                <span class="dashboard__welcome-eyebrow">DASHBOARD</span>
-                <h1>Welcome back, <span class="highlight" id="username">User</span>!</h1>
-                <p>Ready for your next event? Here's what's happening.</p>
-            </div>
-            <div class="dashboard__welcome-icon">
-                <i class="fa-solid fa-ticket"></i>
-            </div>
-        </header>
 
         <section class="stats">
             <div class="stat-card">
