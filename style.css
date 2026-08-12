@@ -685,6 +685,10 @@ body.home-page .navbar__btn.desktop {
     position: relative;
 }
 
+.hero {
+    scroll-margin-top: 80px;
+}
+
 .hero__container {
     display: flex;
     flex-direction: column;
