@@ -26,6 +26,15 @@ const upcomingGrid = document.getElementById("upcomingEventsGrid");
 
 let cachedEvents = null; // avoid refetching every toggle click
 
+// How many cards stay visible while a section is collapsed. Anything
+// beyond this index gets a ".home-events__card--extra" class, which CSS
+// hides while the grid has ".home-events__grid--collapsed". This makes
+// the collapse count-based instead of height-based, so toggling always
+// visibly changes what's on screen (previously the collapsed max-height
+// happened to be tall enough to fit a single row without clipping
+// anything, so the button did nothing but swap its own label).
+const COLLAPSED_LIMIT = 3;
+
 function formatDate(eventDate) {
     if (!eventDate) return "TBA";
     const date = eventDate?.toDate ? eventDate.toDate() : new Date(eventDate);
@@ -41,11 +50,12 @@ function statusLabel(status) {
     return status === "active" ? "Ongoing" : "Upcoming";
 }
 
-function cardHTML(event) {
+function cardHTML(event, index, limit) {
     const dateStr = formatDate(event.eventDate);
+    const extraClass = index >= limit ? " home-events__card--extra" : "";
 
     return `
-        <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card" style="text-decoration:none;">
+        <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card${extraClass}" style="text-decoration:none;">
             <div class="home-events__image">
                 <img src="${event.image || 'images/logo-cropped.png'}" alt="${event.name || 'Event'}">
                 <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
@@ -59,13 +69,23 @@ function cardHTML(event) {
     `;
 }
 
-function renderGrid(container, events) {
+function renderGrid(container, events, btn) {
     if (!container) return;
+
     if (!events.length) {
         container.innerHTML = `<p class="home-events__empty">No events to show right now.</p>`;
+        if (btn) btn.style.display = "none";
         return;
     }
-    container.innerHTML = events.map(cardHTML).join("");
+
+    container.innerHTML = events
+        .map((e, i) => cardHTML(e, i, COLLAPSED_LIMIT))
+        .join("");
+
+    // If everything already fits within the collapsed limit, there's
+    // nothing for the toggle to reveal — hide it instead of leaving a
+    // button that only relabels itself with no visible effect.
+    if (btn) btn.style.display = events.length > COLLAPSED_LIMIT ? "" : "none";
 }
 
 async function fetchEvents() {
@@ -105,8 +125,8 @@ async function loadSplitView() {
         const ongoing = events.filter(e => e.status === "active");
         const upcoming = events.filter(e => e.status === "upcoming");
 
-        renderGrid(ongoingGrid, ongoing);
-        renderGrid(upcomingGrid, upcoming);
+        renderGrid(ongoingGrid, ongoing, document.getElementById("ongoingViewAllBtn"));
+        renderGrid(upcomingGrid, upcoming, document.getElementById("upcomingViewAllBtn"));
     } catch (err) {
         console.error("Failed to load home events:", err);
         if (ongoingGrid) ongoingGrid.innerHTML = `<p class="home-events__empty">Unable to load events right now.</p>`;

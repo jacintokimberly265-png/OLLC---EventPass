@@ -3725,6 +3725,10 @@ body.dashboard-page .stat-card {
     transition: max-height 0.35s ease;
 }
 
+.home-events__grid--collapsed .home-events__card--extra {
+    display: none;
+}
+
 .home-events__grid--collapsed::after {
     content: "";
     position: absolute;
