@@ -3569,18 +3569,19 @@ body.dashboard-page .stat-card {
 
 .home-events__card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid #4169E1;   /* was rgba(255, 255, 255, 0.08) */
     border-radius: 14px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .home-events__card:hover {
     transform: translateY(-4px);
-    border-color: rgba(59, 130, 246, 0.4);
+    border-color: #4CC9F0;                          /* was rgba(59, 130, 246, 0.4) */
     background: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 8px 24px rgba(76, 201, 240, 0.25); /* soft glow matching the hover border */
 }
 
 .home-events__image {
