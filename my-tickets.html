@@ -23,21 +23,12 @@
 
 <div class="dashboard__container">
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar__header">
-            <div class="sidebar__profile" id="sidebarProfile">
-                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
-                    <div class="sidebar__profile-avatar" id="sidebarAvatar">U</div>
-                    <span class="sidebar__profile-name" id="sidebarName">User</span>
-                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
-                </button>
-                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
-                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
-                </div>
+        <a href="user-dashboard.html" class="sidebar__logo">
+            <div class="sidebar__logo-icon">
+                <img src="/images/logo-cropped.png" alt="OLLC EventPass Logo" class="sidebar__logo-img">
             </div>
-            <button class="sidebar__close" id="sidebarClose" aria-label="Close menu">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
+            <span class="sidebar__logo-title">OLLC EventPass</span>
+        </a>
         <nav class="sidebar__nav">
             <a href="user-dashboard.html"><i class="fa-solid fa-house"></i> Home</a>
             <a href="my-tickets.html" class="active"><i class="fa-solid fa-ticket"></i> My Tickets</a>
@@ -46,6 +37,49 @@
     </aside>
 
     <main class="dashboard__content">
+        <div class="dashboard__topbar" id="home">
+            <header class="dashboard__welcome">
+                <div class="dashboard__welcome-text">
+                    <span class="dashboard__welcome-eyebrow">DASHBOARD</span>
+                    <h1>Welcome back, <span class="highlight" id="username">User</span>!</h1>
+                    <p>Ready for your next event? Here's what's happening.</p>
+                </div>
+            </header>
+            <div class="dashboard__topbar-right">
+                <div class="dashboard__search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass dashboard__search-icon"></i>
+                    <input type="text" id="dashboardSearch" class="dashboard__search-input" placeholder="Search events...">
+                </div>
+                <div class="notif-wrap" style="position: relative;">
+                    <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="notif-badge" id="notifBadge" style="display:none;"></span>
+                    </button>
+
+                    <div id="notifDropdown" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:280px; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #e5e5e5; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; text-align:left;">
+                        <div style="padding:10px 14px; font-weight:600; font-size:13px; border-bottom:1px solid #eee;">
+                            Notifications
+                        </div>
+                        <div id="notifList">
+                            <div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">
+                                Loading…
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="sidebar__profile" id="sidebarProfile">
+                    <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
+                        <div class="sidebar__profile-avatar" id="sidebarAvatar">?</div>
+                        <span class="sidebar__profile-name" id="sidebarName">Loading...</span>
+                        <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
+                    </button>
+                    <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
+                        <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <section class="mytickets mytickets--embedded">
             <h1>My Tickets</h1>
             <div class="ticket__container" id="ticketContainer">
@@ -77,6 +111,7 @@
     const ticketContainer = document.getElementById('ticketContainer');
     const sidebarAvatar = document.getElementById('sidebarAvatar');
     const sidebarName = document.getElementById('sidebarName');
+    const usernameEl = document.getElementById('username');
 
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
@@ -85,12 +120,14 @@
             return;
         }
 
-        // Load user profile info for the sidebar
+        // Load user profile info for the topbar
         try {
             const userSnap = await getDoc(doc(db, "users", user.uid));
             if (userSnap.exists()) {
                 const userData = userSnap.data();
-                sidebarName.textContent = userData.name || user.email || "User";
+                const displayName = userData.name || user.email || "User";
+                sidebarName.textContent = displayName;
+                if (usernameEl) usernameEl.textContent = displayName;
                 if (userData.avatar) {
                     sidebarAvatar.style.backgroundImage = `url('${userData.avatar}')`;
                     sidebarAvatar.style.backgroundSize = "cover";
@@ -187,6 +224,27 @@
             if (!profile.contains(e.target)) {
                 profile.classList.remove('open');
                 trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    })();
+
+    // Search bar: redirect to Browse Events with the search term
+    (function () {
+        var searchInput = document.getElementById('dashboardSearch');
+        if (!searchInput) return;
+
+        function goToBrowseEvents() {
+            var term = searchInput.value.trim();
+            var url = 'browse-events.html';
+            if (term) {
+                url += '?search=' + encodeURIComponent(term);
+            }
+            window.location.href = url;
+        }
+
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                goToBrowseEvents();
             }
         });
     })();
