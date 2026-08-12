@@ -3545,6 +3545,7 @@ body.dashboard-page .stat-card {
 .home-events {
     background: linear-gradient(180deg, #0c1374 0%, #000c66 100%);
     padding: 100px 20px 40px;
+    scroll-margin-top: 80px; /* for anchor links to this section */
 }
 
 .home-events__container {
