@@ -375,7 +375,7 @@ body.dashboard-page .stats {
     gap: 20px;
     margin-bottom: 40px;
     position: absolute;
-    top: 0;
+    top: -40px;
     left: 50%;
     transform: translateX(-50%);
 }
