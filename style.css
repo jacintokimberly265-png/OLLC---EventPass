@@ -374,6 +374,10 @@ body.dashboard-page .stats {
     display: flex;
     gap: 20px;
     margin-bottom: 40px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
 body.mytickets-page {
@@ -4521,6 +4525,7 @@ body.dashboard-page .dashboard__topbar {
     padding-bottom: 24px;
     margin-bottom: 24px;
     border-bottom:1px solid rgba(255, 255, 255, 0.12);
+    position:relative;
 }
 
 .dashboard__topbar-right {
