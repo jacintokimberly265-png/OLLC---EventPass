@@ -74,7 +74,6 @@ function renderGrid(container, events, btn) {
 
     if (!events.length) {
         container.innerHTML = `<p class="home-events__empty">No events to show right now.</p>`;
-        if (btn) btn.style.display = "none";
         return;
     }
 
@@ -82,10 +81,8 @@ function renderGrid(container, events, btn) {
         .map((e, i) => cardHTML(e, i, COLLAPSED_LIMIT))
         .join("");
 
-    // If everything already fits within the collapsed limit, there's
-    // nothing for the toggle to reveal — hide it instead of leaving a
-    // button that only relabels itself with no visible effect.
-    if (btn) btn.style.display = events.length > COLLAPSED_LIMIT ? "" : "none";
+    // Button stays visible and clickable at all times — it just won't
+    // visually change anything when there are no "extra" cards to reveal.
 }
 
 async function fetchEvents() {
