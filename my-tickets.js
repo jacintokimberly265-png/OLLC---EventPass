@@ -3,8 +3,6 @@ import {
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-    doc,
-    getDoc,
     collectionGroup,
     query,
     where,
@@ -12,14 +10,17 @@ import {
     getDocs
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-// CHANGED: this file now reuses your shared firebase-config.js (same as
+// This file reuses your shared firebase-config.js (same as
 // browse-events.js) instead of re-initializing Firebase with placeholder
-// config values. Also bumped the SDK version to 11.0.2 to match your other
-// pages.
+// config values. SDK version 11.0.2 to match your other pages.
+//
+// NOTE: sidebar profile loading (avatar/name) was removed from this file —
+// the profile block no longer exists in my-tickets.html's sidebar markup
+// (logo-only sidebar now). If that ever comes back, re-add a
+// loadUserProfile() call here, or better, use a shared sidebar-profile.js
+// module so the logic isn't duplicated per page.
 
 const ticketContainer = document.getElementById('ticketContainer');
-const sidebarAvatar = document.getElementById('sidebarAvatar');
-const sidebarName = document.getElementById('sidebarName');
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -28,38 +29,8 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
-    // PERFORMANCE FIX: loadUserProfile() and loadTickets() are independent
-    // of each other, so run them in PARALLEL instead of awaiting the
-    // profile fetch before even starting the ticket fetch. The ticket list
-    // is the largest contentful paint on this page, so making it wait on
-    // an unrelated sidebar profile fetch was adding pure, avoidable delay
-    // to LCP.
-    await Promise.all([
-        loadUserProfile(user),
-        loadTickets(user),
-    ]);
+    loadTickets(user);
 });
-
-async function loadUserProfile(user) {
-    // Load user profile info for the sidebar
-    try {
-        const userSnap = await getDoc(doc(db, "users", user.uid));
-        if (userSnap.exists()) {
-            const userData = userSnap.data();
-            sidebarName.textContent = userData.name || user.email || "User";
-            if (userData.avatar) {
-                sidebarAvatar.style.backgroundImage = `url('${userData.avatar}')`;
-                sidebarAvatar.style.backgroundSize = "cover";
-                sidebarAvatar.style.backgroundPosition = "center";
-                sidebarAvatar.textContent = "";
-            } else {
-                sidebarAvatar.textContent = (userData.name || user.email || "U").charAt(0).toUpperCase();
-            }
-        }
-    } catch (err) {
-        console.error("Failed to load user profile:", err);
-    }
-}
 
 async function loadTickets(user) {
     try {
@@ -130,24 +101,3 @@ function escapeHtml(str) {
     div.textContent = str;
     return div.innerHTML;
 }
-
-// Sidebar profile chevron dropdown (Edit Profile)
-(function () {
-    var trigger = document.getElementById('sidebarProfileTrigger');
-    var dropdown = document.getElementById('sidebarProfileDropdown');
-    var profile = document.getElementById('sidebarProfile');
-    if (!trigger || !dropdown || !profile) return;
-
-    trigger.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var isOpen = profile.classList.toggle('open');
-        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
-
-    document.addEventListener('click', function (e) {
-        if (!profile.contains(e.target)) {
-            profile.classList.remove('open');
-            trigger.setAttribute('aria-expanded', 'false');
-        }
-    });
-})();
