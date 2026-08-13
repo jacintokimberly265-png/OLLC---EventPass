@@ -4572,10 +4572,13 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         gap: 12px;
     }
 
-    /* Welcome card: shrink instead of stacking */
+    /* Welcome card: shrink instead of stacking, with a firm ceiling
+       so it never crowds the icons */
     body.dashboard-page .dashboard__welcome {
         padding: 14px 16px;
         min-width: 0;
+        flex: 1 1 auto;
+        max-width: calc(100% - 130px);
     }
 
     body.dashboard-page .dashboard__welcome-eyebrow {
@@ -4593,19 +4596,26 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         display: none;
     }
 
+    /* Force every topbar-right child to hold its size — none should
+       shrink, overlap, or get squeezed out */
     .dashboard__topbar-right {
         flex-shrink: 0;
-        gap: 10px;
+        gap: 14px;
+    }
+
+    .dashboard__topbar-right > * {
+        flex-shrink: 0;
     }
 
     /* Search collapses to icon-only, same slot, same order */
     .dashboard__search-wrapper {
-        width: 36px;
+        width: 34px;
+        height: 34px;
         flex-shrink: 0;
     }
 
     .dashboard__search-input {
-        width: 36px;
+        width: 34px;
         padding: 0;
         border: none;
         background: transparent;
@@ -4621,9 +4631,25 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         left: 50%;
         transform: translate(-50%, -50%);
         pointer-events: none;
+        z-index: 2;
+    }
+
+    .notif-wrap,
+    .icon-toggle-btn {
+        flex-shrink: 0;
     }
 
     /* Avatar shrinks, name hides — stays in place */
+    body.dashboard-page .dashboard__topbar .sidebar__profile {
+        flex-shrink: 0;
+        width: auto;
+    }
+
+    .sidebar__profile-trigger {
+        padding: 4px;
+        gap: 0;
+    }
+
     body.dashboard-page .dashboard__topbar .sidebar__profile-name {
         display: none;
     }
