@@ -23,17 +23,13 @@
 
 <div class="dashboard__container">
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar__header">
-            <div class="sidebar__profile" id="sidebarProfile">
-                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false">
-                    <div class="sidebar__profile-avatar" id="sidebarAvatar">U</div>
-                    <span class="sidebar__profile-name" id="sidebarName">User</span>
-                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
-                </button>
-                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
-                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> Edit Profile</a>
-                </div>
+        <a href="user-dashboard.html" class="sidebar__logo">
+            <div class="sidebar__logo-icon">
+                <img src="images/logo-cropped.png" alt="OLLC EventPass Logo" class="sidebar__logo-img">
             </div>
+            <span class="sidebar__logo-title">OLLC EventPass</span>
+        </a>
+        <div class="sidebar__header">
             <button class="sidebar__close" id="sidebarClose" aria-label="Close menu">
                 <i class="fa-solid fa-xmark"></i>
             </button>
@@ -65,8 +61,6 @@
         signOut
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
-        doc,
-        getDoc,
         collectionGroup,
         query,
         where,
@@ -75,8 +69,6 @@
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const ticketContainer = document.getElementById('ticketContainer');
-    const sidebarAvatar = document.getElementById('sidebarAvatar');
-    const sidebarName = document.getElementById('sidebarName');
 
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
@@ -85,26 +77,8 @@
             return;
         }
 
-        // Load user profile info for the sidebar
-        try {
-            const userSnap = await getDoc(doc(db, "users", user.uid));
-            if (userSnap.exists()) {
-                const userData = userSnap.data();
-                sidebarName.textContent = userData.name || user.email || "User";
-                if (userData.avatar) {
-                    sidebarAvatar.style.backgroundImage = `url('${userData.avatar}')`;
-                    sidebarAvatar.style.backgroundSize = "cover";
-                    sidebarAvatar.style.backgroundPosition = "center";
-                    sidebarAvatar.textContent = "";
-                } else {
-                    sidebarAvatar.textContent = (userData.name || user.email || "U").charAt(0).toUpperCase();
-                }
-            }
-        } catch (err) {
-            console.error("Failed to load user profile:", err);
-        }
-
-        // Load this user's tickets
+        // Load this user's tickets. Sidebar profile (avatar/name) is now
+        // handled entirely by sidebar-profile.js — no duplicate fetch here.
         loadTickets(user);
     });
 
@@ -169,27 +143,6 @@
         div.textContent = str;
         return div.innerHTML;
     }
-
-    // Sidebar profile chevron dropdown (Edit Profile)
-    (function () {
-        var trigger = document.getElementById('sidebarProfileTrigger');
-        var dropdown = document.getElementById('sidebarProfileDropdown');
-        var profile = document.getElementById('sidebarProfile');
-        if (!trigger || !dropdown || !profile) return;
-
-        trigger.addEventListener('click', function (e) {
-            e.stopPropagation();
-            var isOpen = profile.classList.toggle('open');
-            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        });
-
-        document.addEventListener('click', function (e) {
-            if (!profile.contains(e.target)) {
-                profile.classList.remove('open');
-                trigger.setAttribute('aria-expanded', 'false');
-            }
-        });
-    })();
 </script>
 </body>
 </html>
