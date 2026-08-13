@@ -3,8 +3,6 @@ import {
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
-    doc,
-    getDoc,
     collection,
     query,
     where,
@@ -12,33 +10,16 @@ import {
     getDocs
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-const sidebarAvatar = document.getElementById('sidebarAvatar');
-const sidebarName = document.getElementById('sidebarName');
+// NOTE: sidebar profile loading (avatar/name) was removed from this file —
+// the profile block no longer exists in browse-events.html's sidebar
+// markup (logo-only sidebar now). If that ever comes back, use a shared
+// sidebar-profile.js module rather than duplicating this fetch per page.
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         // Not logged in — send back to login
         window.location.href = "login.html";
         return;
-    }
-
-    // Load user profile info for the sidebar
-    try {
-        const userSnap = await getDoc(doc(db, "users", user.uid));
-        if (userSnap.exists()) {
-            const userData = userSnap.data();
-            sidebarName.textContent = userData.name || user.email || "User";
-            if (userData.avatar) {
-                sidebarAvatar.style.backgroundImage = `url('${userData.avatar}')`;
-                sidebarAvatar.style.backgroundSize = "cover";
-                sidebarAvatar.style.backgroundPosition = "center";
-                sidebarAvatar.textContent = "";
-            } else {
-                sidebarAvatar.textContent = (userData.name || user.email || "U").charAt(0).toUpperCase();
-            }
-        }
-    } catch (err) {
-        console.error("Failed to load user profile:", err);
     }
 
     // Load events, THEN load script.js so it renders against real data
@@ -64,7 +45,7 @@ async function loadEvents() {
                 name: e.name,
                 image: e.image,
                 status: e.status,
-                // CHANGED: eventDate comes back from Firestore as a Timestamp
+                // eventDate comes back from Firestore as a Timestamp
                 // object, not a plain string — convert it to a readable date
                 // before handing it to script.js for rendering.
                 date: e.eventDate?.toDate
@@ -74,7 +55,7 @@ async function loadEvents() {
                       })
                     : e.eventDate,
                 description: e.description,
-                // NEW: price and venue for the redesigned event card
+                // price and venue for the redesigned event card
                 // (title + price row, location line under it).
                 price: e.price ?? null,
                 venue: e.venue || e.location || "",
@@ -94,24 +75,3 @@ function loadScriptJs() {
     script.src = 'script.js';
     document.body.appendChild(script);
 }
-
-// Sidebar profile chevron dropdown (Edit Profile)
-(function () {
-    var trigger = document.getElementById('sidebarProfileTrigger');
-    var dropdown = document.getElementById('sidebarProfileDropdown');
-    var profile = document.getElementById('sidebarProfile');
-    if (!trigger || !dropdown || !profile) return;
-
-    trigger.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var isOpen = profile.classList.toggle('open');
-        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
-
-    document.addEventListener('click', function (e) {
-        if (!profile.contains(e.target)) {
-            profile.classList.remove('open');
-            trigger.setAttribute('aria-expanded', 'false');
-        }
-    });
-})();
