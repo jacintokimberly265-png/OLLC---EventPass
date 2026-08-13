@@ -72,13 +72,10 @@
             return;
         }
 
-        // Load this user's tickets. Sidebar profile (avatar/name) is now
-        // handled entirely by sidebar-profile.js — no duplicate fetch here.
         loadTickets(user);
     });
 
     async function loadTickets(user) {
-        console.log("Querying tickets for uid:", user.uid); // TEMP DEBUG
         try {
             const ticketsRef = collectionGroup(db, "tickets");
             const q = query(
