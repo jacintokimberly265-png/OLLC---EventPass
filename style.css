@@ -2275,26 +2275,26 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 
 @media (max-width: 600px) {
     .signup__visual {
-        padding: 70px 24px 90px;
+        padding: 60px 24px 130px;   /* bottom increased from 90px to 130px */
     }
 
     .signup__visual h1 {
-        font-size: 1.6rem;
+        font-size: 1.5rem;
     }
 
     .signup__visual p {
-        font-size: 0.9rem;
-        max-width: 320px;
+        font-size: 0.88rem;
+        max-width: 300px;
     }
 
     .signup__visual-logo {
-        width: 64px;
-        height: 64px;
-        margin-top: 12px;
+        width: 56px;               /* slightly smaller */
+        height: 56px;
+        margin-top: 8px;
     }
 
     .signup__visual::before {
-        bottom: -340px;
+        bottom: -380px;            /* pushed down further from -340px */
     }
 }
 
