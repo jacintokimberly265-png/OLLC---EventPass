@@ -2335,35 +2335,10 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     .signup__form-container {
         width: 50%;
         min-height: 100vh;
-        padding: 50px 40px;
+        padding: 50px 40px 50px 100px;
         z-index: 1;
     }
 
-    .signup__visual h1 {
-        font-size: 2.4rem;
-    }
-}
-
-/* Desktop: side-by-side, left panel curves into the right at the TOP */
-@media (min-width: 768px) {
-    .signup__card {
-        flex-direction: row;
-        min-height: 100vh;
-    }
-
-    .signup__visual {
-        width: calc(50% + 48px);
-        margin-right: -48px;
-        min-height: 100vh;
-        padding: 50px 88px 50px 40px;
-        border-radius: 0 48px 0 0;
-        z-index: 2;
-    }
-
-    .signup__form-container {
-        padding: 40px 30px;
-        margin: 0;
-    }
     .signup__visual h1 {
         font-size: 2.4rem;
     }
@@ -2375,9 +2350,11 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     }
 }
 
-.signup__form-container {
-    padding: 40px;
-    margin: 0;
+@media (max-width: 767px) {
+    .signup__form-container {
+        padding: 40px 30px;
+        margin: 0;
+    }
 }
 
 .signup__form {
