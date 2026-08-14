@@ -2275,7 +2275,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 
 @media (max-width: 600px) {
     .signup__visual {
-        padding: 60px 24px 130px;   /* bottom increased from 90px to 130px */
+        padding: 60px 24px 100px;   /* reduced from 130px back down */
     }
 
     .signup__visual h1 {
@@ -2288,13 +2288,13 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     }
 
     .signup__visual-logo {
-        width: 56px;               /* slightly smaller */
-        height: 56px;
-        margin-top: 8px;
+        width: 60px;
+        height: 60px;
+        margin-top: 12px;
     }
 
     .signup__visual::before {
-        bottom: -380px;            /* pushed down further from -340px */
+        bottom: -360px;   /* reduced from -380px */
     }
 }
 
