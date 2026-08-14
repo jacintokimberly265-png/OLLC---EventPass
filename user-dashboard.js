@@ -129,10 +129,10 @@ async function loadNotifications() {
   if (!notifList || !currentAuthUser) return;
 
   try {
-    const ticketsRef = collection(db, "tickets");
+    const ticketsRef = collectionGroup(db, "tickets");
     const q = query(
       ticketsRef,
-      where("attendeeEmail", "==", currentUserData.email || currentAuthUser.email),
+      where("uid", "==", currentAuthUser.uid),
       orderBy("createdAt", "desc"),
       limit(10)
     );
