@@ -2273,9 +2273,9 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     margin-top: 24px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) {
     .signup__visual {
-        padding: 60px 24px 100px;   /* reduced from 130px back down */
+        padding: 60px 24px 100px;
     }
 
     .signup__visual h1 {
@@ -2294,7 +2294,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     }
 
     .signup__visual::before {
-        bottom: -360px;   /* reduced from -380px */
+        bottom: -360px;
     }
 }
 
@@ -2661,23 +2661,23 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     margin-top: 24px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) {
     .login__visual {
-        padding: 50px 24px 90px;
+        padding: 40px 24px 100px;
     }
 
     .login__visual h1 {
-        font-size: 1.6rem;
+        font-size: 1.5rem;
     }
 
     .login__visual-logo {
-        width: 64px;
-        height: 64px;
+        width: 60px;
+        height: 60px;
         margin-top: 12px;
     }
 
     .login__visual::before {
-        bottom: -340px;
+        bottom: -360px;
     }
 }
 
