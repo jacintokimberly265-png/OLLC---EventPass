@@ -3731,11 +3731,11 @@ body.dashboard-page .stat-card {
     display: none;
 }
 
-/* Mobile: Upcoming Events collapsed view shows only the first event.
-   Scoped to #upcomingEventsGrid only — Ongoing Events keeps the
-   default COLLAPSED_LIMIT (3) behavior on mobile. */
+/* Mobile: both Ongoing and Upcoming Events collapsed views show only
+   the first event. Desktop keeps the default COLLAPSED_LIMIT (3)
+   behavior via the --extra class above. */
 @media (max-width: 900px) {
-    #upcomingEventsGrid.home-events__grid--collapsed .home-events__card:nth-child(n + 2) {
+    .home-events__grid--collapsed .home-events__card:nth-child(n + 2) {
         display: none;
     }
 }
