@@ -2369,6 +2369,12 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     }
 }
 
+@media (min-width: 768px) and (max-width: 1024px) {
+    .signup__visual {
+        padding: 70px 60px 60px;
+    }
+}
+
 .signup__form-container {
     padding: 40px;
     margin: 0;
