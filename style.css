@@ -3724,35 +3724,11 @@ body.dashboard-page .stat-card {
 .home-events__viewall.is-open i {
     transform: rotate(180deg);
 }
-
-/* Collapsed state: clip to roughly one row of cards, fade out the rest */
-.home-events__grid--collapsed {
-    max-height: 340px;
-    overflow: hidden;
-    position: relative;
-    transition: max-height 0.35s ease;
-}
-
+/* Collapsed state: hide only cards past COLLAPSED_LIMIT (set in JS via
+   the --extra class). No max-height/overflow clipping — a fixed px
+   cap doesn't adapt when the grid drops to a single column on mobile,
+   which was cutting off cards that should stay visible. */
 .home-events__grid--collapsed .home-events__card--extra {
-    display: none;
-}
-
-.home-events__grid--collapsed::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 60px;
-    background: linear-gradient(180deg, transparent 0%, #000c66 90%);
-    pointer-events: none;
-}
-
-.home-events__grid--expanded {
-    max-height: none;
-}
-
-.home-events__grid--expanded::after {
     display: none;
 }
 
