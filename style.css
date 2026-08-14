@@ -2224,7 +2224,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     background: #ffffff;
     position: relative;
     z-index: 2;
-    border-radius: 0 0 32px 32px;   
+    border-radius: 0; 
     overflow: hidden;
 }
 
@@ -2602,7 +2602,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     background: #ffffff;
     position: relative;
     z-index: 2;
-     border-radius: 0 0 32px 32px;   
+     border-radius: 0; 
     overflow: hidden;
 }
 
