@@ -3726,12 +3726,19 @@ body.dashboard-page .stat-card {
 }
 /* Collapsed state: hide only cards past COLLAPSED_LIMIT (set in JS via
    the --extra class). No max-height/overflow clipping — a fixed px
-   cap doesn't adapt when the grid drops to a single column on mobile,
-   which was cutting off cards that should stay visible. */
+   cap doesn't adapt when the grid drops to a single column on mobile. */
 .home-events__grid--collapsed .home-events__card--extra {
     display: none;
 }
 
+/* Mobile: Upcoming Events collapsed view shows only the first event.
+   Scoped to #upcomingEventsGrid only — Ongoing Events keeps the
+   default COLLAPSED_LIMIT (3) behavior on mobile. */
+@media (max-width: 900px) {
+    #upcomingEventsGrid.home-events__grid--collapsed .home-events__card:nth-child(n + 2) {
+        display: none;
+    }
+}
 @media (max-width: 600px) {
     .home-events__subrow {
         flex-wrap: wrap;
