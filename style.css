@@ -4702,3 +4702,27 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         font-size: 14px;
     }
 }
+/* ============================================================
+   DASHBOARD MOBILE: extra breathing room between sections
+   (topbar → stats → upcoming tickets). Desktop spacing is
+   untouched — this only applies at 768px and below.
+   ============================================================ */
+@media (max-width: 768px) {
+    body.dashboard-page .dashboard__topbar {
+        margin-bottom: 32px;
+    }
+
+    body.dashboard-page .stats {
+        margin-top: 20px;
+        margin-bottom: 36px;
+    }
+
+    body.dashboard-page .recent-tickets h2 {
+        margin-top: 8px;
+        margin-bottom: 24px;
+    }
+
+    body.dashboard-page .ticket-row {
+        margin-bottom: 18px;
+    }
+}
