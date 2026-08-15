@@ -4700,10 +4700,11 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         font-size: 13px;
     }
 
-     /* Hide the "Edit Profile" link on mobile only — desktop keeps it */
-    body.dashboard-page .sidebar__profile-dropdown a[href="profile-edit.html"] {
+    @media (max-width: 768px) {
+    body.dashboard-page .edit-profile-label {
         display: none;
     }
+}
 }
 
 @media (max-width: 400px) {
