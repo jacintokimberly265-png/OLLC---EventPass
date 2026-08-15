@@ -4699,6 +4699,11 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         height: 32px;
         font-size: 13px;
     }
+
+     /* Hide the "Edit Profile" link on mobile only — desktop keeps it */
+    body.dashboard-page .sidebar__profile-dropdown a[href="profile-edit.html"] {
+        display: none;
+    }
 }
 
 @media (max-width: 400px) {
