@@ -4558,83 +4558,171 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     width: auto;
 }
 /* ============================================================
-   DASHBOARD TOPBAR (MOBILE): stack welcome card above search +
-   bell + avatar instead of squeezing everything into one row.
-   Keeps search bar and profile name visible instead of
-   collapsing to icon-only. Overrides the icon-only mobile rules
-   defined earlier in the file, for 768px and below.
+   DASHBOARD TOPBAR: compact search bar, styled after the
+   index.html hero search but sized for the topbar row and
+   redirecting to Browse Events on submit instead of searching
+   in place.
    ============================================================ */
+
+.dashboard__search-wrapper {
+    position: relative;
+    width: 220px;
+}
+
+.dashboard__search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #7a7a8c;
+    pointer-events: none;
+    font-size: 0.85rem;
+}
+
+.dashboard__search-input {
+    width: 100%;
+    padding: 10px 14px 10px 38px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    outline: none;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font-size: 0.85rem;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard__search-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.dashboard__search-input:focus {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--blue-1, #3b6bff);
+    box-shadow: 0 0 0 3px rgba(59, 107, 255, 0.18);
+}
+
 @media (max-width: 768px) {
+    /* Keep the topbar as a single row — never wrap or reorder */
     body.dashboard-page .dashboard__topbar {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 16px;
-        margin-bottom: 32px;
+        flex-wrap: nowrap;
+        gap: 12px;
     }
 
+    /* Welcome card: shrink instead of stacking, with a firm ceiling
+       so it never crowds the icons */
     body.dashboard-page .dashboard__welcome {
-        max-width: none;
-        width: 100%;
-        padding: 20px;
+        padding: 14px 16px;
+        min-width: 0;
+        flex: 1 1 auto;
+        max-width: calc(100% - 130px);
     }
 
     body.dashboard-page .dashboard__welcome-eyebrow {
-        font-size: 11px;
+        font-size: 10px;
     }
 
     body.dashboard-page .dashboard__welcome h1 {
-        font-size: 19px;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
+        font-size: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     body.dashboard-page .dashboard__welcome p {
-        display: block;
-        font-size: 13px;
+        display: none;
     }
 
+    /* Force every topbar-right child to hold its size — none should
+       shrink, overlap, or get squeezed out */
     .dashboard__topbar-right {
-        width: 100%;
-        justify-content: space-between;
-        gap: 10px;
+        flex-shrink: 0;
+        gap: 14px;
     }
 
+    .dashboard__topbar-right > * {
+        flex-shrink: 0;
+    }
+
+    /* Search collapses to icon-only, same slot, same order */
     .dashboard__search-wrapper {
-        flex: 1 1 auto;
-        width: auto;
-        height: auto;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
     }
 
     .dashboard__search-input {
-        width: 100%;
-        padding: 10px 14px 10px 38px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.06);
-        color: #ffffff;
-        cursor: text;
+        width: 34px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: transparent;
+        cursor: pointer;
     }
 
     .dashboard__search-input::placeholder {
-        color: rgba(255, 255, 255, 0.5);
+        color: transparent;
     }
 
     .dashboard__search-icon {
-        left: 14px;
-        transform: translateY(-50%);
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .notif-wrap,
+    .icon-toggle-btn {
+        flex-shrink: 0;
+    }
+
+    /* Avatar shrinks, name hides — stays in place */
+    body.dashboard-page .dashboard__topbar .sidebar__profile {
+        flex-shrink: 0;
+        width: auto;
+    }
+
+    .sidebar__profile-trigger {
+        padding: 4px;
+        gap: 0;
     }
 
     body.dashboard-page .dashboard__topbar .sidebar__profile-name {
-        display: inline-block;
-        max-width: 70px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        display: none;
     }
 
     .sidebar__profile-avatar {
-        width: 36px;
-        height: 36px;
+        width: 32px;
+        height: 32px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 400px) {
+    body.dashboard-page .dashboard__welcome h1 {
         font-size: 14px;
+    }
+}
+/* ============================================================
+   DASHBOARD MOBILE: extra breathing room between sections
+   (topbar → stats → upcoming tickets). Desktop spacing is
+   untouched — this only applies at 768px and below.
+   ============================================================ */
+@media (max-width: 768px) {
+    body.dashboard-page .dashboard__topbar {
+        margin-bottom: 32px;
+    }
+
+    body.dashboard-page .stats {
+        margin-top: 20px;
+        margin-bottom: 36px;
+    }
+
+    body.dashboard-page .recent-tickets h2 {
+        margin-top: 8px;
+        margin-bottom: 24px;
+    }
+
+    body.dashboard-page .ticket-row {
+        margin-bottom: 18px;
     }
 }
