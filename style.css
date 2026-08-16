@@ -4705,6 +4705,15 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         display: none;
     }
 }
+    @media (max-width: 768px) {
+    body.dashboard-page .sidebar__profile-chevron {
+        display: none;
+    }
+
+    body.dashboard-page .sidebar__profile-dropdown {
+        display: none !important;
+    }
+}
 }
 
 @media (max-width: 400px) {
