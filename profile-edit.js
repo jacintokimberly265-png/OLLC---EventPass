@@ -262,6 +262,13 @@ deleteAccountBtn.addEventListener('click', async () => {
 
     trigger.addEventListener('click', function (e) {
         e.stopPropagation();
+
+        // Mobile: skip the dropdown entirely, go straight to Edit Profile
+        if (window.innerWidth <= 768) {
+            window.location.href = 'profile-edit.html';
+            return;
+        }
+
         var isOpen = profile.classList.toggle('open');
         trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     });
