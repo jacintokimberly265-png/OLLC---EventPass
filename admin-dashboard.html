@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon" style="background:#ffffff;">
+        <img src="/images/logo-cropped.png" alt="OLLC Logo" style="width:32px; height:32px; object-fit:contain; border-radius:8px;">
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d">686 of 1,000 seats filled</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="dashboard.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-event.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="view-all-events.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registration.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registration
+        </a>
+        <a href="venues.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="analytics.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Dashboard Overview</h1>
+        <div class="topbar__sub">Welcome back — here's what's happening across your events.</div>
+      </div>
+      <div class="topbar__actions">
+      <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+<button class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></button>
+        <button class="primary-btn"><i class="fa-solid fa-plus"></i> New Event</button>
+      </div>
+      </div>
+
+    <div class="content">
+
+      <!-- Stat cards -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-calendar-check"></i></div>
+            <span class="stat-card__trend trend-up">+4 this month</span>
+          </div>
+          <div class="num">8</div>
+          <div class="label">Active Events</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-ticket"></i></div>
+            <span class="stat-card__trend trend-up">+184 this week</span>
+          </div>
+          <div class="num">1,247</div>
+          <div class="label">Tickets Issued</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-users"></i></div>
+            <span class="stat-card__trend trend-up">+9.2%</span>
+          </div>
+          <div class="num">932</div>
+          <div class="label">Registered Students</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-building-columns"></i></div>
+            <span class="stat-card__trend trend-down">1 near capacity</span>
+          </div>
+          <div class="num">4</div>
+          <div class="label">Venues in Use</div>
+        </div>
+      </div>
+
+      <!-- Events table -->
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Manage Events</h2>
+            <p>Create, edit, and monitor all school-wide events</p>
+          </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" placeholder="Search events...">
+          </div>
+        </div>
+        <div class="tag-filter">
+          <span class="tag-chip active">All</span>
+          <span class="tag-chip">Live</span>
+          <span class="tag-chip">Draft</span>
+          <span class="tag-chip">Closed</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Date</th>
+              <th>Registered</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="event-cell">
+                  <div class="event-thumb" style="background-image:url('ml.png')"></div>
+                  <div>
+                    <div class="title">ML Tournament 2026</div>
+                    <div class="venue">Astrodome</div>
+                  </div>
+                </div>
+              </td>
+              <td>Sep 11, 2026</td>
+              <td>212 / 300</td>
+              <td><span class="status-pill status-live">Live</span></td>
+              <td>
+                <div class="row-actions">
+                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button title="View"><i class="fa-solid fa-eye"></i></button>
+                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="event-cell">
+                  <div class="event-thumb" style="background-image:url('battle-band.png')"></div>
+                  <div>
+                    <div class="title">Battle of the Bands</div>
+                    <div class="venue">Astrodome</div>
+                  </div>
+                </div>
+              </td>
+              <td>Sep 13, 2026</td>
+              <td>178 / 250</td>
+              <td><span class="status-pill status-live">Live</span></td>
+              <td>
+                <div class="row-actions">
+                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button title="View"><i class="fa-solid fa-eye"></i></button>
+                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="event-cell">
+                  <div class="event-thumb" style="background-image:url('world-dance.png')"></div>
+                  <div>
+                    <div class="title">Dance Competition — World of Dance</div>
+                    <div class="venue">Astrodome</div>
+                  </div>
+                </div>
+              </td>
+              <td>Sep 19, 2026</td>
+              <td>96 / 300</td>
+              <td><span class="status-pill status-draft">Draft</span></td>
+              <td>
+                <div class="row-actions">
+                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button title="View"><i class="fa-solid fa-eye"></i></button>
+                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="event-cell">
+                  <div class="event-thumb" style="background-image:url('mr-ms-ollc-banner.png')"></div>
+                  <div>
+                    <div class="title">Mr & Ms OLLC 2026</div>
+                    <div class="venue">Astrodome</div>
+                  </div>
+                </div>
+              </td>
+              <td>Sep 19, 2026</td>
+              <td>250 / 250</td>
+              <td><span class="status-pill status-closed">Closed</span></td>
+              <td>
+                <div class="row-actions">
+                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button title="View"><i class="fa-solid fa-eye"></i></button>
+                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="event-cell">
+                  <div class="event-thumb" style="background-image:url('tawag-ng-tanghalan-banner.png')"></div>
+                  <div>
+                    <div class="title">Tawag ng Tanghalan OLLC</div>
+                    <div class="venue">Astrodome</div>
+                  </div>
+                </div>
+              </td>
+              <td>Sep 20, 2026</td>
+              <td>0 / 300</td>
+              <td><span class="status-pill status-draft">Draft</span></td>
+              <td>
+                <div class="row-actions">
+                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button title="View"><i class="fa-solid fa-eye"></i></button>
+                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="event-cell">
+                  <div class="event-thumb" style="background-image:url('film-festival-banner.png')"></div>
+                  <div>
+                    <div class="title">Film Festival OLLC</div>
+                    <div class="venue">OLLC Auditorium</div>
+                  </div>
+                </div>
+              </td>
+              <td>Sep 20, 2026</td>
+              <td>0 / 250</td>
+              <td><span class="status-pill status-draft">Draft</span></td>
+              <td>
+                <div class="row-actions">
+                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button title="View"><i class="fa-solid fa-eye"></i></button>
+                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Bottom two-column -->
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel__head">
+            <div>
+              <h2>Recent Activity</h2>
+              <p>Latest actions across your system</p>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-icon icon-crimson"><i class="fa-solid fa-user-plus"></i></div>
+            <div>
+              <div class="activity-text"><b>Maria Santos</b> registered for Battle of the Bands</div>
+              <div class="activity-time">5 minutes ago</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-icon icon-navy"><i class="fa-solid fa-pen"></i></div>
+            <div>
+              <div class="activity-text">You edited <b>ML Tournament 2026</b> details</div>
+              <div class="activity-time">42 minutes ago</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-icon icon-teal"><i class="fa-solid fa-ticket"></i></div>
+            <div>
+              <div class="activity-text">12 new tickets issued for <b>World of Dance</b></div>
+              <div class="activity-time">1 hour ago</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-icon icon-amber"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div>
+              <div class="activity-text"><b>Mr & Ms OLLC 2026</b> reached full capacity</div>
+              <div class="activity-time">3 hours ago</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__head">
+            <div>
+              <h2>Venue Capacity</h2>
+              <p>Live occupancy across venues</p>
+            </div>
+          </div>
+          <div class="venue-item">
+            <div style="width:100%">
+              <div style="display:flex; justify-content:space-between;">
+                <span class="name">Astrodome</span>
+                <span class="cap">686 / 800</span>
+              </div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:86%"></div></div>
+            </div>
+          </div>
+          <div class="venue-item">
+            <div style="width:100%">
+              <div style="display:flex; justify-content:space-between;">
+                <span class="name">OLLC Auditorium</span>
+                <span class="cap">140 / 400</span>
+              </div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:35%"></div></div>
+            </div>
+          </div>
+          <div class="venue-item">
+            <div style="width:100%">
+              <div style="display:flex; justify-content:space-between;">
+                <span class="name">Covered Court</span>
+                <span class="cap">58 / 300</span>
+              </div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:19%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script type="module" src="admin-dashboard.js"></script>
+
+</body>
+</html>

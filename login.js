@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-config.js';
-import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const form = document.getElementById('loginForm');
 const errorEl = document.getElementById('loginError');
@@ -43,6 +43,10 @@ form.addEventListener('submit', async (e) => {
     // Send them to the OTP step instead of straight to a dashboard.
     // verify-otp.html reads auth.currentUser, sends the code itself,
     // and does the role-based redirect once the code is verified.
+    // (The suspended/status check above is just early UX — send-otp.js
+    // and verify-otp.js re-check status server-side, since this client
+    // check alone doesn't stop someone from calling those endpoints
+    // directly with a valid ID token.)
     window.location.href = "verify-otp.html";
 
   } catch (error) {
