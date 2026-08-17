@@ -4721,3 +4721,146 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         font-size: 14px;
     }
 }
+/* tickets.html — page-specific styles
+   (layout, sidebar, topbar, stat-grid, panel, search-box, tag-filter, and
+   table base styles all live in admin-style.css and are shared across pages) */
+
+/* Dropdown next to the search box */
+.head-controls{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.select-box{
+  position:relative;
+}
+.select-box select{
+  appearance:none;
+  border:1px solid var(--border, #e7e8f2);
+  background:#fff;
+  padding:9px 34px 9px 14px;
+  border-radius:12px;
+  font-size:13px;
+  font-family:inherit;
+  color:var(--text, #160f45);
+  cursor:pointer;
+  outline:none;
+}
+.select-box i{
+  position:absolute;
+  right:12px;
+  top:50%;
+  transform:translateY(-50%);
+  pointer-events:none;
+  color:#a6abbe;
+  font-size:11px;
+}
+
+/* Ticket ID cell */
+.ticket-id-cell{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.qr-chip{
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  flex-shrink:0;
+  background:var(--gray-bg, #eef0f5);
+  color:var(--text, #160f45);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:13px;
+}
+.ticket-id{
+  font-weight:600;
+  font-family:'Courier New', monospace;
+  font-size:13px;
+}
+
+/* Holder */
+.holder-name{
+  font-weight:600;
+  font-size:13.5px;
+}
+.holder-sub{
+  font-size:11px;
+  color:var(--muted, #6b7189);
+}
+.event-name{
+  color:var(--text, #160f45);
+}
+
+/* Type chip */
+.type-chip{
+  font-size:11px;
+  font-weight:600;
+  padding:4px 10px;
+  border-radius:8px;
+  background:var(--gray-bg, #eef0f5);
+  color:var(--text, #160f45);
+}
+.type-chip.vip{
+  background:#f6ecff;
+  color:#8b3fd1;
+}
+
+.price{
+  font-weight:600;
+}
+
+/* Status badge */
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:11.5px;
+  font-weight:600;
+  padding:5px 12px;
+  border-radius:20px;
+}
+.badge .dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+}
+.badge.valid{ background:var(--green-bg, #e8faf1); color:var(--green, #0fa968); }
+.badge.valid .dot{ background:var(--green, #0fa968); }
+.badge.used{ background:var(--blue-bg, #eaf1fd); color:var(--blue, #3b6ee0); }
+.badge.used .dot{ background:var(--blue, #3b6ee0); }
+.badge.voided{ background:var(--red-bg, #fdeef2); color:var(--red, #e0345c); }
+.badge.voided .dot{ background:var(--red, #e0345c); }
+
+/* Row actions */
+.actions{
+  display:flex;
+  gap:6px;
+  justify-content:flex-end;
+}
+.action-btn{
+  width:30px;
+  height:30px;
+  border-radius:9px;
+  border:1px solid var(--border, #e7e8f2);
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  color:var(--muted, #6b7189);
+  font-size:12px;
+}
+.action-btn:hover{ background:#f7f7fb; }
+.action-btn.checkin{ background:var(--blue-bg, #eaf1fd); border-color:transparent; color:var(--blue, #3b6ee0); }
+.action-btn.void{ background:var(--red-bg, #fdeef2); border-color:transparent; color:var(--red, #e0345c); }
+
+/* Empty state */
+.empty-row td{
+  text-align:center;
+  padding:44px 16px;
+  color:#a6abbe;
+  font-size:13px;
+}
