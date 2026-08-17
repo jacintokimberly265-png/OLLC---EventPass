@@ -7,6 +7,9 @@
 // Includes brute-force protection: locks out after 5 failed attempts
 // per code (reset whenever send-otp.js issues a new one), and uses a
 // timing-safe comparison for the OTP check.
+//
+// OTP fields live in otp_codes/{uid}, separate from users/{uid} — see
+// the note in send-otp.js and firestore.rules for why.
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -90,10 +93,29 @@ module.exports = async (req, res) => {
         }
 
         const userData = userSnap.data();
-        const storedOtp = userData.otp_code;
-        const expiresAt = userData.otp_expires_at;
-        const failedAttempts = userData.otp_failed_attempts || 0;
+
+        // ---- Suspended accounts can't complete verification either,
+        // even if they somehow already had a code sent ----
+        if (userData.status === 'suspended') {
+            res.status(403).json({ status: 'error', message: 'This account has been suspended.' });
+            return;
+        }
+
+        const otpRef = db.collection('otp_codes').doc(uid);
+        const otpSnap = await otpRef.get();
+        const otpData = otpSnap.exists ? otpSnap.data() : {};
+
+        const storedOtp = otpData.otp_code;
+        const expiresAt = otpData.otp_expires_at;
+        const failedAttempts = otpData.otp_failed_attempts || 0;
         const notExpired = expiresAt && expiresAt.toMillis() > Date.now();
+
+        // ---- No code / expired code (checked before lockout so the
+        // message reflects what's actually true) ----
+        if (!storedOtp || !notExpired) {
+            res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
+            return;
+        }
 
         // ---- Lockout check ----
         if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
@@ -104,15 +126,9 @@ module.exports = async (req, res) => {
             return;
         }
 
-        // ---- No code / expired code ----
-        if (!storedOtp || !notExpired) {
-            res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
-            return;
-        }
-
         // ---- Wrong code: increment attempts, then reject ----
         if (!otpsMatch(enteredOtp, storedOtp)) {
-            await userRef.update({
+            await otpRef.update({
                 otp_failed_attempts: FieldValue.increment(1),
             });
             res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
@@ -120,7 +136,7 @@ module.exports = async (req, res) => {
         }
 
         // ---- Success: clear the code and the attempt counter ----
-        await userRef.update({
+        await otpRef.update({
             otp_code: FieldValue.delete(),
             otp_expires_at: FieldValue.delete(),
             otp_failed_attempts: FieldValue.delete(),
@@ -129,7 +145,7 @@ module.exports = async (req, res) => {
         res.status(200).json({
             status: 'success',
             message: 'Verified',
-            role: userData.role || 'user',
+            role: userData.role || 'attendee',
         });
     } catch (err) {
         console.error('verify-otp failed:', err);
