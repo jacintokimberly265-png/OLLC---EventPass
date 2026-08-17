@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-config.js';
-import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const form = document.getElementById('signupForm');
 const errorEl = document.getElementById('signupError');
@@ -57,11 +57,14 @@ if (!form) {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      // role is locked to "attendee" here AND enforced server-side by
+      // firestore.rules (allow create requires role == 'attendee' and
+      // no status field) — so even a modified request can't self-promote.
       await setDoc(doc(db, "users", user.uid), {
         name,
         email,
         role: "attendee",
-        createdAt: new Date()
+        createdAt: serverTimestamp()
       });
 
       window.location.href = "user-dashboard.html";
