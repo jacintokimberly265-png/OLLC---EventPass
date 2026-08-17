@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Events — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 8C3 6.34315 4.34315 5 6 5H18C19.6569 5 21 6.34315 21 8V9.5C19.6193 9.5 18.5 10.6193 18.5 12C18.5 13.3807 19.6193 14.5 21 14.5V16C21 17.6569 19.6569 19 18 19H6C4.34315 19 3 17.6569 3 16V14.5C4.38071 14.5 5.5 13.3807 5.5 12C5.5 10.6193 4.38071 9.5 3 9.5V8Z" fill="white" fill-opacity="0.95"/>
+          <path d="M12 5V19" stroke="#e30b5c" stroke-width="1.4" stroke-dasharray="2.2 2.2"/>
+          <text x="7.6" y="15" font-family="Inter, sans-serif" font-size="7.5" font-weight="800" fill="#0b1257">OL</text>
+        </svg>
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d">686 of 1,000 seats filled</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-event.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="events.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registrations.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registrations
+        </a>
+        <a href="venues.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="analytics.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comment-dots"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Events</h1>
+        <div class="topbar__sub">Create, edit, and monitor all school-wide events.</div>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+        <button class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></button>
+        <button class="primary-btn"><i class="fa-solid fa-plus"></i> New Event</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="tag-filter">
+        <span class="tag-chip active">All Events (8)</span>
+        <span class="tag-chip">Live (2)</span>
+        <span class="tag-chip">Draft (3)</span>
+        <span class="tag-chip">Closed (1)</span>
+      </div>
+
+      <div class="event-grid">
+
+        <!-- ML Tournament -->
+        <div class="event-card">
+          <div class="event-card__banner" style="background-image:url('ml.png')">
+            <span class="event-card__status status-live">Live</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">ML Tournament 2026</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 11, 2026</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>212 / 300</span><span>71%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:71%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Battle of the Bands -->
+        <div class="event-card">
+          <div class="event-card__banner" style="background-image:url('battle-band.png')">
+            <span class="event-card__status status-live">Live</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">Battle of the Bands</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 13, 2026</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>178 / 250</span><span>71%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:71%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- World of Dance -->
+        <div class="event-card">
+          <div class="event-card__banner" style="background-image:url('world-dance.png')">
+            <span class="event-card__status status-draft">Draft</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">Dance Competition — World of Dance</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 19, 2026</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>96 / 300</span><span>32%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:32%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mr & Ms OLLC -->
+        <div class="event-card">
+          <div class="event-card__banner" style="background-image:url('mr-ms-ollc-banner.png')">
+            <span class="event-card__status status-closed">Closed</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">Mr & Ms OLLC 2026</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 19, 2026</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>250 / 250</span><span>100%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:100%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tawag ng Tanghalan -->
+        <div class="event-card">
+          <div class="event-card__banner" style="background-image:url('tawag-ng-tanghalan-banner.png')">
+            <span class="event-card__status status-draft">Draft</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">Tawag ng Tanghalan OLLC</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 20, 2026</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>0 / 300</span><span>0%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:0%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Film Festival -->
+        <div class="event-card">
+          <div class="event-card__banner" style="background-image:url('film-festival-banner.png')">
+            <span class="event-card__status status-draft">Draft</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">Film Festival OLLC</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 20, 2026</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> OLLC Auditorium</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>0 / 250</span><span>0%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:0%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>

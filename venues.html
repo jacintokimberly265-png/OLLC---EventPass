@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Venues — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<link rel="stylesheet" href="venues-style.css">
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 8C3 6.34315 4.34315 5 6 5H18C19.6569 5 21 6.34315 21 8V9.5C19.6193 9.5 18.5 10.6193 18.5 12C18.5 13.3807 19.6193 14.5 21 14.5V16C21 17.6569 19.6569 19 18 19H6C4.34315 19 3 17.6569 3 16V14.5C4.38071 14.5 5.5 13.3807 5.5 12C5.5 10.6193 4.38071 9.5 3 9.5V8Z" fill="white" fill-opacity="0.95"/>
+          <path d="M12 5V19" stroke="#e30b5c" stroke-width="1.4" stroke-dasharray="2.2 2.2"/>
+          <text x="7.6" y="15" font-family="Inter, sans-serif" font-size="7.5" font-weight="800" fill="#0b1257">OL</text>
+        </svg>
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d">686 of 1,000 seats filled</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-event.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="events.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registration.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registration
+        </a>
+        <a href="venues.html" class="sidebar__link active"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="analytics.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Venues</h1>
+        <div class="topbar__sub">Manage the locations you host events at.</div>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+        <button class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></button>
+        <button class="icon-btn" id="exportVenuesBtn" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
+        <button class="primary-btn" id="addVenueBtn"><i class="fa-solid fa-plus"></i> Add Venue</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Stat cards -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-building-columns"></i></div>
+            <span class="stat-card__trend trend-up">+1 this month</span>
+          </div>
+          <div class="num">6</div>
+          <div class="label">Total Venues</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-circle-check"></i></div>
+            <span class="stat-card__trend trend-up">Ready to book</span>
+          </div>
+          <div class="num">3</div>
+          <div class="label">Available</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-lock"></i></div>
+            <span class="stat-card__trend trend-down">In use now</span>
+          </div>
+          <div class="num">2</div>
+          <div class="label">Booked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-users"></i></div>
+            <span class="stat-card__trend trend-up">Across all venues</span>
+          </div>
+          <div class="num">2,450</div>
+          <div class="label">Total Capacity</div>
+        </div>
+      </div>
+
+      <!-- Venue grid -->
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>All Venues</h2>
+            <p>Search, filter, and manage where your events are hosted</p>
+          </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="venueSearch" placeholder="Search venue name...">
+          </div>
+        </div>
+        <div class="tag-filter">
+          <span class="tag-chip active" data-filter="all">All</span>
+          <span class="tag-chip" data-filter="available">Available</span>
+          <span class="tag-chip" data-filter="booked">Booked</span>
+          <span class="tag-chip" data-filter="maintenance">Maintenance</span>
+        </div>
+
+        <div class="venue-grid">
+
+          <div class="venue-card" data-name="OLLC Grand Gymnasium" data-status="available">
+            <div class="venue-banner" style="background:linear-gradient(135deg,#ec3f7d,#7a1f4b);">
+              <span class="ico"><i class="fa-solid fa-dumbbell"></i></span>
+              <span class="venue-status available"><span class="dot"></span>Available</span>
+            </div>
+            <div class="venue-body">
+              <div class="venue-name">OLLC Grand Gymnasium</div>
+              <div class="venue-address">
+                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                Main Campus, Valenzuela City
+              </div>
+              <div class="venue-meta">
+                <div class="meta-item">
+                  <span class="meta-label">CAPACITY</span>
+                  <span class="meta-value">800</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">EVENTS HOSTED</span>
+                  <span class="meta-value">14</span>
+                </div>
+              </div>
+              <div class="venue-actions">
+                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="venue-card" data-name="Innovation Hall" data-status="booked">
+            <div class="venue-banner" style="background:linear-gradient(135deg,#4a6cf7,#1c2a6e);">
+              <span class="ico"><i class="fa-solid fa-lightbulb"></i></span>
+              <span class="venue-status booked"><span class="dot"></span>Booked</span>
+            </div>
+            <div class="venue-body">
+              <div class="venue-name">Innovation Hall</div>
+              <div class="venue-address">
+                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                Annex Building, 2nd Floor
+              </div>
+              <div class="venue-meta">
+                <div class="meta-item">
+                  <span class="meta-label">CAPACITY</span>
+                  <span class="meta-value">250</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">EVENTS HOSTED</span>
+                  <span class="meta-value">9</span>
+                </div>
+              </div>
+              <div class="venue-actions">
+                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="venue-card" data-name="Open Grounds &amp; Field" data-status="available">
+            <div class="venue-banner" style="background:linear-gradient(135deg,#2fbf87,#0f5c3f);">
+              <span class="ico"><i class="fa-solid fa-tree"></i></span>
+              <span class="venue-status available"><span class="dot"></span>Available</span>
+            </div>
+            <div class="venue-body">
+              <div class="venue-name">Open Grounds &amp; Field</div>
+              <div class="venue-address">
+                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                Behind Main Campus
+              </div>
+              <div class="venue-meta">
+                <div class="meta-item">
+                  <span class="meta-label">CAPACITY</span>
+                  <span class="meta-value">1,200</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">EVENTS HOSTED</span>
+                  <span class="meta-value">6</span>
+                </div>
+              </div>
+              <div class="venue-actions">
+                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="venue-card" data-name="Conference Room A" data-status="booked">
+            <div class="venue-banner" style="background:linear-gradient(135deg,#e0a72e,#7a5307);">
+              <span class="ico"><i class="fa-solid fa-door-open"></i></span>
+              <span class="venue-status booked"><span class="dot"></span>Booked</span>
+            </div>
+            <div class="venue-body">
+              <div class="venue-name">Conference Room A</div>
+              <div class="venue-address">
+                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                Admin Building, 3rd Floor
+              </div>
+              <div class="venue-meta">
+                <div class="meta-item">
+                  <span class="meta-label">CAPACITY</span>
+                  <span class="meta-value">60</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">EVENTS HOSTED</span>
+                  <span class="meta-value">21</span>
+                </div>
+              </div>
+              <div class="venue-actions">
+                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="venue-card" data-name="Chapel of Our Lady" data-status="available">
+            <div class="venue-banner" style="background:linear-gradient(135deg,#8b5cf6,#3a1f7a);">
+              <span class="ico"><i class="fa-solid fa-place-of-worship"></i></span>
+              <span class="venue-status available"><span class="dot"></span>Available</span>
+            </div>
+            <div class="venue-body">
+              <div class="venue-name">Chapel of Our Lady</div>
+              <div class="venue-address">
+                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                Main Campus, Ground Floor
+              </div>
+              <div class="venue-meta">
+                <div class="meta-item">
+                  <span class="meta-label">CAPACITY</span>
+                  <span class="meta-value">150</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">EVENTS HOSTED</span>
+                  <span class="meta-value">30</span>
+                </div>
+              </div>
+              <div class="venue-actions">
+                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="venue-card" data-name="Old Auditorium" data-status="maintenance">
+            <div class="venue-banner" style="background:linear-gradient(135deg,#e05a5a,#7a1f1f);">
+              <span class="ico"><i class="fa-solid fa-clock-rotate-left"></i></span>
+              <span class="venue-status maintenance"><span class="dot"></span>Maintenance</span>
+            </div>
+            <div class="venue-body">
+              <div class="venue-name">Old Auditorium</div>
+              <div class="venue-address">
+                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                Legacy Wing, 1st Floor
+              </div>
+              <div class="venue-meta">
+                <div class="meta-item">
+                  <span class="meta-label">CAPACITY</span>
+                  <span class="meta-value">—</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">EVENTS HOSTED</span>
+                  <span class="meta-value">42</span>
+                </div>
+              </div>
+              <div class="venue-actions">
+                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script type="module" src="venues.js"></script>
+
+</body>
+</html>

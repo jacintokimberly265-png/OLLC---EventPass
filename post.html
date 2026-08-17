@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Posts — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 8C3 6.34315 4.34315 5 6 5H18C19.6569 5 21 6.34315 21 8V9.5C19.6193 9.5 18.5 10.6193 18.5 12C18.5 13.3807 19.6193 14.5 21 14.5V16C21 17.6569 19.6569 19 18 19H6C4.34315 19 3 17.6569 3 16V14.5C4.38071 14.5 5.5 13.3807 5.5 12C5.5 10.6193 4.38071 9.5 3 9.5V8Z" fill="white" fill-opacity="0.95"/>
+          <path d="M12 5V19" stroke="#e30b5c" stroke-width="1.4" stroke-dasharray="2.2 2.2"/>
+          <text x="7.6" y="15" font-family="Inter, sans-serif" font-size="7.5" font-weight="800" fill="#0b1257">OL</text>
+        </svg>
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d">686 of 1,000 seats filled</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-event.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="events.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registrations.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registrations
+        </a>
+        <a href="venues.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="analytics.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comment-dots"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Posts</h1>
+        <div class="topbar__sub">Write and manage announcements and news for your events.</div>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+        <button class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></button>
+        <button class="primary-btn" id="newPostBtn"><i class="fa-solid fa-plus"></i> New post</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Stat cards -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-file-lines"></i></div>
+          </div>
+          <div class="num" id="statTotal">0</div>
+          <div class="label">Total Posts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-circle-check"></i></div>
+          </div>
+          <div class="num" id="statPublished">0</div>
+          <div class="label">Published</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-clock"></i></div>
+          </div>
+          <div class="num" id="statScheduled">0</div>
+          <div class="label">Scheduled</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-pen-to-square"></i></div>
+          </div>
+          <div class="num" id="statDraft">0</div>
+          <div class="label">Drafts</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>All Posts</h2>
+            <p>Announcements and news across your events</p>
+          </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Search posts by title or author...">
+          </div>
+        </div>
+
+        <div class="tag-filter" id="filterTabs">
+          <span class="tag-chip active" data-filter="all">All</span>
+          <span class="tag-chip" data-filter="published">Published</span>
+          <span class="tag-chip" data-filter="scheduled">Scheduled</span>
+          <span class="tag-chip" data-filter="draft">Draft</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Post</th>
+              <th>Category</th>
+              <th>Author</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="postsBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- New / Edit Post Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="modalTitle">New post</h2>
+      <button id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="postForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="postTitle">Title <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="postTitle" placeholder="e.g. Tech Summit 2026 Registration Now Open" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postCategory">Category</label>
+            <select id="postCategory">
+              <option value="Announcement">Announcement</option>
+              <option value="Event Update">Event Update</option>
+              <option value="News">News</option>
+              <option value="Press Release">Press Release</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="postStatus">Status</label>
+            <select id="postStatus">
+              <option value="draft">Draft</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="published">Published</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="postExcerpt">Excerpt</label>
+          <textarea id="postExcerpt" placeholder="A short summary that appears in the posts list..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cancelModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save post</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="posts.js"></script>
+
+</body>
+</html>

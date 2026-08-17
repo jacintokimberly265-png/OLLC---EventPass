@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Not Authorized - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/images/logo-cropped.png">
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+</head>
+<body class="otp-body">
+    <div class="otp__wrapper">
+        <div class="otp__card">
+            <img src="images/logo-cropped.png" alt="OLLC EventPass Logo" class="otp__logo">
+
+            <h1>Access denied</h1>
+
+            <p class="otp__subtext">
+                You're signed in, but your account doesn't have permission
+                to view this page. If you think this is a mistake, contact
+                an event administrator.
+            </p>
+
+            <p class="otp__message otp__message--error" id="signedInAs" style="display:none;"></p>
+
+            <a href="user-dashboard.html" class="otp__btn" id="goToDashboard" style="text-decoration:none; display:inline-block; text-align:center;">
+                Go to my dashboard
+            </a>
+
+            <p class="otp__resend">
+                Wrong account? <a href="#" id="logoutLink">Log out</a>
+            </p>
+        </div>
+    </div>
+
+    <script type="module" src="not-authorized.js"></script>
+</body>
+</html>
