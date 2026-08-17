@@ -8,13 +8,19 @@
 // client, as a second-factor step. Expects a valid Firebase ID token
 // so it knows which user to send the code to.
 //
-// Data model addition (Firestore):
-//   users/{uid}.otp_code            -> string, 6 digits
-//   users/{uid}.otp_expires_at      -> Firestore Timestamp
-//   users/{uid}.otp_failed_attempts -> number, resets to 0 on each new code
+// Data model:
+//   users/{uid}.status               -> 'active' | 'suspended' (etc.)
+//   users/{uid}.role                 -> 'attendee' | 'staff' | 'admin'
+//   otp_codes/{uid}.otp_code            -> string, 6 digits
+//   otp_codes/{uid}.otp_expires_at      -> Firestore Timestamp
+//   otp_codes/{uid}.otp_failed_attempts -> number, resets to 0 on each new code
+//
+// otp_codes is a separate collection (never client-readable per
+// firestore.rules) so a signed-in user can't just read their own
+// code out of their user doc and skip verification entirely.
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
-const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
@@ -90,6 +96,13 @@ module.exports = async (req, res) => {
         }
 
         const userData = userSnap.data();
+
+        // ---- Suspended accounts never get a code, even with a valid token ----
+        if (userData.status === 'suspended') {
+            res.status(403).json({ status: 'error', message: 'This account has been suspended.' });
+            return;
+        }
+
         const email = userData.email || decodedToken.email;
 
         if (!email) {
@@ -97,10 +110,14 @@ module.exports = async (req, res) => {
             return;
         }
 
+        const otpRef = db.collection('otp_codes').doc(uid);
+        const otpSnap = await otpRef.get();
+        const otpData = otpSnap.exists ? otpSnap.data() : null;
+
         // ---- Rate limit: block resend within cooldown window ----
         // last-sent time = expiry timestamp minus the TTL we originally set
-        if (userData.otp_expires_at) {
-            const lastSentAt = userData.otp_expires_at.toMillis() - OTP_TTL_MS;
+        if (otpData?.otp_expires_at) {
+            const lastSentAt = otpData.otp_expires_at.toMillis() - OTP_TTL_MS;
             const msSinceLastSend = Date.now() - lastSentAt;
 
             if (msSinceLastSend < RESEND_COOLDOWN_MS) {
@@ -118,12 +135,13 @@ module.exports = async (req, res) => {
         const expiresAt = Timestamp.fromMillis(Date.now() + OTP_TTL_MS);
 
         // New code = fresh attempt counter, so a legit resend isn't
-        // penalized by earlier wrong guesses on the old code
-        await userRef.update({
+        // penalized by earlier wrong guesses on the old code.
+        // set(..., { merge: true }) since the doc may not exist yet.
+        await otpRef.set({
             otp_code: otp,
             otp_expires_at: expiresAt,
             otp_failed_attempts: 0,
-        });
+        }, { merge: true });
 
         await transporter.sendMail({
             from: `"OLLC EventPass" <${process.env.GMAIL_USER}>`,
