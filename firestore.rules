@@ -1,10 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{path=**}/tickets/{ticketId} {
-  allow read: if request.auth != null && request.auth.uid == resource.data.uid;
-}
-  
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -18,10 +15,35 @@ service cloud.firestore {
       return isSignedIn() && getUserRole() == 'admin';
     }
 
-    // USERS — view/edit own profile only. Admin sees/edits all.
+    // USERS
+    // - anyone signed in can read their own doc; admin can read all
+    // - signup (create) is only allowed with role locked to 'attendee'
+    //   and no status field, so a modified request can't self-promote
+    // - update lets a user edit their own profile fields, but NOT
+    //   role or status (those require an admin write)
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow write: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        request.resource.data.role == 'attendee' &&
+        !('status' in request.resource.data);
+
+      allow update: if isSignedIn() && request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['role', 'status']);
+
+      allow write: if isAdmin();
+    }
+
+    // OTP DATA
+    // Kept out of users/{uid} on purpose — Firestore rules can't restrict
+    // individual fields on a read, so if otp_code lived on the user doc,
+    // any signed-in user could read their own code directly from the
+    // client SDK and skip verify-otp.js's checks entirely (timing-safe
+    // compare, 5-attempt lockout, expiry). This collection is server-only:
+    // only send-otp.js / verify-otp.js (Admin SDK) ever touch it.
+    match /otp_codes/{uid} {
+      allow read, write: if false;
     }
 
     // EVENTS — public read (browse page). Only admin manages events.
@@ -41,7 +63,7 @@ service cloud.firestore {
       }
     }
 
-    // Scan logs — written only by the server (Admin SDK), never by clients
+    // SCAN LOGS — written only by the server (Admin SDK), never by clients
     match /scan_logs/{logId} {
       allow read: if isAdmin();
       allow write: if false;
