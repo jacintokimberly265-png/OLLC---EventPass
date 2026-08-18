@@ -24,10 +24,14 @@
   --accent-tint:#ffe6ee;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
+html{
+  background:var(--navy-950);
+}
 body{
   font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  background:var(--surface);
+  background:var(--navy-950);
   color:var(--ink-900);
+  min-height:100vh;
 }
 a{text-decoration:none; color:inherit;}
 ul{list-style:none;}
