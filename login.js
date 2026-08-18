@@ -1,6 +1,4 @@
-import { auth, db } from './firebase-config.js';
-import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import { auth, db, signInWithEmailAndPassword, doc, getDoc } from './firebase-config.js';
 
 const form = document.getElementById('loginForm');
 const errorEl = document.getElementById('loginError');
