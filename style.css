@@ -2178,15 +2178,10 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 
 /* Signup Page Specifics */
 .signup-body {
-    background-color: #000;
+    background: #060b2e;
     margin: 0;
     padding: 0;
     font-family: Arial, sans-serif;
-    background-image: url(images/Gemini_Generated_Image_qce8hmqce8hmqce8.png);
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
     min-height: 100vh;
 }
 
@@ -2212,34 +2207,34 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .signup__visual {
-    color: #1a1a2e;
+    color: #ffffff;
     width: 100%;
     min-height: 320px;
     padding: 90px 30px 60px;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    text-align: center;
-    background: #ffffff;
+    text-align: left;
+    background: linear-gradient(155deg, #0a0e2c 0%, #150f3d 45%, #3d1050 75%, #d81b60 130%);
     position: relative;
     z-index: 2;
-    border-radius: 0; 
+    border-radius: 0;
     overflow: hidden;
 }
 
 .signup__visual::before {
     content: "";
     position: absolute;
-    left: 50%;
-    bottom: -300px;
-    width: 260%;      /* wider = flatter curve = more coverage at the edges */
-    height: 420px; 
-    border-radius: 50%;
-    transform: translateX(-50%);
-    background: #0c1374;
+    top: 0;
+    right: -20%;
+    width: 70%;
+    height: 100%;
+    background: linear-gradient(160deg, #ff2d78 0%, #b3155f 60%, transparent 100%);
+    clip-path: polygon(40% 0, 100% 0, 100% 100%, 10% 100%);
     z-index: 0;
     pointer-events: none;
+    opacity: 0.85;
 }
 
 .signup__visual > * {
@@ -2251,19 +2246,19 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     font-size: clamp(1.6rem, 6vw, 2.2rem);
     font-weight: 800;
     max-width: 400px;
-    color: #0c1374; /* RESTORED: dark navy text on white */
+    color: #ffffff;
     line-height: 1.3;
     text-shadow: none;
-    margin: 0 auto;
+    margin: 0;
 }
 
 .signup__visual p {
-    color: rgba(26, 26, 46, 0.7); /* RESTORED: original muted dark text */
+    color: rgba(255, 255, 255, 0.75);
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.6;
     max-width: 380px;
-    margin: 16px auto 0;
+    margin: 16px 0 0;
 }
 
 .signup__visual-logo {
@@ -2271,6 +2266,47 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 90px;
     object-fit: contain;
     margin-top: 24px;
+}
+
+.signup__badge {
+    display: inline-block;
+    background: rgba(255, 45, 120, 0.15);
+    border: 1px solid rgba(255, 45, 120, 0.4);
+    color: #ff6fa3;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 20px;
+}
+
+.signup__features {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+.signup__feature {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 600;
+    font-size: 0.98rem;
+}
+
+.signup__feature i {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
 }
 
 @media (max-width: 767px) {
@@ -2293,8 +2329,8 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         margin-top: 12px;
     }
 
-    .signup__visual::before {
-        bottom: -360px;
+    .signup__features {
+        display: none;
     }
 }
 
@@ -2330,6 +2366,8 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         padding: 50px 88px 50px 40px;
         border-radius: 0 48px 0 0;
         z-index: 2;
+        align-items: flex-start;
+        justify-content: center;
     }
 
     .signup__form-container {
