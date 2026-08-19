@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>People Admin — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+<style>
+  /* Modal styles — add-on for this page. Move into admin-style.css once confirmed working. */
+  .pa-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 15, 20, 0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .pa-modal-overlay.open { display: flex; }
+  .pa-modal {
+    background: #fff;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 14px;
+    padding: 24px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .pa-modal__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .pa-modal__head h2 { margin: 0; font-size: 18px; }
+  .pa-modal__close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: #888;
+  }
+  .pa-field { margin-bottom: 16px; }
+  .pa-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #333;
+  }
+  .pa-field input[type="text"],
+  .pa-field input[type="email"],
+  .pa-field input[type="password"],
+  .pa-field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .pa-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .pa-toggle-row label { margin: 0; font-size: 13px; font-weight: 600; color: #333; }
+  .pa-hint { font-size: 12px; color: #888; margin-top: 4px; }
+  .pa-modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  #loginPasswordField { display: none; }
+  #loginPasswordField.show { display: block; }
+  .role-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .role-admin { background: #fde3e3; color: #b3261e; }
+  .role-staff { background: #e3ecfd; color: #1e4fb3; }
+  .login-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .login-yes { background: #e1f6ea; color: #17803d; }
+  .login-no { background: #f1f1f1; color: #777; }
+  .archive-toggle-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: 10px 0 16px;
+  }
+  .status-banner {
+    display: none;
+    background: #fff6e0;
+    border: 1px solid #f0dca0;
+    color: #8a6d1a;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .status-banner.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon" style="background:#ffffff;">
+        <img src="/images/logo-cropped.png" alt="OLLC Logo" style="width:32px; height:32px; object-fit:contain; border-radius:8px;">
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d">686 of 1,000 seats filled</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-event.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="view-all-events.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registration.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registration
+        </a>
+        <a href="venues.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="analytics.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+        <a href="messages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link"> <!-- CONFIRM filename -->
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>People Admin</h1>
+        <div class="topbar__sub">Assign admins and staff to handle specific events.</div>
+      </div>
+      <div class="topbar__actions">
+        <button class="primary-btn" id="addPersonBtn"><i class="fa-solid fa-user-plus"></i> Add Person</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Stat cards -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-users"></i></div>
+          </div>
+          <div class="num" id="statTotal">0</div>
+          <div class="label">Total People</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-user-shield"></i></div>
+          </div>
+          <div class="num" id="statAdmins">0</div>
+          <div class="label">Admins</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-user-tie"></i></div>
+          </div>
+          <div class="num" id="statStaff">0</div>
+          <div class="label">Staff</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-key"></i></div>
+          </div>
+          <div class="num" id="statLogins">0</div>
+          <div class="label">With Login Access</div>
+        </div>
+      </div>
+
+      <!-- People table -->
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Event Staff</h2>
+            <p>Everyone assigned to help run an event</p>
+          </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Search by name or email...">
+          </div>
+        </div>
+        <div class="tag-filter">
+          <span class="tag-chip active" data-role="all">All</span>
+          <span class="tag-chip" data-role="admin">Admin</span>
+          <span class="tag-chip" data-role="staff">Staff</span>
+        </div>
+        <div class="archive-toggle-row">
+          <button class="btn btn-outline" id="toggleArchivedBtn" type="button">
+            <i class="fa-solid fa-box-archive" id="toggleArchivedIcon"></i>
+            <span id="toggleArchivedLabel">View Archived</span>
+            <span id="archivedCountWrap"> (<span id="archivedCount">0</span>)</span>
+          </button>
+        </div>
+        <div class="status-banner" id="archivedBanner">
+          Showing archived people. They're hidden from active staff lists but not deleted — restore them anytime.
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th>Role</th>
+              <th>Assigned Event</th>
+              <th>Login Access</th>
+              <th>Last Login</th>
+              <th>Date Added</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="peopleTableBody">
+            <!-- Rows injected by people-admin.js -->
+            <tr>
+              <td colspan="7" style="text-align:center; padding:24px; color:#888;">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Activity Log -->
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Activity Log</h2>
+            <p>Recent additions, edits, archives, and deletions — most recent 20</p>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Person</th>
+              <th>Performed By</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody id="activityLogBody">
+            <tr>
+              <td colspan="4" style="text-align:center; padding:20px; color:#888;">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT PERSON MODAL -->
+<div class="pa-modal-overlay" id="personModalOverlay">
+  <div class="pa-modal">
+    <div class="pa-modal__head">
+      <h2 id="modalTitle">Add Person</h2>
+      <button class="pa-modal__close" id="closeModalBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <form id="personForm">
+      <input type="hidden" id="personDocId" value="">
+
+      <div class="pa-field">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" required placeholder="e.g. Maria Santos">
+      </div>
+
+      <div class="pa-field">
+        <label for="email">Email</label>
+        <input type="email" id="email" required placeholder="name@ollc.edu.ph">
+      </div>
+
+      <div class="pa-field">
+        <label for="roleSelect">Role</label>
+        <select id="roleSelect" required>
+          <option value="">Select role</option>
+          <option value="admin">Admin</option>
+          <option value="staff">Staff</option>
+        </select>
+      </div>
+
+      <div class="pa-field">
+        <label for="eventSelect">Assigned Event</label>
+        <select id="eventSelect" required>
+          <option value="">Loading events...</option>
+        </select>
+      </div>
+
+      <div class="pa-field">
+        <div class="pa-toggle-row">
+          <input type="checkbox" id="createLoginCheck">
+          <label for="createLoginCheck">Create login account for this person</label>
+        </div>
+        <div class="pa-hint">If checked, they'll be able to log in with the email above. If not, this is just a record for your own tracking.</div>
+      </div>
+
+      <div class="pa-field" id="loginPasswordField">
+        <label for="tempPassword">Temporary Password</label>
+        <input type="password" id="tempPassword" placeholder="Min. 6 characters">
+        <div class="pa-hint">Share this with them directly. They should change it after first login.</div>
+      </div>
+
+      <div class="pa-modal__actions">
+        <button type="button" class="btn btn-outline" id="cancelModalBtn">Cancel</button>
+        <button type="submit" class="primary-btn" id="saveBtn">Save Person</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="people-admin.js"></script>
+
+</body>
+</html>
