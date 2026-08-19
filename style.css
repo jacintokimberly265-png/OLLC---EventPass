@@ -2173,11 +2173,11 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     cursor: pointer;
     font-size: 13px;
 }
-
 /*--- Sign Up Pages ---*/
 
 /* Signup Page Specifics */
 .signup-body {
+    background-color: #000;
     margin: 0;
     padding: 0;
     font-family: Arial, sans-serif;
@@ -2211,32 +2211,32 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .signup__visual {
-    color: #ffffff;
+    color: #1a1a2e;
     width: 100%;
     min-height: 320px;
     padding: 90px 30px 60px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    text-align: left;
-    background: radial-gradient(circle at 30% 40%, #131b6b 0%, #050a30 55%);
+    text-align: center;
+    background: #ffffff;
     position: relative;
     z-index: 2;
-    border-radius: 0;
+    border-radius: 0; 
     overflow: hidden;
 }
 
 .signup__visual::before {
     content: "";
     position: absolute;
-    top: -15%;
-    right: -15%;
-    width: 70%;
-    height: 130%;
-    background: linear-gradient(200deg, #ff2c6d 0%, #ff5f96 30%, #e30b5c 60%, transparent 100%);
-    border-radius: 48% 52% 62% 38% / 55% 45% 55% 45%;
-    opacity: 0.85;
+    left: 50%;
+    bottom: -300px;
+    width: 260%;      /* wider = flatter curve = more coverage at the edges */
+    height: 420px; 
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: #0c1374;
     z-index: 0;
     pointer-events: none;
 }
@@ -2250,20 +2250,19 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     font-size: clamp(1.6rem, 6vw, 2.2rem);
     font-weight: 800;
     max-width: 400px;
-    color: #ffffff;
+    color: #0c1374; /* RESTORED: dark navy text on white */
     line-height: 1.3;
-    letter-spacing: -0.02em;
     text-shadow: none;
-    margin: 0;
+    margin: 0 auto;
 }
 
 .signup__visual p {
-    color: #c3c8ec;
-    font-size: 14.5px;
+    color: rgba(26, 26, 46, 0.7); /* RESTORED: original muted dark text */
+    font-size: 1rem;
     font-weight: 400;
     line-height: 1.6;
     max-width: 380px;
-    margin: 16px 0 0;
+    margin: 16px auto 0;
 }
 
 .signup__visual-logo {
@@ -2271,50 +2270,6 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 90px;
     object-fit: contain;
     margin-top: 24px;
-}
-
-.signup__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
-    padding: 6px 14px;
-    border-radius: 999px;
-    margin-bottom: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.signup__features {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 28px;
-}
-
-.signup__feature {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #e4e7fa;
-    font-size: 13.5px;
-    font-weight: 500;
-}
-
-.signup__feature i {
-    width: 30px;
-    height: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    flex-shrink: 0;
 }
 
 @media (max-width: 767px) {
@@ -2337,8 +2292,8 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         margin-top: 12px;
     }
 
-    .signup__features {
-        display: none;
+    .signup__visual::before {
+        bottom: -360px;
     }
 }
 
@@ -2374,8 +2329,6 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         padding: 50px 88px 50px 40px;
         border-radius: 0 48px 0 0;
         z-index: 2;
-        align-items: flex-start;
-        justify-content: center;
     }
 
     .signup__form-container {
@@ -2670,31 +2623,31 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .login__visual {
-    color: #ffffff;
+    color: #1a1a2e;
     width: 100%;
     padding: 60px 30px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    text-align: left;
-    background: radial-gradient(circle at 30% 40%, #131b6b 0%, #050a30 55%);
+    text-align: center;
+    background: #ffffff;
     position: relative;
     z-index: 2;
-    border-radius: 0;
+     border-radius: 0; 
     overflow: hidden;
 }
 
 .login__visual::before {
     content: "";
     position: absolute;
-    top: -15%;
-    right: -15%;
-    width: 70%;
-    height: 130%;
-    background: linear-gradient(200deg, #ff2c6d 0%, #ff5f96 30%, #e30b5c 60%, transparent 100%);
-    border-radius: 48% 52% 62% 38% / 55% 45% 55% 45%;
-    opacity: 0.85;
+    left: 50%;
+    bottom: -300px;
+    width: 260%;      /* wider = flatter curve = more coverage at the edges */
+    height: 420px; 
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: #0c1374;
     z-index: 0;
     pointer-events: none;
 }
@@ -2705,10 +2658,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .login__visual h1 {
-    color: #ffffff;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    color:#000c66
 }
 
 .login__visual-logo {
@@ -2716,58 +2666,6 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 60px;
     object-fit: contain;
     margin-top: 24px;
-}
-
-.login__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
-    padding: 6px 14px;
-    border-radius: 999px;
-    margin-bottom: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.login__subtext {
-    color: #c3c8ec;
-    font-size: 14.5px;
-    line-height: 1.6;
-    margin: 12px 0 28px;
-    max-width: 420px;
-}
-
-.login__features {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 8px;
-}
-
-.login__feature {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #e4e7fa;
-    font-size: 13.5px;
-    font-weight: 500;
-}
-
-.login__feature i {
-    width: 30px;
-    height: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    flex-shrink: 0;
 }
 
 @media (max-width: 767px) {
@@ -2785,8 +2683,8 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         margin-top: 12px;
     }
 
-    .login__features {
-        display: none;
+    .login__visual::before {
+        bottom: -360px;
     }
 }
 
@@ -2832,12 +2730,12 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
         border-radius: 0 48px 0 0;
         z-index: 2;
         flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
         justify-content: center;
     }
 
     .login__visual h1 {
-        font-size: 34px;
+        font-size: 3rem;
     }
 
     .login__form-container {
