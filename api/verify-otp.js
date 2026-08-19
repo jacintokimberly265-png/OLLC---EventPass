@@ -142,6 +142,20 @@ module.exports = async (req, res) => {
             otp_failed_attempts: FieldValue.delete(),
         });
 
+        // ---- Record lastLogin here, not in login.js ----
+        // This is the actual point sign-in completes (login.js only gets
+        // someone through password auth; OTP is required to finish). Written
+        // server-side with the Admin SDK, so it can't be spoofed or skipped
+        // by a client the way a browser-side write could be. Failure here
+        // shouldn't block a successful login, so it's isolated in its own
+        // try/catch — losing a "last login" record is not worth failing
+        // someone's sign-in over.
+        try {
+            await userRef.update({ lastLogin: FieldValue.serverTimestamp() });
+        } catch (logErr) {
+            console.error('Failed to record lastLogin:', logErr);
+        }
+
         res.status(200).json({
             status: 'success',
             message: 'Verified',
