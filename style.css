@@ -2236,7 +2236,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 420px; 
     border-radius: 50%;
     transform: translateX(-50%);
-    background: #0c1374;
+    background: linear-gradient(to top, #02030d 0%, #050b3f 45%, #0c1374 100%);
     z-index: 0;
     pointer-events: none;
 }
@@ -2647,7 +2647,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     height: 420px; 
     border-radius: 50%;
     transform: translateX(-50%);
-    background: #0c1374;
+    background: linear-gradient(to top, #02030d 0%, #050b3f 45%, #0c1374 100%);
     z-index: 0;
     pointer-events: none;
 }
