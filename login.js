@@ -14,7 +14,7 @@ form.addEventListener('submit', async (e) => {
 
   const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
-
+    
   if (!email || !password) {
     return showError("Please enter email and password.");
   }
@@ -52,6 +52,10 @@ form.addEventListener('submit', async (e) => {
       showError("Invalid email or password.");
     } else if (error.code === 'auth/too-many-requests') {
       showError("Too many failed attempts. Please try again later.");
+    } else if (error.code === 'auth/user-disabled') {
+      // Thrown by Firebase Auth itself for accounts archived via People
+      // Admin (set-user-disabled.js) — rejected before OTP even starts.
+      showError("Your access has been revoked. Contact an admin if you believe this is a mistake.");
     } else {
       showError(error.message);
     }
