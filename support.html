@@ -70,10 +70,30 @@
 
         <section class="support-contact">
             <h2>Still need help?</h2>
-            <p>Send us a message and we'll get back to you as soon as we can.</p>
-           <a href="mailto:ollceventpass@gmail.com?subject=Support%20Request" class="support-contact__btn">
-    <i class="fa-solid fa-envelope"></i> ollceventpass@gmail.com
-</a>
+            <p>Send us a message and we'll get back to you by email as soon as we can.</p>
+
+            <div id="supportFormStatus" class="otp__message" style="display:none;"></div>
+
+            <form id="supportForm" class="otp__form" style="text-align:left; max-width:480px; margin:0 auto;">
+                <div class="otp__field otp__field--text">
+                    <input type="text" id="supportName" placeholder=" " required>
+                    <label>Your Name</label>
+                </div>
+                <div class="otp__field otp__field--text">
+                    <input type="email" id="supportEmail" placeholder=" " required>
+                    <label>Your Email</label>
+                </div>
+                <div class="otp__field otp__field--text">
+                    <input type="text" id="supportSubject" placeholder=" " required>
+                    <label>Subject</label>
+                </div>
+                <div class="otp__field otp__field--text">
+                    <textarea id="supportMessage" rows="5" placeholder=" " required
+                        style="width:100%; padding:16px 14px; border:1px solid #d8dbe8; border-radius:10px; font-family:inherit; font-size:1rem; resize:vertical;"></textarea>
+                    <label>Message</label>
+                </div>
+                <button type="submit" class="otp__btn">Send Message</button>
+            </form>
         </section>
 
     </div>
@@ -92,5 +112,6 @@
 </footer>
 
 <script src="script.js"></script>
+<script type="module" src="support-form.js"></script>
 </body>
 </html>
