@@ -6,7 +6,7 @@
 //   GMAIL_APP_PASSWORD = your16charapppassword
 
 const nodemailer = require("nodemailer");
-const admin = require("./_lib/firebaseAdmin");
+const admin = require("./firebase-admin");
 
 const transporter = nodemailer.createTransport({
   service: "gmail",

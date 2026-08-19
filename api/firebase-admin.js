@@ -1,4 +1,4 @@
-// api/_lib/firebaseAdmin.js
+// api/firebaseAdmin.js
 // Shared firebase-admin initializer for all /api routes.
 // Uses the same separate-env-var pattern as your other routes:
 //   FIREBASE_PROJECT_ID
