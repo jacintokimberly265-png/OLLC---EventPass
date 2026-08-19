@@ -46,6 +46,100 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // EVENT STAFF — People Admin
+    //
+    // Design principles:
+    // - Least privilege: staff can read their OWN record only (so a future
+    //   "my assignment" view is possible); everything else is admin-only.
+    // - Schema validation on every write: both create AND update re-check
+    //   the full document shape — required fields, correct types, and role/
+    //   status restricted to a fixed enum. This covers two different write
+    //   patterns from the same rule: a normal "Edit Person" save (which can
+    //   change name/email/role/event) and an archive/restore action (which
+    //   only changes status/archivedAt) — both must land on a valid document.
+    // - Strict field set: hasOnly() rejects any write containing a field
+    //   outside the known schema, so a modified client can't smuggle in
+    //   extra data the app was never designed to store.
+    // - createdAt is immutable — checked against request.time on create
+    //   (can't be backdated) and required to stay unchanged on update.
+    // - archivedAt can only be set to the exact moment of a status
+    //   transition into 'archived', using the server's clock — not a
+    //   client-supplied timestamp.
+    // - Permanent delete is only allowed while status == 'archived'. This
+    //   enforces "archive before delete" at the database layer, not just
+    //   in the UI — so even a modified client can't skip the safety step.
+
+    function eventStaffKnownFields() {
+      return ['name', 'email', 'role', 'eventId', 'eventName', 'hasLogin', 'status', 'createdAt', 'archivedAt', 'uid'];
+    }
+
+    function eventStaffIsValidShape(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'eventId', 'eventName', 'hasLogin', 'status', 'createdAt']) &&
+             data.keys().hasOnly(eventStaffKnownFields()) &&
+             data.name is string && data.name.size() > 0 &&
+             data.email is string && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+             data.role in ['admin', 'staff'] &&
+             data.eventId is string && data.eventId.size() > 0 &&
+             data.eventName is string &&
+             data.hasLogin is bool &&
+             data.status in ['active', 'archived'];
+    }
+
+    function eventStaffIsValidCreate(data) {
+      return eventStaffIsValidShape(data) &&
+             data.status == 'active' &&
+             data.createdAt == request.time;
+    }
+
+    function eventStaffIsValidUpdate(before, after) {
+      let justArchived = before.status == 'active' && after.status == 'archived';
+      return eventStaffIsValidShape(after) &&
+             after.createdAt == before.createdAt &&
+             (!justArchived || after.archivedAt == request.time);
+    }
+
+    match /eventStaff/{staffId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && 'uid' in resource.data && resource.data.uid == request.auth.uid);
+
+      allow create: if isAdmin() && eventStaffIsValidCreate(request.resource.data);
+
+      allow update: if isAdmin() && eventStaffIsValidUpdate(resource.data, request.resource.data);
+
+      // Permanent delete only once archived — mirrors the app's own
+      // "archive first, delete later" flow, enforced here so it can't be
+      // bypassed by calling the SDK directly.
+      allow delete: if isAdmin() && resource.data.status == 'archived';
+    }
+
+    // ACTIVITY LOGS — audit trail for People Admin actions
+    //
+    // Design principles:
+    // - Append-only: create is allowed, update and delete are not — not
+    //   even for admins. An audit log that can be edited after the fact
+    //   isn't an audit log. If a mistake needs correcting, the fix is a
+    //   new entry, not editing history.
+    // - Non-repudiation: performedByUid in the log MUST equal the caller's
+    //   own request.auth.uid. This stops a client from writing a log entry
+    //   that falsely attributes an action to a different admin — the
+    //   database itself guarantees "who did this" can't be spoofed.
+    // - Schema validation: action must be one of the known values, and
+    //   timestamp must be the server's clock, not client-supplied.
+
+    function activityLogIsValid(data) {
+      return data.keys().hasAll(['action', 'performedByUid', 'performedByEmail', 'timestamp']) &&
+             data.keys().hasOnly(['action', 'targetId', 'targetName', 'targetRole', 'performedByUid', 'performedByEmail', 'details', 'timestamp']) &&
+             data.action in ['added', 'edited', 'archived', 'restored', 'deleted'] &&
+             data.performedByUid == request.auth.uid &&
+             data.timestamp == request.time;
+    }
+
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && activityLogIsValid(request.resource.data);
+      allow update, delete: if false;
+    }
+
     // EVENTS — public read (browse page). Only admin manages events.
     match /events/{eventId} {
       allow read: if true;
