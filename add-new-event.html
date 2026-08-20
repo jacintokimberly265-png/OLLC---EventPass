@@ -112,34 +112,20 @@
 
   /* Banner upload */
   .banner-drop{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  width:100%;
-  border:1.5px dashed #d3d3e0;
-  border-radius:12px;
-  background:#fbfbfd;
-  padding:22px;
-  text-align:center;
-  cursor:pointer;
-  transition:border-color .15s ease, background .15s ease;
-  box-sizing:border-box;
-}
-
-.banner-drop{
-  display:block;
-  width:100%;
-  border:1.5px dashed #d3d3e0;
-  border-radius:12px;
-  background:#fbfbfd;
-  padding:22px;
-  text-align:center;
-  cursor:pointer;
-  transition:border-color .15s ease, background .15s ease;
-  box-sizing:border-box;
-}
-
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    border:1.5px dashed #d3d3e0;
+    border-radius:12px;
+    background:#fbfbfd;
+    padding:22px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+    box-sizing:border-box;
+  }
   .banner-drop:hover{ border-color:#7c6cf0; background:#f7f6ff; }
   .banner-drop i{ font-size:20px; color:#9c93f2; }
   .banner-drop .t{ font-size:13px; font-weight:600; color:#33333f; margin-top:8px; }
@@ -318,8 +304,8 @@
   <div class="main">
     <div class="topbar">
       <div>
-        <h1>Add New Event</h1>
-        <div class="topbar__sub">Fill in the details below to publish a new school-wide event.</div>
+        <h1 id="pageHeading">Add New Event</h1>
+        <div class="topbar__sub" id="pageSubheading">Fill in the details below to publish a new school-wide event.</div>
       </div>
       <div class="topbar__actions">
         <a href="view-all-events.html" class="icon-btn" title="Back to Events"><i class="fa-solid fa-arrow-left"></i></a>
@@ -412,7 +398,7 @@
               <div class="banner-preview" id="bannerPreview"></div>
               <label class="banner-drop" for="eventBanner">
                 <i class="fa-solid fa-cloud-arrow-up"></i>
-                <div class="t">Click to upload a banner image</div>
+                <div class="t" id="bannerDropText">Click to upload a banner image</div>
                 <div class="d">PNG or JPG, up to 5MB</div>
               </label>
               <input type="file" id="eventBanner" name="eventBanner" accept="image/png, image/jpeg" style="display:none;">
@@ -459,6 +445,7 @@
     doc,
     getDoc,
     addDoc,
+    updateDoc,
     serverTimestamp,
   } from "./firebase-config.js";
 
@@ -471,6 +458,7 @@
   const priceInput = document.getElementById('eventPrice');
   const bannerInput = document.getElementById('eventBanner');
   const bannerPreview = document.getElementById('bannerPreview');
+  const bannerDropText = document.getElementById('bannerDropText');
 
   const sumTitle = document.getElementById('sumTitle');
   const sumDate = document.getElementById('sumDate');
@@ -482,6 +470,25 @@
   const saveDraftBtn = document.getElementById('saveDraftBtn');
   const publishBtn = document.getElementById('publishBtn');
   const statusMsg = document.getElementById('formStatusMsg');
+  const pageHeading = document.getElementById('pageHeading');
+  const pageSubheading = document.getElementById('pageSubheading');
+
+  // --- Edit mode ---------------------------------------------------------
+  // If ?id=<docId> is present, this page edits that existing /events doc
+  // instead of creating a new one. Everything below (auth guard, summary,
+  // validation, banner upload) is shared between the two modes; only
+  // loadExistingEvent() and the branch inside handleFormSubmit() differ.
+  const params = new URLSearchParams(window.location.search);
+  const editId = params.get('id');
+  let existingImageUrl = null; // banner URL already on the doc, kept unless a new file is chosen
+
+  if (editId) {
+    pageHeading.textContent = 'Edit Event';
+    pageSubheading.textContent = 'Update the details below and save your changes.';
+    publishBtn.innerHTML = '<i class="fa-solid fa-check"></i> Save Changes';
+    saveDraftBtn.textContent = 'Save as Draft';
+  }
+  // ---------------------------------------------------------------------
 
   // --- Auth guard -----------------------------------------------------
   // /events writes require isAdmin() per firestore.rules (role == 'admin'
@@ -539,6 +546,11 @@
       }
 
       currentUser = user;
+
+      if (editId) {
+        await loadExistingEvent(editId);
+      }
+
       statusMsg.style.display = 'none';
       setFormEnabled(true);
     } catch (err) {
@@ -553,6 +565,54 @@
     });
   }
   // ---------------------------------------------------------------------
+
+  function toDateInputValue(d) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  function toTimeInputValue(d) {
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${min}`;
+  }
+
+  async function loadExistingEvent(id) {
+    showStatus('info', 'Loading event...');
+    const snap = await getDoc(doc(db, 'events', id));
+    if (!snap.exists()) {
+      showStatus('error', "This event couldn't be found. It may have been deleted.");
+      setFormEnabled(false);
+      return;
+    }
+    const ev = snap.data();
+
+    titleInput.value = ev.name || '';
+    document.getElementById('eventDescription').value = ev.description || '';
+    venueInput.value = ev.venue || '';
+    capacityInput.value = ev.capacity ?? '';
+    priceInput.value = ev.price ?? '';
+
+    if (ev.eventDate && ev.eventDate.toDate) {
+      const d = ev.eventDate.toDate();
+      dateInput.value = toDateInputValue(d);
+      const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
+      document.getElementById('eventTime').value = hasTime ? toTimeInputValue(d) : '';
+    }
+
+    const statusRadio = form.querySelector(`input[name="eventStatus"][value="${ev.status === 'Draft' ? 'Draft' : 'upcoming'}"]`);
+    if (statusRadio) statusRadio.checked = true;
+
+    if (ev.image) {
+      existingImageUrl = ev.image;
+      bannerPreview.style.backgroundImage = `url('${ev.image}')`;
+      bannerPreview.style.display = 'block';
+      bannerDropText.textContent = 'Click to replace the banner image';
+    }
+
+    updateSummary();
+  }
 
   function formatDate(value) {
     if (!value) return '—';
@@ -630,9 +690,10 @@
     publishBtn.disabled = isSaving;
     saveDraftBtn.style.opacity = isSaving ? '0.6' : '1';
     publishBtn.style.opacity = isSaving ? '0.6' : '1';
+    const label = editId ? 'Save Changes' : 'Publish Event';
     publishBtn.innerHTML = isSaving
       ? '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'
-      : '<i class="fa-solid fa-check"></i> Publish Event';
+      : `<i class="fa-solid fa-check"></i> ${label}`;
   }
 
   // Reads a File into a base64 data URI, e.g. "data:image/png;base64,..."
@@ -645,13 +706,15 @@
     });
   }
 
-  // Uploads the banner (if any) via api/upload-image.js, which uploads to
-  // Cloudinary server-side using CLOUDINARY_API_SECRET — that secret can't
-  // touch the browser, so the client only ever talks to our own endpoint,
-  // authenticated with the same Firebase ID token used for Firestore.
+  // Uploads the banner (if a new file was picked) via api/upload-image.js,
+  // which uploads to Cloudinary server-side using CLOUDINARY_API_SECRET —
+  // that secret can't touch the browser, so the client only ever talks to
+  // our own endpoint, authenticated with the same Firebase ID token used
+  // for Firestore. If no new file was picked, keep whatever image URL was
+  // already on the doc (relevant in edit mode).
   async function uploadBannerIfPresent() {
     const file = bannerInput.files && bannerInput.files[0];
-    if (!file) return null;
+    if (!file) return existingImageUrl;
 
     const dataUri = await fileToDataUri(file);
     const idToken = await currentUser.getIdToken();
@@ -695,7 +758,6 @@
       // you're tracking seat limits separately (e.g. for the capacity bar
       // on the events list) — drop this line if it's not needed.
       capacity: Number(capacityInput.value) || 0,
-      createdAt: serverTimestamp(),
     };
   }
 
@@ -712,7 +774,14 @@
     try {
       const imagePath = await uploadBannerIfPresent();
       const eventData = collectEventData(status, imagePath);
-      await addDoc(collection(db, 'events'), eventData);
+
+      if (editId) {
+        eventData.updatedAt = serverTimestamp();
+        await updateDoc(doc(db, 'events', editId), eventData);
+      } else {
+        eventData.createdAt = serverTimestamp();
+        await addDoc(collection(db, 'events'), eventData);
+      }
 
       showStatus('success', 'Event saved. Redirecting...');
       setTimeout(() => {

@@ -42,7 +42,7 @@
           <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
         </a>
         <a href="view-all-events.html" class="sidebar__link active">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge" id="sidebarEventCount">…</span>
         </a>
       </div>
 
@@ -129,159 +129,230 @@
 
     <div class="content">
 
-      <div class="tag-filter">
-        <span class="tag-chip active">All Events (8)</span>
-        <span class="tag-chip">Live (2)</span>
-        <span class="tag-chip">Draft (3)</span>
-        <span class="tag-chip">Closed (1)</span>
+      <div class="tag-filter" id="tagFilter">
+        <span class="tag-chip active" data-filter="all">All Events (0)</span>
+        <span class="tag-chip" data-filter="live">Live (0)</span>
+        <span class="tag-chip" data-filter="draft">Draft (0)</span>
+        <span class="tag-chip" data-filter="closed">Closed (0)</span>
       </div>
 
-      <div class="event-grid">
-
-        <!-- ML Tournament -->
-        <div class="event-card">
-          <div class="event-card__banner" style="background-image:url('ml.png')">
-            <span class="event-card__status status-live">Live</span>
-          </div>
-          <div class="event-card__body">
-            <div class="event-card__title">ML Tournament 2026</div>
-            <div class="event-card__meta">
-              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 11, 2026</div>
-              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
-            </div>
-            <div class="event-card__cap">
-              <div class="event-card__cap-row"><span>212 / 300</span><span>71%</span></div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:71%"></div></div>
-            </div>
-            <div class="event-card__footer">
-              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
-              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
-              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
+      <div class="event-grid" id="eventGrid">
+        <!-- Loading / empty / real cards injected here by script below -->
+        <div class="venue-empty" id="eventGridStatus" style="grid-column:1/-1; text-align:center; padding:40px 20px; color:var(--ink-500); font-size:13.5px;">
+          Loading events…
         </div>
-
-        <!-- Battle of the Bands -->
-        <div class="event-card">
-          <div class="event-card__banner" style="background-image:url('battle-band.png')">
-            <span class="event-card__status status-live">Live</span>
-          </div>
-          <div class="event-card__body">
-            <div class="event-card__title">Battle of the Bands</div>
-            <div class="event-card__meta">
-              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 13, 2026</div>
-              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
-            </div>
-            <div class="event-card__cap">
-              <div class="event-card__cap-row"><span>178 / 250</span><span>71%</span></div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:71%"></div></div>
-            </div>
-            <div class="event-card__footer">
-              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
-              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
-              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- World of Dance -->
-        <div class="event-card">
-          <div class="event-card__banner" style="background-image:url('world-dance.png')">
-            <span class="event-card__status status-draft">Draft</span>
-          </div>
-          <div class="event-card__body">
-            <div class="event-card__title">Dance Competition — World of Dance</div>
-            <div class="event-card__meta">
-              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 19, 2026</div>
-              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
-            </div>
-            <div class="event-card__cap">
-              <div class="event-card__cap-row"><span>96 / 300</span><span>32%</span></div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:32%"></div></div>
-            </div>
-            <div class="event-card__footer">
-              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
-              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
-              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Mr & Ms OLLC -->
-        <div class="event-card">
-          <div class="event-card__banner" style="background-image:url('mr-ms-ollc-banner.png')">
-            <span class="event-card__status status-closed">Closed</span>
-          </div>
-          <div class="event-card__body">
-            <div class="event-card__title">Mr & Ms OLLC 2026</div>
-            <div class="event-card__meta">
-              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 19, 2026</div>
-              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
-            </div>
-            <div class="event-card__cap">
-              <div class="event-card__cap-row"><span>250 / 250</span><span>100%</span></div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:100%"></div></div>
-            </div>
-            <div class="event-card__footer">
-              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
-              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
-              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tawag ng Tanghalan -->
-        <div class="event-card">
-          <div class="event-card__banner" style="background-image:url('tawag-ng-tanghalan-banner.png')">
-            <span class="event-card__status status-draft">Draft</span>
-          </div>
-          <div class="event-card__body">
-            <div class="event-card__title">Tawag ng Tanghalan OLLC</div>
-            <div class="event-card__meta">
-              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 20, 2026</div>
-              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> Astrodome</div>
-            </div>
-            <div class="event-card__cap">
-              <div class="event-card__cap-row"><span>0 / 300</span><span>0%</span></div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:0%"></div></div>
-            </div>
-            <div class="event-card__footer">
-              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
-              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
-              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Film Festival -->
-        <div class="event-card">
-          <div class="event-card__banner" style="background-image:url('film-festival-banner.png')">
-            <span class="event-card__status status-draft">Draft</span>
-          </div>
-          <div class="event-card__body">
-            <div class="event-card__title">Film Festival OLLC</div>
-            <div class="event-card__meta">
-              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> Sep 20, 2026</div>
-              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> OLLC Auditorium</div>
-            </div>
-            <div class="event-card__cap">
-              <div class="event-card__cap-row"><span>0 / 250</span><span>0%</span></div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:0%"></div></div>
-            </div>
-            <div class="event-card__footer">
-              <button title="Edit"><i class="fa-solid fa-pen"></i> Edit</button>
-              <button title="View"><i class="fa-solid fa-eye"></i> View</button>
-              <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        </div>
-
       </div>
+
     </div>
   </div>
 </div>
 
 <script type="module" src="script.js"></script>
+<script type="module">
+  import {
+    auth,
+    db,
+    onAuthStateChanged,
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    deleteDoc,
+    query,
+    orderBy,
+  } from "./firebase-config.js";
+
+  const eventGrid = document.getElementById('eventGrid');
+  const eventGridStatus = document.getElementById('eventGridStatus');
+  const tagFilter = document.getElementById('tagFilter');
+  const sidebarEventCount = document.getElementById('sidebarEventCount');
+
+  let allEvents = [];       // [{ id, ...docData, computedStatus }]
+  let currentFilter = 'all';
+
+  // ---- Auth guard -----------------------------------------------------
+  // Same pattern as add-new-event.html: must be signed in, role === 'admin'
+  // on users/{uid}, and OTP verified for *this* session (lastLogin at/after
+  // this token's auth_time).
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      window.location.href = 'login.html';
+      return;
+    }
+
+    try {
+      const userSnap = await getDoc(doc(db, 'users', user.uid));
+      const userData = userSnap.exists() ? userSnap.data() : null;
+      const role = userData ? userData.role : null;
+
+      if (role !== 'admin') {
+        showGridMessage("Your account doesn't have admin access to view events.");
+        return;
+      }
+
+      const idTokenResult = await user.getIdTokenResult();
+      const authTimeMs = idTokenResult.claims.auth_time ? idTokenResult.claims.auth_time * 1000 : null;
+      const lastLoginMs = userData.lastLogin ? userData.lastLogin.toMillis() : null;
+      const CLOCK_SKEW_BUFFER_MS = 5000;
+      const otpVerifiedThisSession =
+        authTimeMs != null && lastLoginMs != null && lastLoginMs >= authTimeMs - CLOCK_SKEW_BUFFER_MS;
+
+      if (!otpVerifiedThisSession) {
+        window.location.href = 'verify-otp.html';
+        return;
+      }
+
+      loadEvents();
+    } catch (err) {
+      console.error('Failed to verify admin access:', err);
+      showGridMessage("Couldn't verify your admin access. Try refreshing the page.");
+    }
+  });
+  // ---------------------------------------------------------------------
+
+  function showGridMessage(text) {
+    eventGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px 20px; color:var(--ink-500); font-size:13.5px;">${escapeHtml(text)}</div>`;
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str ?? '';
+    return d.innerHTML;
+  }
+
+  function formatDate(ts) {
+    if (!ts) return 'TBA';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  // Your form only ever writes status: 'Draft' or 'upcoming' — there's no
+  // 'Live'/'Closed' value in the schema yet. This derives the 3-state pill
+  // the UI wants: Draft stays Draft; 'upcoming' becomes Closed once the
+  // event date has passed, otherwise Live. Swap this out once you add an
+  // explicit status value (or a Cloud Function that flips it after the date).
+  function computeStatus(ev) {
+    if (ev.status === 'Draft') return 'draft';
+    const eventDate = ev.eventDate && ev.eventDate.toDate ? ev.eventDate.toDate() : null;
+    if (eventDate && eventDate.getTime() < Date.now()) return 'closed';
+    return 'live';
+  }
+
+  function statusLabel(s) {
+    return s === 'live' ? 'Live' : s === 'draft' ? 'Draft' : 'Closed';
+  }
+
+  function renderCounts() {
+    const counts = { all: allEvents.length, live: 0, draft: 0, closed: 0 };
+    allEvents.forEach(ev => counts[ev.computedStatus]++);
+    tagFilter.querySelectorAll('.tag-chip').forEach(chip => {
+      const key = chip.dataset.filter;
+      const label = key === 'all' ? 'All Events' : statusLabel(key);
+      chip.textContent = `${label} (${counts[key]})`;
+    });
+    sidebarEventCount.textContent = counts.all;
+  }
+
+  function renderGrid() {
+    const list = currentFilter === 'all' ? allEvents : allEvents.filter(ev => ev.computedStatus === currentFilter);
+
+    if (list.length === 0) {
+      showGridMessage('No events match this filter yet.');
+      return;
+    }
+
+    eventGrid.innerHTML = list.map(ev => {
+      const banner = ev.image
+        ? `background-image:url('${ev.image}')`
+        : `background:linear-gradient(135deg, var(--navy-900), var(--navy-800))`;
+
+      // No registrations collection wired up yet, so this shows total
+      // capacity only. Once you're tracking registered counts per event,
+      // swap `0` below for the real number and this bar becomes accurate.
+      const capacity = Number(ev.capacity) || 0;
+      const registered = Number(ev.registeredCount) || 0;
+      const pct = capacity > 0 ? Math.min(100, Math.round((registered / capacity) * 100)) : 0;
+
+      return `
+        <div class="event-card" data-id="${ev.id}">
+          <div class="event-card__banner" style="${banner}">
+            <span class="event-card__status status-${ev.computedStatus}">${statusLabel(ev.computedStatus)}</span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__title">${escapeHtml(ev.name || 'Untitled Event')}</div>
+            <div class="event-card__meta">
+              <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> ${formatDate(ev.eventDate)}</div>
+              <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(ev.venue || 'TBA')}</div>
+            </div>
+            <div class="event-card__cap">
+              <div class="event-card__cap-row"><span>${registered} / ${capacity}</span><span>${pct}%</span></div>
+              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="event-card__footer">
+              <button title="Edit" class="edit-btn" data-id="${ev.id}"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button title="View" class="view-btn" data-id="${ev.id}"><i class="fa-solid fa-eye"></i> View</button>
+              <button title="Delete" class="danger delete-btn" data-id="${ev.id}"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Wire up buttons for the cards just rendered
+    eventGrid.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.location.href = `add-new-event.html?id=${encodeURIComponent(btn.dataset.id)}`;
+      });
+    });
+    eventGrid.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ev = allEvents.find(e => e.id === btn.dataset.id);
+        if (ev) alert(`${ev.name}\n${formatDate(ev.eventDate)}\n${ev.venue || 'TBA'}\n\n${ev.description || 'No description.'}`);
+      });
+    });
+    eventGrid.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const ev = allEvents.find(e => e.id === btn.dataset.id);
+        if (!ev) return;
+        if (!confirm(`Delete "${ev.name}"? This can't be undone.`)) return;
+        try {
+          await deleteDoc(doc(db, 'events', ev.id));
+          allEvents = allEvents.filter(e => e.id !== ev.id);
+          renderCounts();
+          renderGrid();
+        } catch (err) {
+          console.error('Failed to delete event:', err);
+          alert("Couldn't delete this event. Try again.");
+        }
+      });
+    });
+  }
+
+  tagFilter.addEventListener('click', (e) => {
+    const chip = e.target.closest('.tag-chip');
+    if (!chip) return;
+    tagFilter.querySelectorAll('.tag-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+    renderGrid();
+  });
+
+  async function loadEvents() {
+    try {
+      const q = query(collection(db, 'events'), orderBy('eventDate', 'asc'));
+      const snap = await getDocs(q);
+      allEvents = snap.docs.map(d => {
+        const data = d.data();
+        return { id: d.id, ...data, computedStatus: computeStatus(data) };
+      });
+      renderCounts();
+      renderGrid();
+    } catch (err) {
+      console.error('Failed to load events:', err);
+      showGridMessage("Couldn't load events. Try refreshing the page.");
+    }
+  }
+</script>
 
 </body>
 </html>
