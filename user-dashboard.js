@@ -1,6 +1,7 @@
-import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
+  auth,
+  db,
+  onAuthStateChanged,
   doc,
   getDoc,
   updateDoc,
@@ -12,7 +13,7 @@ import {
   limit,
   getDocs,
   serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+} from './firebase-config.js';
 
 // ---- DOM refs (notification bell) ----
 const notifBell = document.getElementById('notifBell');
