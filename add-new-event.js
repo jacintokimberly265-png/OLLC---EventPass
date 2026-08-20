@@ -1,0 +1,373 @@
+// add-new-event.js
+// Logic for the Add/Edit Event form. Handles both creating a new /events
+// doc and editing an existing one (when the page is loaded with ?id=<docId>
+// in the URL), plus the admin/OTP auth guard, live summary preview, banner
+// upload via api/upload-image.js, and validation.
+
+import {
+  auth,
+  db,
+  onAuthStateChanged,
+  collection,
+  doc,
+  getDoc,
+  addDoc,
+  updateDoc,
+  serverTimestamp,
+} from "./firebase-config.js";
+
+const form = document.getElementById('addEventForm');
+
+const titleInput = document.getElementById('eventTitle');
+const dateInput = document.getElementById('eventDate');
+const venueInput = document.getElementById('eventVenue');
+const capacityInput = document.getElementById('eventCapacity');
+const priceInput = document.getElementById('eventPrice');
+const bannerInput = document.getElementById('eventBanner');
+const bannerPreview = document.getElementById('bannerPreview');
+const bannerDropText = document.getElementById('bannerDropText');
+
+const sumTitle = document.getElementById('sumTitle');
+const sumDate = document.getElementById('sumDate');
+const sumVenue = document.getElementById('sumVenue');
+const sumCapacity = document.getElementById('sumCapacity');
+const sumPrice = document.getElementById('sumPrice');
+const sumStatus = document.getElementById('sumStatus');
+
+const saveDraftBtn = document.getElementById('saveDraftBtn');
+const publishBtn = document.getElementById('publishBtn');
+const statusMsg = document.getElementById('formStatusMsg');
+const pageHeading = document.getElementById('pageHeading');
+const pageSubheading = document.getElementById('pageSubheading');
+
+// --- Edit mode ---------------------------------------------------------
+// If ?id=<docId> is present, this page edits that existing /events doc
+// instead of creating a new one. Everything below (auth guard, summary,
+// validation, banner upload) is shared between the two modes; only
+// loadExistingEvent() and the branch inside handleFormSubmit() differ.
+const params = new URLSearchParams(window.location.search);
+const editId = params.get('id');
+let existingImageUrl = null; // banner URL already on the doc, kept unless a new file is chosen
+
+if (editId) {
+  pageHeading.textContent = 'Edit Event';
+  pageSubheading.textContent = 'Update the details below and save your changes.';
+  publishBtn.innerHTML = '<i class="fa-solid fa-check"></i> Save Changes';
+  saveDraftBtn.textContent = 'Save as Draft';
+}
+// ---------------------------------------------------------------------
+
+// --- Auth guard -----------------------------------------------------
+// /events writes require isAdmin() per firestore.rules (role == 'admin'
+// on the caller's users/{uid} doc). Gate the form on that before
+// allowing any save attempt, so users see a clear message instead of a
+// raw "permission-denied" from Firestore.
+let currentUser = null;
+setFormEnabled(false);
+showStatus('info', 'Checking your admin access...');
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    showStatus('error', 'You must be signed in as an admin to add events.');
+    setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+    return;
+  }
+
+  try {
+    const userSnap = await getDoc(doc(db, 'users', user.uid));
+    const userData = userSnap.exists() ? userSnap.data() : null;
+    const role = userData ? userData.role : null;
+
+    if (role !== 'admin') {
+      showStatus('error', "Your account doesn't have admin access to add events.");
+      setFormEnabled(false);
+      return;
+    }
+
+    // Firebase Auth signs the user in as soon as email/password check
+    // out — before OTP is verified. verify-otp.js (server-side, Admin
+    // SDK) doesn't set a dedicated "verified" flag; it only updates
+    // `lastLogin` on the users/{uid} doc, and only after a successful
+    // OTP check. On its own that's not enough — a `lastLogin` from a
+    // much earlier session would still pass. So we scope it to *this*
+    // sign-in by comparing it against the ID token's `auth_time` claim
+    // (set at the moment of password sign-in, unchanged by later token
+    // refreshes). If lastLogin happened at or after this session's
+    // auth_time, OTP was completed for this session.
+    const idTokenResult = await user.getIdTokenResult();
+    const authTimeMs = idTokenResult.claims.auth_time
+      ? idTokenResult.claims.auth_time * 1000
+      : null;
+    const lastLoginMs = userData.lastLogin ? userData.lastLogin.toMillis() : null;
+    const CLOCK_SKEW_BUFFER_MS = 5000;
+
+    const otpVerifiedThisSession =
+      authTimeMs != null &&
+      lastLoginMs != null &&
+      lastLoginMs >= authTimeMs - CLOCK_SKEW_BUFFER_MS;
+
+    if (!otpVerifiedThisSession) {
+      showStatus('error', 'Please complete the verification code step before continuing.');
+      setTimeout(() => { window.location.href = 'verify-otp.html'; }, 1200);
+      return;
+    }
+
+    currentUser = user;
+
+    if (editId) {
+      await loadExistingEvent(editId);
+    }
+
+    statusMsg.style.display = 'none';
+    setFormEnabled(true);
+  } catch (err) {
+    console.error('Failed to verify admin access:', err);
+    showStatus('error', "Couldn't verify your admin access. Try refreshing the page.");
+  }
+});
+
+function setFormEnabled(enabled) {
+  form.querySelectorAll('input, textarea, select, button').forEach(el => {
+    el.disabled = !enabled;
+  });
+}
+// ---------------------------------------------------------------------
+
+function toDateInputValue(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+function toTimeInputValue(d) {
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${min}`;
+}
+
+async function loadExistingEvent(id) {
+  showStatus('info', 'Loading event...');
+  const snap = await getDoc(doc(db, 'events', id));
+  if (!snap.exists()) {
+    showStatus('error', "This event couldn't be found. It may have been deleted.");
+    setFormEnabled(false);
+    return;
+  }
+  const ev = snap.data();
+
+  titleInput.value = ev.name || '';
+  document.getElementById('eventDescription').value = ev.description || '';
+  venueInput.value = ev.venue || '';
+  capacityInput.value = ev.capacity ?? '';
+  priceInput.value = ev.price ?? '';
+
+  if (ev.eventDate && ev.eventDate.toDate) {
+    const d = ev.eventDate.toDate();
+    dateInput.value = toDateInputValue(d);
+    const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
+    document.getElementById('eventTime').value = hasTime ? toTimeInputValue(d) : '';
+  }
+
+  const statusRadio = form.querySelector(`input[name="eventStatus"][value="${ev.status === 'Draft' ? 'Draft' : 'upcoming'}"]`);
+  if (statusRadio) statusRadio.checked = true;
+
+  if (ev.image) {
+    existingImageUrl = ev.image;
+    bannerPreview.style.backgroundImage = `url('${ev.image}')`;
+    bannerPreview.style.display = 'block';
+    bannerDropText.textContent = 'Click to replace the banner image';
+  }
+
+  updateSummary();
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  const d = new Date(value + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function updateSummary() {
+  sumTitle.textContent = titleInput.value.trim() || '—';
+  sumDate.textContent = formatDate(dateInput.value);
+  sumVenue.textContent = venueInput.value || '—';
+  sumCapacity.textContent = capacityInput.value ? `${capacityInput.value} seats` : '—';
+  sumPrice.textContent = priceInput.value !== '' ? `₱${Number(priceInput.value).toFixed(2)}` : '—';
+  const checkedStatus = form.querySelector('input[name="eventStatus"]:checked');
+  const statusLabel = checkedStatus ? checkedStatus.closest('.status-toggle').querySelector(`label[for="${checkedStatus.id}"]`).textContent : 'Draft';
+  sumStatus.textContent = statusLabel;
+}
+
+[titleInput, dateInput, venueInput, capacityInput, priceInput].forEach(el => {
+  el.addEventListener('input', updateSummary);
+  el.addEventListener('change', updateSummary);
+});
+form.querySelectorAll('input[name="eventStatus"]').forEach(el => {
+  el.addEventListener('change', updateSummary);
+});
+
+bannerInput.addEventListener('change', () => {
+  const file = bannerInput.files && bannerInput.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  bannerPreview.style.backgroundImage = `url('${url}')`;
+  bannerPreview.style.display = 'block';
+});
+
+function clearErrors() {
+  form.querySelectorAll('.field.has-error').forEach(f => f.classList.remove('has-error'));
+}
+
+function validate() {
+  clearErrors();
+  let valid = true;
+  const required = [
+    [titleInput, titleInput.value.trim() !== ''],
+    [dateInput, dateInput.value !== ''],
+    [venueInput, venueInput.value !== ''],
+    [capacityInput, capacityInput.value !== '' && Number(capacityInput.value) > 0],
+    [priceInput, priceInput.value !== '' && Number(priceInput.value) >= 0],
+  ];
+  required.forEach(([el, ok]) => {
+    if (!ok) {
+      valid = false;
+      el.closest('.field').classList.add('has-error');
+    }
+  });
+  return valid;
+}
+
+function showStatus(kind, text) {
+  statusMsg.style.display = 'block';
+  statusMsg.textContent = text;
+  if (kind === 'error') {
+    statusMsg.style.background = '#fdecea';
+    statusMsg.style.color = '#c0392b';
+  } else if (kind === 'success') {
+    statusMsg.style.background = '#eafaf1';
+    statusMsg.style.color = '#1e8449';
+  } else {
+    statusMsg.style.background = '#f1eefe';
+    statusMsg.style.color = '#5a45e6';
+  }
+}
+
+function setSaving(isSaving) {
+  saveDraftBtn.disabled = isSaving;
+  publishBtn.disabled = isSaving;
+  saveDraftBtn.style.opacity = isSaving ? '0.6' : '1';
+  publishBtn.style.opacity = isSaving ? '0.6' : '1';
+  const label = editId ? 'Save Changes' : 'Publish Event';
+  publishBtn.innerHTML = isSaving
+    ? '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'
+    : `<i class="fa-solid fa-check"></i> ${label}`;
+}
+
+// Reads a File into a base64 data URI, e.g. "data:image/png;base64,..."
+function fileToDataUri(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read the selected file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Uploads the banner (if a new file was picked) via api/upload-image.js,
+// which uploads to Cloudinary server-side using CLOUDINARY_API_SECRET —
+// that secret can't touch the browser, so the client only ever talks to
+// our own endpoint, authenticated with the same Firebase ID token used
+// for Firestore. If no new file was picked, keep whatever image URL was
+// already on the doc (relevant in edit mode).
+async function uploadBannerIfPresent() {
+  const file = bannerInput.files && bannerInput.files[0];
+  if (!file) return existingImageUrl;
+
+  const dataUri = await fileToDataUri(file);
+  const idToken = await currentUser.getIdToken();
+
+  const res = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ image: dataUri, filename: file.name }),
+  });
+
+  const result = await res.json();
+
+  if (!res.ok || result.status !== 'success') {
+    throw new Error(result.message || 'Image upload failed');
+  }
+
+  return result.url; // Cloudinary secure_url
+}
+
+function collectEventData(status, imagePath) {
+  const checkedStatus = form.querySelector('input[name="eventStatus"]:checked');
+
+  // Combine the date + time inputs into a single JS Date. The Firestore
+  // SDK converts a Date automatically into a Timestamp on write.
+  const eventDateTime = dateInput.value
+    ? new Date(`${dateInput.value}T${document.getElementById('eventTime').value || '00:00'}:00`)
+    : null;
+
+  return {
+    name: titleInput.value.trim(),
+    description: document.getElementById('eventDescription').value.trim(),
+    eventDate: eventDateTime,
+    venue: venueInput.value,
+    price: Number(priceInput.value) || 0,
+    status: status || (checkedStatus ? checkedStatus.value : 'Draft'),
+    image: imagePath,
+    // Not part of the sample document you shared, but kept here in case
+    // you're tracking seat limits separately (e.g. for the capacity bar
+    // on the events list) — drop this line if it's not needed.
+    capacity: Number(capacityInput.value) || 0,
+  };
+}
+
+async function handleFormSubmit(status) {
+  if (!currentUser) {
+    showStatus('error', 'You must be signed in as an admin to add events.');
+    return;
+  }
+  if (!validate()) return;
+
+  setSaving(true);
+  showStatus('info', 'Saving event...');
+
+  try {
+    const imagePath = await uploadBannerIfPresent();
+    const eventData = collectEventData(status, imagePath);
+
+    if (editId) {
+      eventData.updatedAt = serverTimestamp();
+      await updateDoc(doc(db, 'events', editId), eventData);
+    } else {
+      eventData.createdAt = serverTimestamp();
+      await addDoc(collection(db, 'events'), eventData);
+    }
+
+    showStatus('success', 'Event saved. Redirecting...');
+    setTimeout(() => {
+      window.location.href = 'view-all-events.html';
+    }, 600);
+  } catch (err) {
+    console.error('Failed to save event:', err);
+    showStatus('error', `Couldn't save the event: ${err.message || 'Unknown error'}`);
+    setSaving(false);
+  }
+}
+
+saveDraftBtn.addEventListener('click', () => {
+  handleFormSubmit('Draft');
+});
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  handleFormSubmit('upcoming');
+});
+
+updateSummary();

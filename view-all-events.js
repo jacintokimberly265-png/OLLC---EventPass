@@ -1,13 +1,13 @@
 import { protectAdminPage } from "./admin-guard.js";
-import { db } from "./firebase-config.js";
 import {
+    db,
     collection,
     query,
     orderBy,
     getDocs,
     deleteDoc,
     doc
-} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+} from "./firebase-config.js";
 
 const eventGrid = document.querySelector('.event-grid');
 const tagFilter = document.querySelector('.tag-filter');
