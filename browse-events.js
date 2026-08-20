@@ -32,7 +32,13 @@ async function loadEvents() {
         const eventsRef = collection(db, "events");
         const q = query(
             eventsRef,
-            where("status", "in", ["active", "upcoming"]),
+            // "active" was never actually written anywhere as a stored
+            // status — the admin dashboard's "Active" toggle writes
+            // "upcoming", and the only other real status once an event
+            // has started is "ongoing". Matching against "active" here
+            // silently excluded every currently-happening event from the
+            // browse page.
+            where("status", "in", ["upcoming", "ongoing"]),
             orderBy("eventDate", "asc")
         );
         const snapshot = await getDocs(q);
