@@ -1,13 +1,362 @@
 import { protectAdminPage } from "./admin-guard.js";
+import {
+  db,
+  collection,
+  onSnapshot,
+  query,
+  orderBy,
+  where,
+  getDocs,
+} from "./firebase-config.js";
 
-// Auth + admin role check now lives in admin-guard.js, shared across
-// every admin page (this one, events.js, and future admin pages).
-// It fills in #adminNameLabel and wires up #logoutBtn automatically
-// if those elements exist on the page.
 protectAdminPage((userData) => {
-    initAdminDashboard(userData);
+  initAdminDashboard(userData);
 });
 
+const STATUS_META = {
+  live: { label: "Live", pillClass: "status-live" },
+  draft: { label: "Draft", pillClass: "status-draft" },
+  closed: { label: "Closed", pillClass: "status-closed" },
+};
+
+const ACTIVITY_META = {
+  added: { icon: "fa-user-plus", colorClass: "icon-teal", verb: "added" },
+  edited: { icon: "fa-pen", colorClass: "icon-navy", verb: "edited" },
+  archived: { icon: "fa-box-archive", colorClass: "icon-amber", verb: "archived" },
+  restored: { icon: "fa-rotate-left", colorClass: "icon-teal", verb: "restored" },
+  deleted: { icon: "fa-trash", colorClass: "icon-crimson", verb: "deleted" },
+};
+
+let allEvents = [];
+let currentFilter = "all";
+let currentSearch = "";
+
 function initAdminDashboard(userData) {
-    // your dashboard rendering logic goes here
+  listenToEvents();
+  listenToRecentActivity();
+  loadRegisteredStudentsCount();
+  wireFilterTabs();
+  wireSearch();
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS — real-time listener so registeredCount / status changes made
+// elsewhere (or directly in Firestore Console) reflect here immediately.
+// ---------------------------------------------------------------------------
+function listenToEvents() {
+  const eventsRef = collection(db, "events");
+  const q = query(eventsRef, orderBy("eventDate", "asc"));
+
+  onSnapshot(
+    q,
+    (snap) => {
+      allEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderStatCards(allEvents);
+      renderEventsTable();
+      renderVenueCapacity(allEvents);
+      renderSeasonCapacity(allEvents);
+    },
+    (err) => {
+      console.error("Failed to load events:", err);
+      const tbody = document.getElementById("eventsTableBody");
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#c0392b;">
+          Couldn't load events. Please refresh.
+        </td></tr>`;
+      }
+    }
+  );
+}
+
+function renderStatCards(events) {
+  const liveEvents = events.filter((e) => e.status === "live");
+  const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
+  const venueSet = new Set(events.map((e) => e.venue).filter(Boolean));
+
+  const venueTotals = getVenueTotals(events);
+  const nearCapacityCount = venueTotals.filter(
+    (v) => v.capacity > 0 && v.registered / v.capacity >= 0.9
+  ).length;
+
+  setText("statActiveEvents", liveEvents.length);
+  setText("statTicketsIssued", totalRegistered.toLocaleString());
+  setText("statVenuesInUse", venueSet.size);
+
+  setText("trendActiveEvents", `${events.length} total`);
+  setText("trendTicketsIssued", "");
+  setText(
+    "trendVenuesInUse",
+    nearCapacityCount > 0 ? `${nearCapacityCount} near capacity` : "All clear"
+  );
+}
+
+async function loadRegisteredStudentsCount() {
+  try {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where("role", "==", "attendee"));
+    const snap = await getDocs(q);
+    setText("statRegisteredStudents", snap.size.toLocaleString());
+  } catch (err) {
+    console.error("Failed to load student count:", err);
+    setText("statRegisteredStudents", "—");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// EVENTS TABLE — filter + search applied client-side against allEvents
+// ---------------------------------------------------------------------------
+function renderEventsTable() {
+  const tbody = document.getElementById("eventsTableBody");
+  if (!tbody) return;
+
+  let filtered = allEvents;
+
+  if (currentFilter !== "all") {
+    filtered = filtered.filter((e) => e.status === currentFilter);
+  }
+
+  if (currentSearch) {
+    const s = currentSearch.toLowerCase();
+    filtered = filtered.filter((e) => (e.name || "").toLowerCase().includes(s));
+  }
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">
+      No events match.
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((event) => eventRowHtml(event)).join("");
+
+  filtered.forEach((event) => {
+    const editBtn = tbody.querySelector(`[data-edit="${event.id}"]`);
+    const viewBtn = tbody.querySelector(`[data-view="${event.id}"]`);
+    const deleteBtn = tbody.querySelector(`[data-delete="${event.id}"]`);
+
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        window.location.href = `add-new-event.html?id=${event.id}`;
+      });
+    }
+    if (viewBtn) {
+      viewBtn.addEventListener("click", () => {
+        window.open(`event-details.html?id=${event.id}`, "_blank");
+      });
+    }
+    if (deleteBtn) {
+      deleteBtn.addEventListener("click", () => {
+        alert("Deleting events isn't available from this table yet.");
+      });
+    }
+  });
+}
+
+function eventRowHtml(event) {
+  const status = STATUS_META[event.status] || { label: event.status || "Unknown", pillClass: "" };
+  const registered = event.registeredCount || 0;
+  const capacity = event.capacity || 0;
+  const dateStr = formatEventDate(event.eventDate);
+  const thumb = event.image ? event.image : "";
+
+  return `
+    <tr>
+      <td>
+        <div class="event-cell">
+          <div class="event-thumb" style="background-image:url('${escapeHtml(thumb)}')"></div>
+          <div>
+            <div class="title">${escapeHtml(event.name || "Untitled Event")}</div>
+            <div class="venue">${escapeHtml(event.venue || "—")}</div>
+          </div>
+        </div>
+      </td>
+      <td>${dateStr}</td>
+      <td>${registered} / ${capacity}</td>
+      <td><span class="status-pill ${status.pillClass}">${status.label}</span></td>
+      <td>
+        <div class="row-actions">
+          <button title="Edit" data-edit="${event.id}"><i class="fa-solid fa-pen"></i></button>
+          <button title="View" data-view="${event.id}"><i class="fa-solid fa-eye"></i></button>
+          <button title="Delete" class="danger" data-delete="${event.id}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function wireFilterTabs() {
+  const container = document.getElementById("tagFilterContainer");
+  if (!container) return;
+
+  container.addEventListener("click", (e) => {
+    const chip = e.target.closest(".tag-chip");
+    if (!chip) return;
+
+    container.querySelectorAll(".tag-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+
+    currentFilter = chip.dataset.filter || "all";
+    renderEventsTable();
+  });
+}
+
+function wireSearch() {
+  const input = document.getElementById("eventSearchInput");
+  if (!input) return;
+
+  input.addEventListener("input", (e) => {
+    currentSearch = e.target.value.trim();
+    renderEventsTable();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// VENUE CAPACITY — no venues collection exists yet, so totals are derived
+// by grouping events by their venue string and summing capacity/registeredCount.
+// ---------------------------------------------------------------------------
+function getVenueTotals(events) {
+  const map = new Map();
+
+  events.forEach((e) => {
+    const venue = e.venue || "Unassigned";
+    if (!map.has(venue)) {
+      map.set(venue, { venue, capacity: 0, registered: 0 });
+    }
+    const entry = map.get(venue);
+    entry.capacity += e.capacity || 0;
+    entry.registered += e.registeredCount || 0;
+  });
+
+  return Array.from(map.values()).sort((a, b) => b.capacity - a.capacity);
+}
+
+function renderVenueCapacity(events) {
+  const container = document.getElementById("venueCapacityList");
+  if (!container) return;
+
+  const totals = getVenueTotals(events);
+
+  if (totals.length === 0) {
+    container.innerHTML = `<p style="color:#888; padding:12px 0;">No venue data yet.</p>`;
+    return;
+  }
+
+  container.innerHTML = totals
+    .map((v) => {
+      const pct = v.capacity > 0 ? Math.min(100, Math.round((v.registered / v.capacity) * 100)) : 0;
+      return `
+        <div class="venue-item">
+          <div style="width:100%">
+            <div style="display:flex; justify-content:space-between;">
+              <span class="name">${escapeHtml(v.venue)}</span>
+              <span class="cap">${v.registered} / ${v.capacity}</span>
+            </div>
+            <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+// ---------------------------------------------------------------------------
+// SEASON CAPACITY — sidebar ring. Fill driven by a --pct custom property,
+// center label driven by data-pct (read via CSS attr()) since JS can't
+// reach into a ::before pseudo-element directly.
+// ---------------------------------------------------------------------------
+function renderSeasonCapacity(events) {
+  const totalCapacity = events.reduce((sum, e) => sum + (e.capacity || 0), 0);
+  const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
+  const pct = totalCapacity > 0 ? Math.min(100, Math.round((totalRegistered / totalCapacity) * 100)) : 0;
+
+  const ring = document.getElementById("seasonCapacityRing");
+  const detailLabel = document.getElementById("seasonCapacityDetail");
+
+  if (ring) {
+    ring.style.setProperty("--pct", `${pct}%`);
+    ring.setAttribute("data-pct", pct);
+  }
+  if (detailLabel) {
+    detailLabel.textContent = `${totalRegistered.toLocaleString()} of ${totalCapacity.toLocaleString()} seats filled`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// RECENT ACTIVITY — reads activityLogs, which per your current security
+// rules only ever gets written by People Admin actions (staff added/edited/
+// archived/restored/deleted). This panel will stay empty until something
+// writes to that collection — event/ticket activity isn't logged yet.
+// ---------------------------------------------------------------------------
+function listenToRecentActivity() {
+  const container = document.getElementById("activityList");
+  if (!container) return;
+
+  const logsRef = collection(db, "activityLogs");
+  const q = query(logsRef, orderBy("timestamp", "desc"));
+
+  onSnapshot(
+    q,
+    (snap) => {
+      const logs = snap.docs.map((d) => d.data()).slice(0, 5);
+
+      if (logs.length === 0) {
+        container.innerHTML = `<p style="color:#888; padding:12px 0;">No recent activity yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = logs.map((log) => activityItemHtml(log)).join("");
+    },
+    (err) => {
+      console.error("Failed to load activity logs:", err);
+      container.innerHTML = `<p style="color:#c0392b; padding:12px 0;">Couldn't load recent activity.</p>`;
+    }
+  );
+}
+
+function activityItemHtml(log) {
+  const meta = ACTIVITY_META[log.action] || { icon: "fa-circle-info", colorClass: "icon-navy", verb: log.action };
+  const who = log.performedByEmail ? log.performedByEmail.split("@")[0] : "Admin";
+  const target = log.targetName || "a record";
+  const time = log.timestamp ? formatRelativeTime(log.timestamp.toDate()) : "";
+
+  return `
+    <div class="activity-item">
+      <div class="activity-icon ${meta.colorClass}"><i class="fa-solid ${meta.icon}"></i></div>
+      <div>
+        <div class="activity-text"><b>${escapeHtml(who)}</b> ${meta.verb} <b>${escapeHtml(target)}</b></div>
+        <div class="activity-time">${time}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function formatEventDate(timestamp) {
+  if (!timestamp || !timestamp.toDate) return "—";
+  const date = timestamp.toDate();
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatRelativeTime(date) {
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
 }

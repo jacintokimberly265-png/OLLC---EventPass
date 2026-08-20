@@ -88,12 +88,12 @@ button{font-family:inherit;}
 .sidebar__pulse-ring{
   width:44px; height:44px;
   border-radius:50%;
-  background:conic-gradient(var(--crimson-500) 0% 68%, rgba(255,255,255,.1) 68% 100%);
+  background:conic-gradient(var(--crimson-500) var(--pct, 68%), rgba(255,255,255,.1) var(--pct, 68%) 100%);
   display:flex; align-items:center; justify-content:center;
   flex-shrink:0;
 }
 .sidebar__pulse-ring::before{
-  content:'68%';
+  content: attr(data-pct) '%';
   width:32px; height:32px;
   background:#0a1049;
   border-radius:50%;

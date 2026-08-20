@@ -25,10 +25,10 @@
     </div>
 
     <div class="sidebar__pulse">
-      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-ring" id="seasonCapacityRing" data-pct="0"></div>
       <div class="sidebar__pulse-text">
         <div class="t">Season Capacity</div>
-        <div class="d">686 of 1,000 seats filled</div>
+        <div class="d" id="seasonCapacityDetail">Loading…</div>
       </div>
     </div>
 
@@ -119,11 +119,10 @@
         <div class="topbar__sub">Welcome back — here's what's happening across your events.</div>
       </div>
       <div class="topbar__actions">
-      <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
-<a href="messages.html" class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></a>
-
-    </div>
+        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+        <a href="messages.html" class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></a>
       </div>
+    </div>
 
     <div class="content">
 
@@ -132,33 +131,33 @@
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-calendar-check"></i></div>
-            <span class="stat-card__trend trend-up">+4 this month</span>
+            <span class="stat-card__trend trend-up" id="trendActiveEvents"></span>
           </div>
-          <div class="num">8</div>
+          <div class="num" id="statActiveEvents">—</div>
           <div class="label">Active Events</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-navy"><i class="fa-solid fa-ticket"></i></div>
-            <span class="stat-card__trend trend-up">+184 this week</span>
+            <span class="stat-card__trend trend-up" id="trendTicketsIssued"></span>
           </div>
-          <div class="num">1,247</div>
+          <div class="num" id="statTicketsIssued">—</div>
           <div class="label">Tickets Issued</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-teal"><i class="fa-solid fa-users"></i></div>
-            <span class="stat-card__trend trend-up">+9.2%</span>
+            <span class="stat-card__trend trend-up" id="trendRegisteredStudents"></span>
           </div>
-          <div class="num">932</div>
+          <div class="num" id="statRegisteredStudents">—</div>
           <div class="label">Registered Students</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-amber"><i class="fa-solid fa-building-columns"></i></div>
-            <span class="stat-card__trend trend-down">1 near capacity</span>
+            <span class="stat-card__trend trend-down" id="trendVenuesInUse"></span>
           </div>
-          <div class="num">4</div>
+          <div class="num" id="statVenuesInUse">—</div>
           <div class="label">Venues in Use</div>
         </div>
       </div>
@@ -172,14 +171,14 @@
           </div>
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" placeholder="Search events...">
+            <input type="text" id="eventSearchInput" placeholder="Search events...">
           </div>
         </div>
-        <div class="tag-filter">
-          <span class="tag-chip active">All</span>
-          <span class="tag-chip">Live</span>
-          <span class="tag-chip">Draft</span>
-          <span class="tag-chip">Closed</span>
+        <div class="tag-filter" id="tagFilterContainer">
+          <span class="tag-chip active" data-filter="all">All</span>
+          <span class="tag-chip" data-filter="live">Live</span>
+          <span class="tag-chip" data-filter="draft">Draft</span>
+          <span class="tag-chip" data-filter="closed">Closed</span>
         </div>
         <table>
           <thead>
@@ -191,133 +190,8 @@
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td>
-                <div class="event-cell">
-                  <div class="event-thumb" style="background-image:url('ml.png')"></div>
-                  <div>
-                    <div class="title">ML Tournament 2026</div>
-                    <div class="venue">Astrodome</div>
-                  </div>
-                </div>
-              </td>
-              <td>Sep 11, 2026</td>
-              <td>212 / 300</td>
-              <td><span class="status-pill status-live">Live</span></td>
-              <td>
-                <div class="row-actions">
-                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
-                  <button title="View"><i class="fa-solid fa-eye"></i></button>
-                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="event-cell">
-                  <div class="event-thumb" style="background-image:url('battle-band.png')"></div>
-                  <div>
-                    <div class="title">Battle of the Bands</div>
-                    <div class="venue">Astrodome</div>
-                  </div>
-                </div>
-              </td>
-              <td>Sep 13, 2026</td>
-              <td>178 / 250</td>
-              <td><span class="status-pill status-live">Live</span></td>
-              <td>
-                <div class="row-actions">
-                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
-                  <button title="View"><i class="fa-solid fa-eye"></i></button>
-                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="event-cell">
-                  <div class="event-thumb" style="background-image:url('world-dance.png')"></div>
-                  <div>
-                    <div class="title">Dance Competition — World of Dance</div>
-                    <div class="venue">Astrodome</div>
-                  </div>
-                </div>
-              </td>
-              <td>Sep 19, 2026</td>
-              <td>96 / 300</td>
-              <td><span class="status-pill status-draft">Draft</span></td>
-              <td>
-                <div class="row-actions">
-                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
-                  <button title="View"><i class="fa-solid fa-eye"></i></button>
-                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="event-cell">
-                  <div class="event-thumb" style="background-image:url('mr-ms-ollc-banner.png')"></div>
-                  <div>
-                    <div class="title">Mr & Ms OLLC 2026</div>
-                    <div class="venue">Astrodome</div>
-                  </div>
-                </div>
-              </td>
-              <td>Sep 19, 2026</td>
-              <td>250 / 250</td>
-              <td><span class="status-pill status-closed">Closed</span></td>
-              <td>
-                <div class="row-actions">
-                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
-                  <button title="View"><i class="fa-solid fa-eye"></i></button>
-                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="event-cell">
-                  <div class="event-thumb" style="background-image:url('tawag-ng-tanghalan-banner.png')"></div>
-                  <div>
-                    <div class="title">Tawag ng Tanghalan OLLC</div>
-                    <div class="venue">Astrodome</div>
-                  </div>
-                </div>
-              </td>
-              <td>Sep 20, 2026</td>
-              <td>0 / 300</td>
-              <td><span class="status-pill status-draft">Draft</span></td>
-              <td>
-                <div class="row-actions">
-                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
-                  <button title="View"><i class="fa-solid fa-eye"></i></button>
-                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <div class="event-cell">
-                  <div class="event-thumb" style="background-image:url('film-festival-banner.png')"></div>
-                  <div>
-                    <div class="title">Film Festival OLLC</div>
-                    <div class="venue">OLLC Auditorium</div>
-                  </div>
-                </div>
-              </td>
-              <td>Sep 20, 2026</td>
-              <td>0 / 250</td>
-              <td><span class="status-pill status-draft">Draft</span></td>
-              <td>
-                <div class="row-actions">
-                  <button title="Edit"><i class="fa-solid fa-pen"></i></button>
-                  <button title="View"><i class="fa-solid fa-eye"></i></button>
-                  <button title="Delete" class="danger"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </td>
-            </tr>
+          <tbody id="eventsTableBody">
+            <!-- rows injected by admin-dashboard.js -->
           </tbody>
         </table>
       </div>
@@ -331,33 +205,8 @@
               <p>Latest actions across your system</p>
             </div>
           </div>
-          <div class="activity-item">
-            <div class="activity-icon icon-crimson"><i class="fa-solid fa-user-plus"></i></div>
-            <div>
-              <div class="activity-text"><b>Maria Santos</b> registered for Battle of the Bands</div>
-              <div class="activity-time">5 minutes ago</div>
-            </div>
-          </div>
-          <div class="activity-item">
-            <div class="activity-icon icon-navy"><i class="fa-solid fa-pen"></i></div>
-            <div>
-              <div class="activity-text">You edited <b>ML Tournament 2026</b> details</div>
-              <div class="activity-time">42 minutes ago</div>
-            </div>
-          </div>
-          <div class="activity-item">
-            <div class="activity-icon icon-teal"><i class="fa-solid fa-ticket"></i></div>
-            <div>
-              <div class="activity-text">12 new tickets issued for <b>World of Dance</b></div>
-              <div class="activity-time">1 hour ago</div>
-            </div>
-          </div>
-          <div class="activity-item">
-            <div class="activity-icon icon-amber"><i class="fa-solid fa-triangle-exclamation"></i></div>
-            <div>
-              <div class="activity-text"><b>Mr & Ms OLLC 2026</b> reached full capacity</div>
-              <div class="activity-time">3 hours ago</div>
-            </div>
+          <div id="activityList">
+            <!-- items injected by admin-dashboard.js -->
           </div>
         </div>
 
@@ -368,32 +217,8 @@
               <p>Live occupancy across venues</p>
             </div>
           </div>
-          <div class="venue-item">
-            <div style="width:100%">
-              <div style="display:flex; justify-content:space-between;">
-                <span class="name">Astrodome</span>
-                <span class="cap">686 / 800</span>
-              </div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:86%"></div></div>
-            </div>
-          </div>
-          <div class="venue-item">
-            <div style="width:100%">
-              <div style="display:flex; justify-content:space-between;">
-                <span class="name">OLLC Auditorium</span>
-                <span class="cap">140 / 400</span>
-              </div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:35%"></div></div>
-            </div>
-          </div>
-          <div class="venue-item">
-            <div style="width:100%">
-              <div style="display:flex; justify-content:space-between;">
-                <span class="name">Covered Court</span>
-                <span class="cap">58 / 300</span>
-              </div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:19%"></div></div>
-            </div>
+          <div id="venueCapacityList">
+            <!-- items injected by admin-dashboard.js -->
           </div>
         </div>
       </div>
