@@ -3018,6 +3018,22 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     color: #fff;
 }
 
+.login__forgot-link {
+    text-align: right;
+    margin: -8px 0 16px;
+}
+
+.login__forgot-link a {
+    font-size: 0.85rem;
+    color: #a1c4fd;
+    text-decoration: none;
+}
+
+.login__forgot-link a:hover {
+    text-decoration: underline;
+    color: #c2e9fb;
+}
+
 .login__btn {
     width: 100%;
     padding: 12px;
@@ -3051,6 +3067,7 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 .login__signup-link a:hover {
     text-decoration: underline;
 }
+
 
 /* The Dark Background from your code */
 .immersive-hero {
