@@ -14,6 +14,7 @@ import {
 import {
   getFirestore,
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
@@ -73,6 +74,7 @@ export {
   createUserWithEmailAndPassword,
   signOut,
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
