@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add New Event — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+<style>
+  /* Page-specific additions for the Add Event form.
+     Reuses .primary-btn / .content / .topbar / sidebar classes from admin-style.css
+     so this page stays visually consistent with the rest of the dashboard. */
+
+  .form-shell{
+    display:grid;
+    grid-template-columns: 1fr 320px;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width: 980px){
+    .form-shell{ grid-template-columns: 1fr; }
+  }
+
+  .form-card{
+    background:#fff;
+    border:1px solid #e6e6ec;
+    border-radius:14px;
+    padding:24px;
+    margin-bottom:20px;
+  }
+  .form-card__title{
+    font-size:15px;
+    font-weight:700;
+    margin:0 0 4px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .form-card__title i{ color:#7c6cf0; font-size:14px; }
+  .form-card__hint{
+    font-size:13px;
+    color:#8a8a99;
+    margin:0 0 18px;
+  }
+
+  .field-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:16px;
+  }
+  .field-row + .field-row{ margin-top:16px; }
+  @media (max-width: 620px){
+    .field-row{ grid-template-columns: 1fr; }
+  }
+
+  .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+  .field:last-child{ margin-bottom:0; }
+  .field label{
+    font-size:13px;
+    font-weight:600;
+    color:#33333f;
+  }
+  .field .optional{ font-weight:400; color:#a3a3b0; }
+
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field select,
+  .field textarea{
+    border:1px solid #dcdce6;
+    border-radius:9px;
+    padding:10px 12px;
+    font-size:14px;
+    font-family:inherit;
+    color:#222230;
+    background:#fbfbfd;
+    outline:none;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus{
+    border-color:#7c6cf0;
+    background:#fff;
+  }
+  .field textarea{ resize:vertical; min-height:90px; }
+
+  .status-toggle{
+    display:flex;
+    gap:8px;
+  }
+  .status-toggle input{ display:none; }
+  .status-toggle label{
+    flex:1;
+    text-align:center;
+    padding:9px 10px;
+    border:1px solid #dcdce6;
+    border-radius:9px;
+    font-size:13px;
+    font-weight:600;
+    color:#6b6b78;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .status-toggle input:checked + label{
+    border-color:#7c6cf0;
+    background:#f1eefe;
+    color:#5a45e6;
+  }
+
+  /* Banner upload */
+  .banner-drop{
+    border:1.5px dashed #d3d3e0;
+    border-radius:12px;
+    background:#fbfbfd;
+    padding:22px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .banner-drop:hover{ border-color:#7c6cf0; background:#f7f6ff; }
+  .banner-drop i{ font-size:20px; color:#9c93f2; }
+  .banner-drop .t{ font-size:13px; font-weight:600; color:#33333f; margin-top:8px; }
+  .banner-drop .d{ font-size:12px; color:#9a9aa8; margin-top:2px; }
+  .banner-preview{
+    width:100%;
+    aspect-ratio: 16/7;
+    border-radius:12px;
+    background-size:cover;
+    background-position:center;
+    display:none;
+    margin-bottom:12px;
+    border:1px solid #e6e6ec;
+  }
+
+  /* Sticky summary sidebar */
+  .summary-card{
+    position:sticky;
+    top:20px;
+  }
+  .summary-list{ list-style:none; margin:0; padding:0; }
+  .summary-list li{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 0;
+    border-bottom:1px solid #f0f0f4;
+    font-size:13px;
+  }
+  .summary-list li:last-child{ border-bottom:none; }
+  .summary-list .k{ color:#8a8a99; }
+  .summary-list .v{ font-weight:600; color:#2a2a35; text-align:right; }
+
+  .form-actions{
+    display:flex;
+    gap:10px;
+    margin-top:4px;
+  }
+  .ghost-btn{
+    flex:1;
+    background:#fff;
+    border:1px solid #dcdce6;
+    color:#4a4a58;
+    border-radius:9px;
+    padding:11px 14px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .ghost-btn:hover{ background:#f7f7fa; }
+  .form-actions .primary-btn{
+    flex:1;
+    justify-content:center;
+  }
+
+  .field-error{
+    font-size:12px;
+    color:#e0524d;
+    display:none;
+  }
+  .field.has-error input,
+  .field.has-error select,
+  .field.has-error textarea{
+    border-color:#e0524d;
+  }
+  .field.has-error .field-error{ display:block; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon" style="background:#ffffff;">
+        <img src="/images/logo-cropped.png" alt="OLLC Logo" style="width:32px; height:32px; object-fit:contain; border-radius:8px;">
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d">686 of 1,000 seats filled</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-new-event.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="view-all-events.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events <span class="sidebar__badge">8</span>
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registrations.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registrations
+        </a>
+        <a href="venues.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="analytics.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+        <a href="messages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comment-dots"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Add New Event</h1>
+        <div class="topbar__sub">Fill in the details below to publish a new school-wide event.</div>
+      </div>
+      <div class="topbar__actions">
+        <a href="view-all-events.html" class="icon-btn" title="Back to Events"><i class="fa-solid fa-arrow-left"></i></a>
+      </div>
+    </div>
+
+    <div class="content">
+      <form id="addEventForm" novalidate>
+        <div class="form-shell">
+
+          <!-- LEFT: form fields -->
+          <div>
+            <div class="form-card">
+              <div class="form-card__title"><i class="fa-solid fa-circle-info"></i> Basic Information</div>
+              <p class="form-card__hint">The name and description shown to students on the event page.</p>
+
+              <div class="field">
+                <label for="eventTitle">Event Name</label>
+                <input type="text" id="eventTitle" name="name" placeholder="e.g. ML Tournament 2026" required>
+                <span class="field-error">Event title is required.</span>
+              </div>
+
+              <div class="field">
+                <label for="eventDescription">Description <span class="optional">(optional)</span></label>
+                <textarea id="eventDescription" name="eventDescription" placeholder="What is this event about?"></textarea>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <div class="form-card__title"><i class="fa-solid fa-calendar-days"></i> Schedule & Venue</div>
+              <p class="form-card__hint">When and where the event will take place.</p>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="eventDate">Date</label>
+                  <input type="date" id="eventDate" name="eventDate" required>
+                  <span class="field-error">Please pick a date.</span>
+                </div>
+                <div class="field">
+                  <label for="eventTime">Time <span class="optional">(optional)</span></label>
+                  <input type="time" id="eventTime" name="eventTime">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="eventVenue">Venue</label>
+                <select id="eventVenue" name="venue" required>
+                  <option value="" disabled selected>Select a venue</option>
+                  <option value="Astrodome">Astrodome</option>
+                  <option value="OLLC Auditorium">OLLC Auditorium</option>
+                  <option value="Gymnasium">Gymnasium</option>
+                  <option value="Open Grounds">Open Grounds</option>
+                </select>
+                <span class="field-error">Please select a venue.</span>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <div class="form-card__title"><i class="fa-solid fa-ticket"></i> Capacity & Status</div>
+              <p class="form-card__hint">Seat limit and whether this event is visible to students yet.</p>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="eventCapacity">Total Seats</label>
+                  <input type="number" id="eventCapacity" name="eventCapacity" min="1" placeholder="e.g. 300" required>
+                  <span class="field-error">Enter a seat capacity greater than 0.</span>
+                </div>
+                <div class="field">
+                  <label for="eventPrice">Ticket Price (₱)</label>
+                  <input type="number" id="eventPrice" name="eventPrice" min="0" step="0.01" placeholder="e.g. 125" required>
+                  <span class="field-error">Enter a valid price (0 or more).</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Status</label>
+                <div class="status-toggle">
+                  <input type="radio" id="statusDraft" name="eventStatus" value="Draft" checked>
+                  <label for="statusDraft">Draft</label>
+                  <input type="radio" id="statusLive" name="eventStatus" value="upcoming">
+                  <label for="statusLive">Active</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <div class="form-card__title"><i class="fa-solid fa-image"></i> Event Banner</div>
+              <p class="form-card__hint">Shown at the top of the event card. Recommended 1200×500.</p>
+
+              <div class="banner-preview" id="bannerPreview"></div>
+              <label class="banner-drop" for="eventBanner">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <div class="t">Click to upload a banner image</div>
+                <div class="d">PNG or JPG, up to 5MB</div>
+              </label>
+              <input type="file" id="eventBanner" name="eventBanner" accept="image/png, image/jpeg" style="display:none;">
+            </div>
+          </div>
+
+          <!-- RIGHT: live summary + actions -->
+          <div>
+            <div class="form-card summary-card">
+              <div class="form-card__title"><i class="fa-solid fa-eye"></i> Preview Summary</div>
+              <ul class="summary-list">
+                <li><span class="k">Name</span><span class="v" id="sumTitle">—</span></li>
+                <li><span class="k">Date</span><span class="v" id="sumDate">—</span></li>
+                <li><span class="k">Venue</span><span class="v" id="sumVenue">—</span></li>
+                <li><span class="k">Capacity</span><span class="v" id="sumCapacity">—</span></li>
+                <li><span class="k">Price</span><span class="v" id="sumPrice">—</span></li>
+                <li><span class="k">Status</span><span class="v" id="sumStatus">Draft</span></li>
+              </ul>
+
+              <div id="formStatusMsg" style="display:none; font-size:13px; border-radius:8px; padding:10px 12px; margin-top:14px;"></div>
+
+              <div class="form-actions" style="margin-top:18px;">
+                <button type="button" class="ghost-btn" id="saveDraftBtn">Save as Draft</button>
+              </div>
+              <div class="form-actions" style="margin-top:10px;">
+                <button type="submit" class="primary-btn" id="publishBtn"><i class="fa-solid fa-check"></i> Publish Event</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="script.js"></script>
+<script type="module">
+  import {
+    auth,
+    db,
+    onAuthStateChanged,
+    collection,
+    doc,
+    getDoc,
+    addDoc,
+    serverTimestamp,
+  } from "./firebase-config.js";
+
+  const form = document.getElementById('addEventForm');
+
+  const titleInput = document.getElementById('eventTitle');
+  const dateInput = document.getElementById('eventDate');
+  const venueInput = document.getElementById('eventVenue');
+  const capacityInput = document.getElementById('eventCapacity');
+  const priceInput = document.getElementById('eventPrice');
+  const bannerInput = document.getElementById('eventBanner');
+  const bannerPreview = document.getElementById('bannerPreview');
+
+  const sumTitle = document.getElementById('sumTitle');
+  const sumDate = document.getElementById('sumDate');
+  const sumVenue = document.getElementById('sumVenue');
+  const sumCapacity = document.getElementById('sumCapacity');
+  const sumPrice = document.getElementById('sumPrice');
+  const sumStatus = document.getElementById('sumStatus');
+
+  const saveDraftBtn = document.getElementById('saveDraftBtn');
+  const publishBtn = document.getElementById('publishBtn');
+  const statusMsg = document.getElementById('formStatusMsg');
+
+  // --- Auth guard -----------------------------------------------------
+  // /events writes require isAdmin() per firestore.rules (role == 'admin'
+  // on the caller's users/{uid} doc). Gate the form on that before
+  // allowing any save attempt, so users see a clear message instead of a
+  // raw "permission-denied" from Firestore.
+  let currentUser = null;
+  setFormEnabled(false);
+  showStatus('info', 'Checking your admin access...');
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      showStatus('error', 'You must be signed in as an admin to add events.');
+      setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+      return;
+    }
+
+    try {
+      const userSnap = await getDoc(doc(db, 'users', user.uid));
+      const userData = userSnap.exists() ? userSnap.data() : null;
+      const role = userData ? userData.role : null;
+
+      if (role !== 'admin') {
+        showStatus('error', "Your account doesn't have admin access to add events.");
+        setFormEnabled(false);
+        return;
+      }
+
+      // Firebase Auth signs the user in as soon as email/password check
+      // out — before OTP is verified. verify-otp.js (server-side, Admin
+      // SDK) doesn't set a dedicated "verified" flag; it only updates
+      // `lastLogin` on the users/{uid} doc, and only after a successful
+      // OTP check. On its own that's not enough — a `lastLogin` from a
+      // much earlier session would still pass. So we scope it to *this*
+      // sign-in by comparing it against the ID token's `auth_time` claim
+      // (set at the moment of password sign-in, unchanged by later token
+      // refreshes). If lastLogin happened at or after this session's
+      // auth_time, OTP was completed for this session.
+      const idTokenResult = await user.getIdTokenResult();
+      const authTimeMs = idTokenResult.claims.auth_time
+        ? idTokenResult.claims.auth_time * 1000
+        : null;
+      const lastLoginMs = userData.lastLogin ? userData.lastLogin.toMillis() : null;
+      const CLOCK_SKEW_BUFFER_MS = 5000;
+
+      const otpVerifiedThisSession =
+        authTimeMs != null &&
+        lastLoginMs != null &&
+        lastLoginMs >= authTimeMs - CLOCK_SKEW_BUFFER_MS;
+
+      if (!otpVerifiedThisSession) {
+        showStatus('error', 'Please complete the verification code step before continuing.');
+        setTimeout(() => { window.location.href = 'verify-otp.html'; }, 1200);
+        return;
+      }
+
+      currentUser = user;
+      statusMsg.style.display = 'none';
+      setFormEnabled(true);
+    } catch (err) {
+      console.error('Failed to verify admin access:', err);
+      showStatus('error', "Couldn't verify your admin access. Try refreshing the page.");
+    }
+  });
+
+  function setFormEnabled(enabled) {
+    form.querySelectorAll('input, textarea, select, button').forEach(el => {
+      el.disabled = !enabled;
+    });
+  }
+  // ---------------------------------------------------------------------
+
+  function formatDate(value) {
+    if (!value) return '—';
+    const d = new Date(value + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function updateSummary() {
+    sumTitle.textContent = titleInput.value.trim() || '—';
+    sumDate.textContent = formatDate(dateInput.value);
+    sumVenue.textContent = venueInput.value || '—';
+    sumCapacity.textContent = capacityInput.value ? `${capacityInput.value} seats` : '—';
+    sumPrice.textContent = priceInput.value !== '' ? `₱${Number(priceInput.value).toFixed(2)}` : '—';
+    const checkedStatus = form.querySelector('input[name="eventStatus"]:checked');
+    const statusLabel = checkedStatus ? checkedStatus.closest('.status-toggle').querySelector(`label[for="${checkedStatus.id}"]`).textContent : 'Draft';
+    sumStatus.textContent = statusLabel;
+  }
+
+  [titleInput, dateInput, venueInput, capacityInput, priceInput].forEach(el => {
+    el.addEventListener('input', updateSummary);
+    el.addEventListener('change', updateSummary);
+  });
+  form.querySelectorAll('input[name="eventStatus"]').forEach(el => {
+    el.addEventListener('change', updateSummary);
+  });
+
+  bannerInput.addEventListener('change', () => {
+    const file = bannerInput.files && bannerInput.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    bannerPreview.style.backgroundImage = `url('${url}')`;
+    bannerPreview.style.display = 'block';
+  });
+
+  function clearErrors() {
+    form.querySelectorAll('.field.has-error').forEach(f => f.classList.remove('has-error'));
+  }
+
+  function validate() {
+    clearErrors();
+    let valid = true;
+    const required = [
+      [titleInput, titleInput.value.trim() !== ''],
+      [dateInput, dateInput.value !== ''],
+      [venueInput, venueInput.value !== ''],
+      [capacityInput, capacityInput.value !== '' && Number(capacityInput.value) > 0],
+      [priceInput, priceInput.value !== '' && Number(priceInput.value) >= 0],
+    ];
+    required.forEach(([el, ok]) => {
+      if (!ok) {
+        valid = false;
+        el.closest('.field').classList.add('has-error');
+      }
+    });
+    return valid;
+  }
+
+  function showStatus(kind, text) {
+    statusMsg.style.display = 'block';
+    statusMsg.textContent = text;
+    if (kind === 'error') {
+      statusMsg.style.background = '#fdecea';
+      statusMsg.style.color = '#c0392b';
+    } else if (kind === 'success') {
+      statusMsg.style.background = '#eafaf1';
+      statusMsg.style.color = '#1e8449';
+    } else {
+      statusMsg.style.background = '#f1eefe';
+      statusMsg.style.color = '#5a45e6';
+    }
+  }
+
+  function setSaving(isSaving) {
+    saveDraftBtn.disabled = isSaving;
+    publishBtn.disabled = isSaving;
+    saveDraftBtn.style.opacity = isSaving ? '0.6' : '1';
+    publishBtn.style.opacity = isSaving ? '0.6' : '1';
+    publishBtn.innerHTML = isSaving
+      ? '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'
+      : '<i class="fa-solid fa-check"></i> Publish Event';
+  }
+
+  // Reads a File into a base64 data URI, e.g. "data:image/png;base64,..."
+  function fileToDataUri(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not read the selected file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Uploads the banner (if any) via api/upload-image.js, which uploads to
+  // Cloudinary server-side using CLOUDINARY_API_SECRET — that secret can't
+  // touch the browser, so the client only ever talks to our own endpoint,
+  // authenticated with the same Firebase ID token used for Firestore.
+  async function uploadBannerIfPresent() {
+    const file = bannerInput.files && bannerInput.files[0];
+    if (!file) return null;
+
+    const dataUri = await fileToDataUri(file);
+    const idToken = await currentUser.getIdToken();
+
+    const res = await fetch('/api/upload-image', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ image: dataUri, filename: file.name }),
+    });
+
+    const result = await res.json();
+
+    if (!res.ok || result.status !== 'success') {
+      throw new Error(result.message || 'Image upload failed');
+    }
+
+    return result.url; // Cloudinary secure_url
+  }
+
+  function collectEventData(status, imagePath) {
+    const checkedStatus = form.querySelector('input[name="eventStatus"]:checked');
+
+    // Combine the date + time inputs into a single JS Date. The Firestore
+    // SDK converts a Date automatically into a Timestamp on write.
+    const eventDateTime = dateInput.value
+      ? new Date(`${dateInput.value}T${document.getElementById('eventTime').value || '00:00'}:00`)
+      : null;
+
+    return {
+      name: titleInput.value.trim(),
+      description: document.getElementById('eventDescription').value.trim(),
+      eventDate: eventDateTime,
+      venue: venueInput.value,
+      price: Number(priceInput.value) || 0,
+      status: status || (checkedStatus ? checkedStatus.value : 'Draft'),
+      image: imagePath,
+      // Not part of the sample document you shared, but kept here in case
+      // you're tracking seat limits separately (e.g. for the capacity bar
+      // on the events list) — drop this line if it's not needed.
+      capacity: Number(capacityInput.value) || 0,
+      createdAt: serverTimestamp(),
+    };
+  }
+
+  async function handleFormSubmit(status) {
+    if (!currentUser) {
+      showStatus('error', 'You must be signed in as an admin to add events.');
+      return;
+    }
+    if (!validate()) return;
+
+    setSaving(true);
+    showStatus('info', 'Saving event...');
+
+    try {
+      const imagePath = await uploadBannerIfPresent();
+      const eventData = collectEventData(status, imagePath);
+      await addDoc(collection(db, 'events'), eventData);
+
+      showStatus('success', 'Event saved. Redirecting...');
+      setTimeout(() => {
+        window.location.href = 'view-all-events.html';
+      }, 600);
+    } catch (err) {
+      console.error('Failed to save event:', err);
+      showStatus('error', `Couldn't save the event: ${err.message || 'Unknown error'}`);
+      setSaving(false);
+    }
+  }
+
+  saveDraftBtn.addEventListener('click', () => {
+    handleFormSubmit('Draft');
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    handleFormSubmit('upcoming');
+  });
+
+  updateSummary();
+</script>
+
+</body>
+</html>
