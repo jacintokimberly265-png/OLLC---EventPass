@@ -112,14 +112,34 @@
 
   /* Banner upload */
   .banner-drop{
-    border:1.5px dashed #d3d3e0;
-    border-radius:12px;
-    background:#fbfbfd;
-    padding:22px;
-    text-align:center;
-    cursor:pointer;
-    transition:border-color .15s ease, background .15s ease;
-  }
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  border:1.5px dashed #d3d3e0;
+  border-radius:12px;
+  background:#fbfbfd;
+  padding:22px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+  box-sizing:border-box;
+}
+
+.banner-drop{
+  display:block;
+  width:100%;
+  border:1.5px dashed #d3d3e0;
+  border-radius:12px;
+  background:#fbfbfd;
+  padding:22px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+  box-sizing:border-box;
+}
+
   .banner-drop:hover{ border-color:#7c6cf0; background:#f7f6ff; }
   .banner-drop i{ font-size:20px; color:#9c93f2; }
   .banner-drop .t{ font-size:13px; font-weight:600; color:#33333f; margin-top:8px; }
