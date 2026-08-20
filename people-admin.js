@@ -25,31 +25,22 @@ import {
 
 // ---------------------------------------------------------------------------
 // ACCOUNT CREATION
-// Creating a user with createUserWithEmailAndPassword() on the DEFAULT app
-// automatically signs the browser in as that new user — which would kick you,
-// the admin, out of your own session. getSecondaryAuth() (from
-// firebase-config.js) hands back a second, separate Firebase app instance
-// just for this, so your main admin session is untouched.
 // ---------------------------------------------------------------------------
 async function createLoginAccount(email, password) {
   const secondaryAuth = getSecondaryAuth();
   const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
   const uid = cred.user.uid;
-  await signOutSecondary(secondaryAuth); // don't leave the secondary app signed in
+  await signOutSecondary(secondaryAuth);
   return uid;
 }
 
 // ---------------------------------------------------------------------------
 // ACTIVITY LOG
-// Every meaningful action on this page (add/edit/archive/restore/delete)
-// writes an entry here: what happened, to whom, and which logged-in admin
-// did it. Failures to log never block the actual action — losing an audit
-// entry is better than blocking someone's work.
 // ---------------------------------------------------------------------------
 async function logActivity(action, target, details = "") {
   try {
     await addDoc(collection(db, "activityLogs"), {
-      action, // "added" | "edited" | "archived" | "restored" | "deleted"
+      action,
       targetId: target.id || null,
       targetName: target.name || "",
       targetRole: target.role || "",
@@ -65,10 +56,6 @@ async function logActivity(action, target, details = "") {
 
 // ---------------------------------------------------------------------------
 // ENABLE / DISABLE THE PERSON'S FIREBASE AUTH ACCOUNT
-// Calls our own Vercel API route (/api/set-user-disabled), which uses the
-// Admin SDK server-side — this is the one thing the browser SDK genuinely
-// cannot do for another user's account. Throws on failure so callers can
-// decide whether to still proceed with the Firestore status change.
 // ---------------------------------------------------------------------------
 async function setAuthAccountDisabled(targetUid, disabled) {
   const idToken = await auth.currentUser.getIdToken();
@@ -97,7 +84,7 @@ let allEvents = [];
 let usersByUid = {};
 let currentRoleFilter = "all";
 let currentSearch = "";
-let viewMode = "active"; // "active" | "archived"
+let viewMode = "active";
 
 // ---------------------------------------------------------------------------
 // DOM REFS
@@ -114,6 +101,7 @@ const fullNameInput = document.getElementById("fullName");
 const emailInput = document.getElementById("email");
 const roleSelect = document.getElementById("roleSelect");
 const eventSelect = document.getElementById("eventSelect");
+const assignedEventField = document.getElementById("assignedEventField");
 const createLoginCheck = document.getElementById("createLoginCheck");
 const loginPasswordField = document.getElementById("loginPasswordField");
 const tempPasswordInput = document.getElementById("tempPassword");
@@ -135,7 +123,24 @@ const statStaff = document.getElementById("statStaff");
 const statLogins = document.getElementById("statLogins");
 
 // ---------------------------------------------------------------------------
-// LOAD EVENTS (for the "Assigned Event" dropdown)
+// ROLE-BASED "ASSIGNED EVENT" VISIBILITY
+// Admins aren't tied to a single event — only staff (who scan tickets at
+// a specific event's check-in) need one. Hides the field entirely for
+// Admin, and drops the browser's native "required" validation with it.
+// ---------------------------------------------------------------------------
+function updateAssignedEventVisibility() {
+  const isStaff = roleSelect.value === "staff";
+  assignedEventField.style.display = isStaff ? "block" : "none";
+  eventSelect.required = isStaff;
+  if (!isStaff) {
+    eventSelect.value = "";
+  }
+}
+
+roleSelect.addEventListener("change", updateAssignedEventVisibility);
+
+// ---------------------------------------------------------------------------
+// LOAD EVENTS
 // ---------------------------------------------------------------------------
 async function loadEvents() {
   const snap = await getDocs(collection(db, "events"));
@@ -151,23 +156,22 @@ async function loadEvents() {
 }
 
 // ---------------------------------------------------------------------------
-// LOAD USERS MAP (for "Last Login" lookups on people with hasLogin: true)
+// LOAD USERS MAP
 // ---------------------------------------------------------------------------
 async function loadUsersMap() {
   const snap = await getDocs(collection(db, "users"));
   usersByUid = {};
   snap.docs.forEach((d) => {
-    // The doc ID itself is the uid in your schema — not a separate field.
     usersByUid[d.id] = { docId: d.id, ...d.data() };
   });
 }
 
 // ---------------------------------------------------------------------------
-// LOAD ACTIVITY LOG (most recent 20 entries)
+// LOAD ACTIVITY LOG
 // ---------------------------------------------------------------------------
 async function loadActivityLog() {
   const logBody = document.getElementById("activityLogBody");
-  if (!logBody) return; // panel not on this page
+  if (!logBody) return;
 
   const q = query(collection(db, "activityLogs"), orderBy("timestamp", "desc"), limit(20));
   const snap = await getDocs(q);
@@ -200,7 +204,7 @@ async function loadActivityLog() {
 }
 
 // ---------------------------------------------------------------------------
-// LOAD PEOPLE (eventStaff collection)
+// LOAD PEOPLE
 // ---------------------------------------------------------------------------
 async function loadPeople() {
   const q = query(collection(db, "eventStaff"), orderBy("createdAt", "desc"));
@@ -284,7 +288,7 @@ function renderTable() {
             </div>
           </td>
           <td><span class="role-badge role-${p.role}">${p.role === "admin" ? "Admin" : "Staff"}</span></td>
-          <td>${p.eventName || "—"}</td>
+          <td>${p.role === "admin" ? "—" : (p.eventName || "—")}</td>
           <td><span class="login-badge ${p.hasLogin ? "login-yes" : "login-no"}">${p.hasLogin ? "Has Login" : "No Login"}</span></td>
           <td>${lastLoginDisplay}</td>
           <td>${formatDate(p.createdAt)}</td>
@@ -332,6 +336,7 @@ function openAddModal() {
   tempPasswordInput.required = false;
   emailInput.disabled = false;
   createLoginCheck.disabled = false;
+  updateAssignedEventVisibility();
   modalOverlay.classList.add("open");
 }
 
@@ -346,14 +351,13 @@ function openEditModal(docId) {
   roleSelect.value = person.role || "";
   eventSelect.value = person.eventId || "";
 
-  // Once an account has a login, don't let this form re-trigger account
-  // creation or change the email tied to that login — keep it simple here.
   createLoginCheck.checked = !!person.hasLogin;
   createLoginCheck.disabled = !!person.hasLogin;
   emailInput.disabled = !!person.hasLogin;
   loginPasswordField.classList.remove("show");
   tempPasswordInput.required = false;
 
+  updateAssignedEventVisibility();
   modalOverlay.classList.add("open");
 }
 
@@ -385,8 +389,13 @@ personForm.addEventListener("submit", async (e) => {
   const name = fullNameInput.value.trim();
   const email = emailInput.value.trim();
   const role = roleSelect.value;
-  const eventId = eventSelect.value;
-  const eventObj = allEvents.find((ev) => ev.id === eventId);
+
+  // Admins aren't tied to an event — only staff are.
+  const isStaff = role === "staff";
+  const eventId = isStaff ? eventSelect.value : "";
+  const eventObj = isStaff ? allEvents.find((ev) => ev.id === eventId) : null;
+  const eventName = isStaff ? (eventObj ? eventObj.name : "") : "";
+
   const wantsLogin = createLoginCheck.checked && !createLoginCheck.disabled;
 
   const saveBtn = document.getElementById("saveBtn");
@@ -408,15 +417,11 @@ personForm.addEventListener("submit", async (e) => {
       uid = await createLoginAccount(email, password);
       hasLogin = true;
 
-      // Mirror into your existing `users` collection so the rest of the app's
-      // role checks (login, route guards, etc.) recognize this person.
-      // No `status` field on creation — matches how your normal signup.js
-      // creates attendee accounts (absent status = not suspended).
       await setDoc(doc(db, "users", uid), {
         uid,
         name,
         email,
-        role, // "admin" or "staff"
+        role,
         createdAt: serverTimestamp(),
       });
     }
@@ -426,14 +431,12 @@ personForm.addEventListener("submit", async (e) => {
       email,
       role,
       eventId,
-      eventName: eventObj ? eventObj.name : "",
+      eventName,
       hasLogin,
       ...(uid ? { uid } : {}),
     };
 
     if (docId) {
-      // Editing: don't overwrite hasLogin/uid if it already had a login,
-      // and don't touch status here — archiving/restoring is handled separately.
       await updateDoc(doc(db, "eventStaff", docId), payload);
       await logActivity("edited", { id: docId, name, role });
     } else {
@@ -463,16 +466,6 @@ personForm.addEventListener("submit", async (e) => {
 
 // ---------------------------------------------------------------------------
 // ARCHIVE / RESTORE / PERMANENT DELETE
-//
-// Archiving is a soft delete: the record stays in Firestore with
-// status: "archived", so you can restore it later if you need that person
-// again. Nothing about their login account changes when archived — if they
-// have a login (hasLogin: true), it still works. Archiving only removes
-// them from your active Event Staff list here.
-//
-// Permanent delete (only available from the archived view) removes the
-// eventStaff record for good. It still does NOT delete their Auth account —
-// that needs a Cloud Function with the Admin SDK, same limitation as before.
 // ---------------------------------------------------------------------------
 async function handleArchive(docId) {
   const person = allPeople.find((p) => p.id === docId);
@@ -503,9 +496,6 @@ async function handleRestore(docId) {
   try {
     if (person?.hasLogin && person?.uid) {
       await setAuthAccountDisabled(person.uid, false);
-      // Delete the status field rather than setting "active" — your normal
-      // signup flow never writes a status field at all, so this puts the
-      // account back to the exact same state a fresh signup leaves it in.
       await updateDoc(doc(db, "users", person.uid), { status: deleteField() });
     }
     await updateDoc(doc(db, "eventStaff", docId), {
