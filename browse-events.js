@@ -1,14 +1,13 @@
-import { auth, db } from './firebase-config.js';
 import {
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import {
+    auth,
+    db,
+    onAuthStateChanged,
     collection,
     query,
     where,
     orderBy,
     getDocs
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+} from './firebase-config.js';
 
 // NOTE: sidebar profile loading (avatar/name) was removed from this file —
 // the profile block no longer exists in browse-events.html's sidebar
