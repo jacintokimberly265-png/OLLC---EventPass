@@ -80,3 +80,4 @@ service-account*.json
 .env.*.local
 .vercel
 .env*
+!.env.example
