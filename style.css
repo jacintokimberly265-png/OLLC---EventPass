@@ -3869,8 +3869,20 @@ body.dashboard-page .stat-card {
     background-color: #3B6BFF; /* var(--blue-1) */
 }
 
-.home-events__status--active {
+.home-events__status--ongoing {
     background-color: #22C58B; /* var(--green) */
+}
+
+.event-mini__dot--ongoing {
+    background: #22c55e; /* green: happening now / open */
+}
+
+.event-mini__dot--upcoming {
+    background: #eab308; /* yellow: not started yet */
+}
+
+.event-mini__dot--ended {
+    background: #9ca3af; /* gray: closed */
 }
 
 .home-events__info {
