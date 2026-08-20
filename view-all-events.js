@@ -131,7 +131,7 @@ function renderEvents() {
         const id = card.dataset.id;
 
         card.querySelector('.js-edit-event')?.addEventListener('click', () => {
-            window.location.href = `add-event.html?id=${encodeURIComponent(id)}`;
+            window.location.href = `add-new-event.html?id=${encodeURIComponent(id)}`;
         });
 
         card.querySelector('.js-view-event')?.addEventListener('click', () => {
