@@ -1611,3 +1611,194 @@ body.reg-page {
 @media (max-width: 900px) {
   .venue-grid { grid-template-columns: 1fr; }
 }
+
+/* --- add-new-events --- */
+
+/* add-new-event.css
+   Page-specific styles for the Add/Edit Event form.
+   Reuses .primary-btn / .content / .topbar / sidebar classes from
+   admin-style.css so this page stays visually consistent with the rest
+   of the dashboard — this file only adds what's unique to this page. */
+
+.form-shell{
+  display:grid;
+  grid-template-columns: 1fr 320px;
+  gap:24px;
+  align-items:start;
+}
+@media (max-width: 980px){
+  .form-shell{ grid-template-columns: 1fr; }
+}
+
+.form-card{
+  background:#fff;
+  border:1px solid #e6e6ec;
+  border-radius:14px;
+  padding:24px;
+  margin-bottom:20px;
+}
+.form-card__title{
+  font-size:15px;
+  font-weight:700;
+  margin:0 0 4px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.form-card__title i{ color:#7c6cf0; font-size:14px; }
+.form-card__hint{
+  font-size:13px;
+  color:#8a8a99;
+  margin:0 0 18px;
+}
+
+.field-row{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:16px;
+}
+.field-row + .field-row{ margin-top:16px; }
+@media (max-width: 620px){
+  .field-row{ grid-template-columns: 1fr; }
+}
+
+.field{ display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+.field:last-child{ margin-bottom:0; }
+.field label{
+  font-size:13px;
+  font-weight:600;
+  color:#33333f;
+}
+.field .optional{ font-weight:400; color:#a3a3b0; }
+
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="date"],
+.field input[type="time"],
+.field select,
+.field textarea{
+  border:1px solid #dcdce6;
+  border-radius:9px;
+  padding:10px 12px;
+  font-size:14px;
+  font-family:inherit;
+  color:#222230;
+  background:#fbfbfd;
+  outline:none;
+  transition:border-color .15s ease, background .15s ease;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus{
+  border-color:#7c6cf0;
+  background:#fff;
+}
+.field textarea{ resize:vertical; min-height:90px; }
+
+.status-toggle{
+  display:flex;
+  gap:8px;
+}
+.status-toggle input{ display:none; }
+.status-toggle label{
+  flex:1;
+  text-align:center;
+  padding:9px 10px;
+  border:1px solid #dcdce6;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:600;
+  color:#6b6b78;
+  cursor:pointer;
+  transition:all .15s ease;
+}
+.status-toggle input:checked + label{
+  border-color:#7c6cf0;
+  background:#f1eefe;
+  color:#5a45e6;
+}
+
+/* Banner upload */
+.banner-drop{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  border:1.5px dashed #d3d3e0;
+  border-radius:12px;
+  background:#fbfbfd;
+  padding:22px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+  box-sizing:border-box;
+}
+.banner-drop:hover{ border-color:#7c6cf0; background:#f7f6ff; }
+.banner-drop i{ font-size:20px; color:#9c93f2; }
+.banner-drop .t{ font-size:13px; font-weight:600; color:#33333f; margin-top:8px; }
+.banner-drop .d{ font-size:12px; color:#9a9aa8; margin-top:2px; }
+.banner-preview{
+  width:100%;
+  aspect-ratio: 16/7;
+  border-radius:12px;
+  background-size:contain;
+  background-repeat:no-repeat;
+  background-position:center;
+  background-color:#f3f2fb;
+  display:none;
+  margin-bottom:12px;
+  border:1px solid #e6e6ec;
+}
+
+/* Sticky summary sidebar */
+.summary-card{
+  position:sticky;
+  top:20px;
+}
+.summary-list{ list-style:none; margin:0; padding:0; }
+.summary-list li{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 0;
+  border-bottom:1px solid #f0f0f4;
+  font-size:13px;
+}
+.summary-list li:last-child{ border-bottom:none; }
+.summary-list .k{ color:#8a8a99; }
+.summary-list .v{ font-weight:600; color:#2a2a35; text-align:right; }
+
+.form-actions{
+  display:flex;
+  gap:10px;
+  margin-top:4px;
+}
+.ghost-btn{
+  flex:1;
+  background:#fff;
+  border:1px solid #dcdce6;
+  color:#4a4a58;
+  border-radius:9px;
+  padding:11px 14px;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+}
+.ghost-btn:hover{ background:#f7f7fa; }
+.form-actions .primary-btn{
+  flex:1;
+  justify-content:center;
+}
+
+.field-error{
+  font-size:12px;
+  color:#e0524d;
+  display:none;
+}
+.field.has-error input,
+.field.has-error select,
+.field.has-error textarea{
+  border-color:#e0524d;
+}
+.field.has-error .field-error{ display:block; }
