@@ -1,21 +1,10 @@
 import { auth, db } from './firebase-config.js';
 import {
-    onAuthStateChanged,
-    signOut,
-    deleteUser
+    onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
     doc,
-    getDoc,
-    setDoc,
-    updateDoc,
-    collection,
-    query,
-    where,
-    orderBy,
-    limit,
-    getDocs,
-    serverTimestamp
+    getDoc
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const sidebarAvatar = document.getElementById('sidebarAvatar');

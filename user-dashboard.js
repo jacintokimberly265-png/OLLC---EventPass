@@ -217,6 +217,14 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+// NOTE: this is the single source of truth for the "Enter in search box ->
+// go to browse-events.html?search=..." behavior. user-dashboard.html also
+// has an inline <script> block that does the exact same thing on the same
+// #dashboardSearch element — remove that inline block so this listener
+// isn't attached twice. Right now both fire on every Enter keypress with
+// an identical resulting URL, so it's harmless today, but it's duplicate
+// logic that will silently drift out of sync if either copy is ever
+// edited without the other.
 if (dashboardSearch) {
   dashboardSearch.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;

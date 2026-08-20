@@ -15,6 +15,13 @@ import {
 // markup (logo-only sidebar now). If that ever comes back, use a shared
 // sidebar-profile.js module rather than duplicating this fetch per page.
 
+// Guards loadScriptJs() so script.js is only ever injected once, even if
+// onAuthStateChanged fires more than once (e.g. a token refresh). Without
+// this, a second fire would append another <script src="script.js">, and
+// script.js would run twice against the DOM — same class of bug as
+// leaving a static <script src="script.js"> tag in browse-events.html.
+let scriptJsLoaded = false;
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         // Not logged in — send back to login
@@ -77,6 +84,9 @@ async function loadEvents() {
 }
 
 function loadScriptJs() {
+    if (scriptJsLoaded) return;
+    scriptJsLoaded = true;
+
     const script = document.createElement('script');
     script.src = 'script.js';
     document.body.appendChild(script);

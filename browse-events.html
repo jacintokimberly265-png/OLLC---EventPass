@@ -63,8 +63,14 @@
     </main>
 </div>
 
-<script src="script.js"></script>
-
+<!--
+    script.js is intentionally NOT statically included here. browse-events.js
+    (module below) waits for auth + Firestore data (window.EVENTS) before
+    injecting script.js dynamically via loadScriptJs(). A static tag here
+    would run script.js immediately on page load, before window.EVENTS
+    exists, causing it to execute a second time (duplicated cards/handlers)
+    once browse-events.js injects it again with real data.
+-->
 <script type="module" src="browse-events.js"></script>
 </body>
 </html>
