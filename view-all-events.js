@@ -87,27 +87,33 @@ function escapeHtml(str) {
 }
 
 // ---- Banner preview modal (used by the "View" eye icon) ----
-// Reuses the existing .modal-overlay / .modal-box classes from
-// style.css (originally built for the change-password modal) so no
-// new global CSS is required — just a small inline style block below
-// for the image itself.
+// Fully inline-styled so it renders correctly regardless of which
+// stylesheet the page loads (this page only loads admin-style.css,
+// which has no .modal-overlay/.modal-box rules — those only exist
+// in style.css, used by the public/user pages).
 function openBannerPreview(name, bannerUrl) {
     let overlay = document.getElementById('bannerPreviewModal');
 
     if (!overlay) {
         overlay = document.createElement('div');
         overlay.id = 'bannerPreviewModal';
-        overlay.className = 'modal-overlay';
+        overlay.style.cssText = `
+            display:flex; position:fixed; inset:0; z-index:2000;
+            align-items:center; justify-content:center;
+            background:rgba(0,0,0,0.65);
+        `;
         overlay.innerHTML = `
-            <div class="modal-box" style="max-width:560px;">
-                <div class="modal-header">
-                    <h3 id="bannerPreviewTitle"></h3>
-                    <button type="button" class="modal-close" id="bannerPreviewClose">
+            <div style="background:#fff; border-radius:14px; padding:20px;
+                        width:90%; max-width:560px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h3 id="bannerPreviewTitle" style="margin:0; font-size:16px; color:#160f45;"></h3>
+                    <button type="button" id="bannerPreviewClose"
+                            style="background:none; border:none; font-size:18px; cursor:pointer; color:#6b7189;">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
                 <img id="bannerPreviewImg" src="" alt=""
-                     style="width:100%; max-height:70vh; object-fit:contain; border-radius:10px; display:block; background:#0000001a;">
+                     style="width:100%; max-height:70vh; object-fit:contain; border-radius:10px; display:block; background:#f0f0f0;">
             </div>
         `;
         document.body.appendChild(overlay);
@@ -118,15 +124,15 @@ function openBannerPreview(name, bannerUrl) {
         });
     }
 
+    overlay.style.display = 'flex';
     overlay.querySelector('#bannerPreviewTitle').textContent = name || 'Event Banner';
     overlay.querySelector('#bannerPreviewImg').src = bannerUrl || '';
     overlay.querySelector('#bannerPreviewImg').alt = name || 'Event banner';
-    overlay.classList.add('open');
 }
 
 function closeBannerPreview() {
     const overlay = document.getElementById('bannerPreviewModal');
-    if (overlay) overlay.classList.remove('open');
+    if (overlay) overlay.style.display = 'none';
 }
 
 function renderEvents() {
@@ -177,8 +183,8 @@ function renderEvents() {
             window.location.href = `add-new-event.html?id=${encodeURIComponent(id)}`;
         });
 
-        // CHANGED: "View" now opens a banner image preview modal instead
-        // of navigating to event-details.html.
+        // "View" opens a banner image preview modal instead of
+        // navigating to event-details.html.
         card.querySelector('.js-view-event')?.addEventListener('click', () => {
             const event = allEvents.find(e => e.id === id);
             if (!event) return;
