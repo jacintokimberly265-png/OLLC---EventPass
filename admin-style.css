@@ -22,7 +22,114 @@
   --green-bg:#e9f9f2;
   /* soft accent tint, replaces the calendar's old --blue-50 hover tint */
   --accent-tint:#ffe6ee;
+
+  /* --- aliases so venues-style.css's variable names resolve --- */
+  --panel: var(--card);
+  --panel-border: var(--border);
+  --text: var(--ink-900);
+  --text-faint: var(--ink-500);
+  --red: var(--danger);
+  --red-bg: var(--danger-bg);
+
+  /* --- add-new-event / view-all-events tokens --- */
+  --form-card-bg:#ffffff;
+  --form-border:#e6e6ec;
+  --form-border-soft:#f0f0f4;
+  --accent-purple:#7c6cf0;
+  --accent-purple-light:#9c93f2;
+  --accent-purple-dark:#5a45e6;
+  --accent-purple-tint:#f1eefe;
+  --accent-purple-tint-soft:#f7f6ff;
+  --accent-purple-bg-2:#f3f2fb;
+  --text-strong:#222230;
+  --text-muted:#8a8a99;
+  --text-faint2:#a3a3b0;
+  --label-text:#33333f;
+  --input-bg:#fbfbfd;
+  --toggle-text:#6b6b78;
+  --ghost-hover-bg:#f7f7fa;
 }
+
+/* ============================================
+   DARK THEME OVERRIDES
+   Applied when <html data-theme="dark">, set by admin-theme.js.
+   Only the "light surface" tokens need overriding — the sidebar/nav
+   chrome is already dark navy by design across every admin page.
+   ============================================ */
+html[data-theme="dark"]{
+  --surface:#0f1330;
+  --card:#171b3d;
+  --border:#2a2f57;
+  --ink-900:#eef0fb;
+  --ink-500:#9aa0cf;
+  --ink-300:#3a3f6b;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 30px -14px rgba(0,0,0,.55);
+  --accent-tint:#2a1830;
+  --danger-bg:#3a1f1c;
+  --amber-bg:#332a12;
+  --green-bg:#0f2e24;
+  --panel: var(--card);
+  --panel-border: var(--border);
+  --text: var(--ink-900);
+  --text-faint: var(--ink-500);
+  --red-bg: var(--danger-bg);
+
+  /* --- add-new-event / view-all-events dark overrides --- */
+  --form-card-bg: var(--card);
+  --form-border: var(--border);
+  --form-border-soft: var(--border);
+  --accent-purple-tint:#241d3d;
+  --accent-purple-tint-soft:#201a38;
+  --accent-purple-bg-2:#201a38;
+  --text-strong: var(--ink-900);
+  --text-muted: var(--ink-500);
+  --text-faint2: var(--ink-500);
+  --label-text: var(--ink-900);
+  --input-bg:#1c2049;
+  --toggle-text: var(--ink-500);
+  --ghost-hover-bg:#1c2049;
+}
+
+/* theme toggle used on settings.html */
+.theme-switcher{
+  display:flex;
+  gap:10px;
+  margin-top:6px;
+}
+.theme-option{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  padding:20px 14px;
+  border:1.5px solid var(--border);
+  border-radius:14px;
+  background:var(--card);
+  cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.theme-option i{ font-size:20px; color:var(--ink-500); }
+.theme-option span{ font-size:13px; font-weight:700; color:var(--ink-900); }
+.theme-option:hover{ border-color:var(--pink-400); }
+.theme-option.active{
+  border-color:var(--crimson-600);
+  background:var(--accent-tint);
+}
+.theme-option.active i,
+.theme-option.active span{ color:var(--crimson-600); }
+
+.settings-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 22px;
+  border-bottom:1px solid var(--border);
+}
+.settings-row:last-child{ border-bottom:none; }
+.settings-row .label{ font-weight:700; font-size:13.5px; color:var(--ink-900); }
+.settings-row .sub{ font-size:12px; color:var(--ink-500); margin-top:2px; }
+
 *{box-sizing:border-box; margin:0; padding:0;}
 html{
   background:var(--navy-950);
@@ -1598,7 +1705,7 @@ body.reg-page {
   background: var(--panel);
   color: var(--text);
 }
-.venue-actions .btn:hover { background: #1c1d2c; }
+.venue-actions .btn:hover { background: var(--surface); }
 .venue-actions .btn.danger { color: var(--red); border-color: rgba(224, 90, 90, 0.35); }
 .venue-actions .btn.danger:hover { background: var(--red-bg); }
 
@@ -1622,9 +1729,8 @@ body.reg-page {
 
 /* add-new-event.css
    Page-specific styles for the Add/Edit Event form.
-   Reuses .primary-btn / .content / .topbar / sidebar classes from
-   admin-style.css so this page stays visually consistent with the rest
-   of the dashboard — this file only adds what's unique to this page. */
+   Now themed via CSS variables (see :root and [data-theme="dark"]
+   blocks above) so it responds to the site-wide dark mode toggle. */
 
 .form-shell{
   display:grid;
@@ -1637,8 +1743,8 @@ body.reg-page {
 }
 
 .form-card{
-  background:#fff;
-  border:1px solid #e6e6ec;
+  background:var(--form-card-bg);
+  border:1px solid var(--form-border);
   border-radius:14px;
   padding:24px;
   margin-bottom:20px;
@@ -1650,11 +1756,12 @@ body.reg-page {
   display:flex;
   align-items:center;
   gap:8px;
+  color:var(--text-strong);
 }
-.form-card__title i{ color:#7c6cf0; font-size:14px; }
+.form-card__title i{ color:var(--accent-purple); font-size:14px; }
 .form-card__hint{
   font-size:13px;
-  color:#8a8a99;
+  color:var(--text-muted);
   margin:0 0 18px;
 }
 
@@ -1673,9 +1780,9 @@ body.reg-page {
 .field label{
   font-size:13px;
   font-weight:600;
-  color:#33333f;
+  color:var(--label-text);
 }
-.field .optional{ font-weight:400; color:#a3a3b0; }
+.field .optional{ font-weight:400; color:var(--text-faint2); }
 
 .field input[type="text"],
 .field input[type="number"],
@@ -1683,21 +1790,21 @@ body.reg-page {
 .field input[type="time"],
 .field select,
 .field textarea{
-  border:1px solid #dcdce6;
+  border:1px solid var(--form-border);
   border-radius:9px;
   padding:10px 12px;
   font-size:14px;
   font-family:inherit;
-  color:#222230;
-  background:#fbfbfd;
+  color:var(--text-strong);
+  background:var(--input-bg);
   outline:none;
   transition:border-color .15s ease, background .15s ease;
 }
 .field input:focus,
 .field select:focus,
 .field textarea:focus{
-  border-color:#7c6cf0;
-  background:#fff;
+  border-color:var(--accent-purple);
+  background:var(--form-card-bg);
 }
 .field textarea{ resize:vertical; min-height:90px; }
 
@@ -1710,18 +1817,18 @@ body.reg-page {
   flex:1;
   text-align:center;
   padding:9px 10px;
-  border:1px solid #dcdce6;
+  border:1px solid var(--form-border);
   border-radius:9px;
   font-size:13px;
   font-weight:600;
-  color:#6b6b78;
+  color:var(--toggle-text);
   cursor:pointer;
   transition:all .15s ease;
 }
 .status-toggle input:checked + label{
-  border-color:#7c6cf0;
-  background:#f1eefe;
-  color:#5a45e6;
+  border-color:var(--accent-purple);
+  background:var(--accent-purple-tint);
+  color:var(--accent-purple-dark);
 }
 
 /* Banner upload */
@@ -1731,19 +1838,19 @@ body.reg-page {
   align-items:center;
   justify-content:center;
   width:100%;
-  border:1.5px dashed #d3d3e0;
+  border:1.5px dashed var(--form-border);
   border-radius:12px;
-  background:#fbfbfd;
+  background:var(--input-bg);
   padding:22px;
   text-align:center;
   cursor:pointer;
   transition:border-color .15s ease, background .15s ease;
   box-sizing:border-box;
 }
-.banner-drop:hover{ border-color:#7c6cf0; background:#f7f6ff; }
-.banner-drop i{ font-size:20px; color:#9c93f2; }
-.banner-drop .t{ font-size:13px; font-weight:600; color:#33333f; margin-top:8px; }
-.banner-drop .d{ font-size:12px; color:#9a9aa8; margin-top:2px; }
+.banner-drop:hover{ border-color:var(--accent-purple); background:var(--accent-purple-tint-soft); }
+.banner-drop i{ font-size:20px; color:var(--accent-purple-light); }
+.banner-drop .t{ font-size:13px; font-weight:600; color:var(--text-strong); margin-top:8px; }
+.banner-drop .d{ font-size:12px; color:var(--text-muted); margin-top:2px; }
 .banner-preview{
   width:100%;
   aspect-ratio: 16/7;
@@ -1751,10 +1858,10 @@ body.reg-page {
   background-size:contain;
   background-repeat:no-repeat;
   background-position:center;
-  background-color:#f3f2fb;
+  background-color:var(--accent-purple-bg-2);
   display:none;
   margin-bottom:12px;
-  border:1px solid #e6e6ec;
+  border:1px solid var(--form-border);
 }
 
 /* Sticky summary sidebar */
@@ -1768,12 +1875,12 @@ body.reg-page {
   justify-content:space-between;
   gap:10px;
   padding:9px 0;
-  border-bottom:1px solid #f0f0f4;
+  border-bottom:1px solid var(--form-border-soft);
   font-size:13px;
 }
 .summary-list li:last-child{ border-bottom:none; }
-.summary-list .k{ color:#8a8a99; }
-.summary-list .v{ font-weight:600; color:#2a2a35; text-align:right; }
+.summary-list .k{ color:var(--text-muted); }
+.summary-list .v{ font-weight:600; color:var(--text-strong); text-align:right; }
 
 .form-actions{
   display:flex;
@@ -1782,16 +1889,16 @@ body.reg-page {
 }
 .ghost-btn{
   flex:1;
-  background:#fff;
-  border:1px solid #dcdce6;
-  color:#4a4a58;
+  background:var(--form-card-bg);
+  border:1px solid var(--form-border);
+  color:var(--text-muted);
   border-radius:9px;
   padding:11px 14px;
   font-size:14px;
   font-weight:600;
   cursor:pointer;
 }
-.ghost-btn:hover{ background:#f7f7fa; }
+.ghost-btn:hover{ background:var(--ghost-hover-bg); }
 .form-actions .primary-btn{
   flex:1;
   justify-content:center;
@@ -1799,12 +1906,12 @@ body.reg-page {
 
 .field-error{
   font-size:12px;
-  color:#e0524d;
+  color:var(--danger);
   display:none;
 }
 .field.has-error input,
 .field.has-error select,
 .field.has-error textarea{
-  border-color:#e0524d;
+  border-color:var(--danger);
 }
 .field.has-error .field-error{ display:block; }
