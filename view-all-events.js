@@ -135,6 +135,62 @@ function closeBannerPreview() {
     if (overlay) overlay.style.display = 'none';
 }
 
+// ---- Delete confirmation modal (used by the trash icon) ----
+// Replaces the native confirm() popup with a styled modal matching
+// the banner preview above. Returns a Promise<boolean> so the caller
+// can `await` the user's choice the same way confirm() worked.
+function confirmDeleteModal(eventName) {
+    return new Promise((resolve) => {
+        let overlay = document.getElementById('deleteConfirmModal');
+        if (overlay) overlay.remove(); // always rebuild so the name/handlers are fresh
+
+        overlay = document.createElement('div');
+        overlay.id = 'deleteConfirmModal';
+        overlay.style.cssText = `
+            display:flex; position:fixed; inset:0; z-index:2100;
+            align-items:center; justify-content:center;
+            background:rgba(0,0,0,0.65);
+        `;
+        overlay.innerHTML = `
+            <div style="background:#fff; border-radius:14px; padding:24px;
+                        width:90%; max-width:400px; box-shadow:0 20px 50px rgba(0,0,0,0.4); text-align:center;">
+                <div style="width:48px; height:48px; border-radius:50%; margin:0 auto 14px;
+                            background:#fdeef2; display:flex; align-items:center; justify-content:center;">
+                    <i class="fa-solid fa-trash" style="color:#e0345c; font-size:18px;"></i>
+                </div>
+                <h3 style="margin:0 0 8px; font-size:16px; color:#160f45;">Delete this event?</h3>
+                <p style="margin:0 0 22px; font-size:13.5px; color:#6b7189; line-height:1.5;">
+                    <strong style="color:#160f45;">${escapeHtml(eventName || 'This event')}</strong> will be permanently removed. This can't be undone.
+                </p>
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button type="button" id="deleteCancelBtn"
+                            style="flex:1; padding:10px 16px; border-radius:8px; border:1px solid #e7e8f2;
+                                   background:#fff; color:#160f45; font-weight:600; font-size:13.5px; cursor:pointer;">
+                        Cancel
+                    </button>
+                    <button type="button" id="deleteConfirmBtn"
+                            style="flex:1; padding:10px 16px; border-radius:8px; border:none;
+                                   background:#e0345c; color:#fff; font-weight:600; font-size:13.5px; cursor:pointer;">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const cleanup = (result) => {
+            overlay.remove();
+            resolve(result);
+        };
+
+        overlay.querySelector('#deleteCancelBtn').addEventListener('click', () => cleanup(false));
+        overlay.querySelector('#deleteConfirmBtn').addEventListener('click', () => cleanup(true));
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) cleanup(false);
+        });
+    });
+}
+
 function renderEvents() {
     if (!eventGrid) return;
 
@@ -191,9 +247,11 @@ function renderEvents() {
             openBannerPreview(event.name, event.banner);
         });
 
+        // "Delete" now uses a styled confirmation modal instead of the
+        // native browser confirm() popup.
         card.querySelector('.js-delete-event')?.addEventListener('click', async () => {
             const event = allEvents.find(e => e.id === id);
-            const confirmed = confirm(`Delete "${event?.name || 'this event'}"? This can't be undone.`);
+            const confirmed = await confirmDeleteModal(event?.name);
             if (!confirmed) return;
 
             try {
