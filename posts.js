@@ -217,25 +217,74 @@ postForm.addEventListener("submit", async (e) => {
 // ---- Real-time sync from Firestore ----
 // Any add/edit/delete (from this tab or any other client) updates `posts`
 // and re-renders automatically — no manual refetch needed.
-const postsQuery = query(postsCol, orderBy("date", "desc"));
+// Started only after the auth guard below confirms an admin session, so we
+// never fire a query the security rules would reject.
+function startPostsListener() {
+  const postsQuery = query(postsCol, orderBy("date", "desc"));
 
+  onSnapshot(
+    postsQuery,
+    (snapshot) => {
+      posts = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+      renderStats();
+      renderTable();
+    },
+    (err) => {
+      console.error("Failed to load posts:", err);
+      postsBody.innerHTML = `
+        <tr class="empty-row">
+          <td colspan="6"><i class="fa-solid fa-triangle-exclamation"></i> Couldn't load posts. Check your connection or Firebase config.</td>
+        </tr>`;
+    }
+  );
+}
+
+// ---- Auth guard ----
+// Mirrors the eventStaff/comments rules: only a signed-in user whose
+// users/{uid} doc has role == 'admin' can see or manage posts. Anyone
+// else gets bounced to the login page before any Firestore call runs.
 postsBody.innerHTML = `
   <tr class="empty-row">
-    <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading posts...</td>
+    <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Checking admin access...</td>
   </tr>`;
 
-onSnapshot(
-  postsQuery,
-  (snapshot) => {
-    posts = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
-    renderStats();
-    renderTable();
-  },
-  (err) => {
-    console.error("Failed to load posts:", err);
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = LOGIN_PAGE;
+    return;
+  }
+
+  try {
+    const userSnap = await getDoc(doc(db, "users", user.uid));
+    const role = userSnap.exists() ? userSnap.data().role : null;
+
+    if (role !== "admin") {
+      window.location.href = LOGIN_PAGE;
+      return;
+    }
+
+    const nameLabel = document.getElementById("adminNameLabel");
+    if (nameLabel) nameLabel.textContent = user.displayName || user.email || "Admin";
+
     postsBody.innerHTML = `
       <tr class="empty-row">
-        <td colspan="6"><i class="fa-solid fa-triangle-exclamation"></i> Couldn't load posts. Check your connection or Firebase config.</td>
+        <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading posts...</td>
       </tr>`;
+    startPostsListener();
+  } catch (err) {
+    console.error("Failed to verify admin access:", err);
+    window.location.href = LOGIN_PAGE;
   }
-);
+});
+
+const logoutBtn = document.getElementById("logoutBtn");
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      await signOut(auth);
+      window.location.href = LOGIN_PAGE;
+    } catch (err) {
+      console.error("Failed to sign out:", err);
+    }
+  });
+}
