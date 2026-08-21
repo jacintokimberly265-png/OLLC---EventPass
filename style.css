@@ -4707,6 +4707,7 @@ body.event-details-embedded .immersive-hero--embedded .container {
     justify-content: center;
     align-items: center;
     flex-shrink: 0;
+    background: #ffffff;
 }
 
 .sidebar__logo-img {

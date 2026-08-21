@@ -1,148 +1,342 @@
-const TICKETS = [
-  { id:"TKT-88213", holder:"Isabelle Cruz", section:"BSIT 3-A", event:"ML Tournament 2026", type:"General", price:150, status:"used" },
-  { id:"TKT-88212", holder:"Marco Villanueva", section:"BSCS 2-B", event:"Battle of the Bands", type:"VIP", price:350, status:"valid" },
-  { id:"TKT-88198", holder:"Angela Reyes", section:"BSA 4-C", event:"Dance Competition — World of Dance", type:"General", price:120, status:"valid" },
-  { id:"TKT-88197", holder:"Kian Dela Torre", section:"BSIT 1-D", event:"Mr & Ms OLLC 2026", type:"General", price:100, status:"voided" },
-  { id:"TKT-88176", holder:"Samantha Ong", section:"BSBA 3-A", event:"ML Tournament 2026", type:"VIP", price:300, status:"used" },
-  { id:"TKT-88174", holder:"Rafael Santos", section:"BSCS 2-A", event:"Battle of the Bands", type:"General", price:150, status:"valid" },
-  { id:"TKT-88160", holder:"Nicole Bautista", section:"BSIT 4-B", event:"Tawag ng Tanghalan OLLC", type:"General", price:100, status:"used" },
-  { id:"TKT-88155", holder:"Josh Fernandez", section:"BSA 1-C", event:"Film Festival OLLC", type:"General", price:130, status:"valid" },
-  { id:"TKT-88140", holder:"Trisha Ramos", section:"BSBA 2-D", event:"Dance Competition — World of Dance", type:"VIP", price:280, status:"used" },
-  { id:"TKT-88132", holder:"Dominic Aquino", section:"BSIT 3-C", event:"ML Tournament 2026", type:"General", price:150, status:"voided" },
-];
+// tickets.js
+// Admin Tickets page — real Firestore data via collectionGroup across
+// every event's tickets subcollection. Requires admin (isAdmin() in
+// firestore.rules allows collectionGroup read across all events/tickets).
+//
+// Type (General/VIP) column removed — no ticket-tier data exists in the
+// schema yet. Section column added — pulled from users/{uid}.course,
+// with a graceful "—" fallback for accounts created before that field
+// existed on signup.
 
+import { protectAdminPage } from "./admin-guard.js";
+import {
+  auth,
+  db,
+  collectionGroup,
+  doc,
+  getDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp,
+} from "./firebase-config.js";
+
+protectAdminPage(() => {
+  initTickets();
+});
+
+const STATUS_META = {
+  issued: { label: "Valid", filterKey: "valid" },
+  used: { label: "Checked In", filterKey: "used" },
+  void: { label: "Voided", filterKey: "void" },
+};
+
+let allTickets = [];
+let userCourseCache = new Map(); // uid -> course string, avoids refetching per row
 let activeFilter = "all";
-let query = "";
+let searchQuery = "";
 let eventFilter = "All events";
 
 const tbody = document.getElementById("table-body");
 const eventSelect = document.getElementById("event-filter");
 
-// populate event filter dropdown
-const uniqueEvents = [...new Set(TICKETS.map(t => t.event))];
-uniqueEvents.forEach(ev => {
-  const opt = document.createElement("option");
-  opt.textContent = ev;
-  eventSelect.appendChild(opt);
-});
-
-function money(n){
-  return "₱" + n.toLocaleString();
+function initTickets() {
+  listenToTickets();
+  wireFilterPills();
+  wireSearch();
+  wireEventFilter();
+  wireExport();
 }
 
-function badge(status){
-  const map = { valid:"Valid", used:"Checked In", voided:"Voided" };
-  return `<span class="badge ${status}"><span class="dot"></span>${map[status]}</span>`;
+// ---------------------------------------------------------------------------
+// LOAD — collectionGroup across every event's /tickets subcollection.
+// ---------------------------------------------------------------------------
+function listenToTickets() {
+  const ticketsRef = collectionGroup(db, "tickets");
+  const q = query(ticketsRef, orderBy("createdAt", "desc"));
+
+  onSnapshot(
+    q,
+    async (snap) => {
+      const rawTickets = snap.docs.map((d) => ({
+        id: d.id,
+        ref: d.ref,
+        ...d.data(),
+      }));
+
+      await hydrateCourseSections(rawTickets);
+
+      allTickets = rawTickets;
+      populateEventFilterOptions();
+      render();
+    },
+    (err) => {
+      console.error("Failed to load tickets:", err);
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Couldn't load tickets. Please refresh.</td></tr>`;
+    }
+  );
 }
 
-function typeChip(type){
-  return `<span class="type-chip ${type === 'VIP' ? 'vip' : ''}">${type}</span>`;
+// Fetches users/{uid}.course for every ticket, cached by uid so a repeat
+// buyer's doc is only fetched once even across many tickets/renders.
+async function hydrateCourseSections(tickets) {
+  const uniqueUids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
+  const uncachedUids = uniqueUids.filter((uid) => !userCourseCache.has(uid));
+
+  await Promise.all(
+    uncachedUids.map(async (uid) => {
+      try {
+        const userSnap = await getDoc(doc(db, "users", uid));
+        const course = userSnap.exists() ? userSnap.data().course : null;
+        userCourseCache.set(uid, course || "—");
+      } catch (err) {
+        console.error("Failed to load course for uid:", uid, err);
+        userCourseCache.set(uid, "—");
+      }
+    })
+  );
 }
 
-function actionButtons(t){
-  let extra = "";
-  if(t.status === "valid"){
-    extra = `
-      <button class="action-btn checkin" title="Check in" onclick="setStatus('${t.id}','used')">
-        <i class="fa-solid fa-check"></i>
-      </button>
-      <button class="action-btn void" title="Void" onclick="setStatus('${t.id}','voided')">
-        <i class="fa-solid fa-xmark"></i>
-      </button>`;
+// ---------------------------------------------------------------------------
+// FILTER DROPDOWN — populated from real event names present in the data,
+// not a hardcoded list.
+// ---------------------------------------------------------------------------
+function populateEventFilterOptions() {
+  const previousValue = eventSelect.value;
+  const uniqueEvents = [...new Set(allTickets.map((t) => t.eventName).filter(Boolean))];
+
+  eventSelect.innerHTML = `<option>All events</option>`;
+  uniqueEvents.forEach((name) => {
+    const opt = document.createElement("option");
+    opt.textContent = name;
+    eventSelect.appendChild(opt);
+  });
+
+  // Preserve the admin's current filter selection across re-renders,
+  // unless that event no longer has any tickets.
+  if (uniqueEvents.includes(previousValue)) {
+    eventSelect.value = previousValue;
+  } else {
+    eventFilter = "All events";
   }
-  return `
-    ${extra}
-    <button class="action-btn" title="View">
-      <i class="fa-solid fa-eye"></i>
-    </button>`;
 }
 
-function render(){
-  const filtered = TICKETS.filter(t => {
-    const matchesFilter = activeFilter === "all" || t.status === activeFilter;
-    const matchesEvent = eventFilter === "All events" || t.event === eventFilter;
-    const q = query.toLowerCase().trim();
-    const matchesQuery = !q ||
-      t.holder.toLowerCase().includes(q) ||
-      t.id.toLowerCase().includes(q);
+// ---------------------------------------------------------------------------
+// RENDER
+// ---------------------------------------------------------------------------
+function render() {
+  const filtered = allTickets.filter((t) => {
+    const meta = STATUS_META[t.status] || { filterKey: t.status };
+    const matchesFilter = activeFilter === "all" || meta.filterKey === activeFilter;
+    const matchesEvent = eventFilter === "All events" || t.eventName === eventFilter;
+
+    const q = searchQuery.toLowerCase().trim();
+    const matchesQuery =
+      !q ||
+      (t.attendeeName || "").toLowerCase().includes(q) ||
+      (t.ticketCode || "").toLowerCase().includes(q);
+
     return matchesFilter && matchesEvent && matchesQuery;
   });
 
-  if(filtered.length === 0){
+  if (filtered.length === 0) {
     tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No tickets match these filters.</td></tr>`;
   } else {
-    tbody.innerHTML = filtered.map(t => `
-      <tr>
-        <td>
-          <div class="ticket-id-cell">
-            <div class="qr-chip">
-              <i class="fa-solid fa-qrcode"></i>
-            </div>
-            <span class="ticket-id">${t.id}</span>
-          </div>
-        </td>
-        <td>
-          <div class="holder-name">${t.holder}</div>
-          <div class="holder-sub">${t.section}</div>
-        </td>
-        <td class="event-name">${t.event}</td>
-        <td>${typeChip(t.type)}</td>
-        <td class="price">${money(t.price)}</td>
-        <td>${badge(t.status)}</td>
-        <td><div class="actions">${actionButtons(t)}</div></td>
-      </tr>
-    `).join("");
+    tbody.innerHTML = filtered.map((t) => ticketRowHtml(t)).join("");
+
+    filtered.forEach((t) => {
+      const checkinBtn = tbody.querySelector(`[data-checkin="${t.id}"]`);
+      const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
+
+      if (checkinBtn) {
+        checkinBtn.addEventListener("click", () => setStatus(t.ref, "used"));
+      }
+      if (voidBtn) {
+        voidBtn.addEventListener("click", () => setStatus(t.ref, "void"));
+      }
+    });
   }
 
   updateStats();
 }
 
-function updateStats(){
-  const counts = { used:0, valid:0, voided:0 };
-  TICKETS.forEach(t => counts[t.status]++);
-  document.getElementById("stat-total").textContent = TICKETS.length;
-  document.getElementById("stat-used").textContent = counts.used;
-  document.getElementById("stat-valid").textContent = counts.valid;
-  document.getElementById("stat-voided").textContent = counts.voided;
+function ticketRowHtml(t) {
+  const meta = STATUS_META[t.status] || { label: t.status || "Unknown", filterKey: t.status };
+  const section = userCourseCache.get(t.uid) || "—";
+  const dateLabel = formatEventDate(t.eventDate);
+
+  return `
+    <tr>
+      <td>
+        <div class="ticket-id-cell">
+          <div class="qr-chip"><i class="fa-solid fa-qrcode"></i></div>
+          <span class="ticket-id">${escapeHtml(t.ticketCode || t.id)}</span>
+        </div>
+      </td>
+      <td>
+        <div class="holder-name">${escapeHtml(t.attendeeName || "—")}</div>
+        <div class="holder-sub">${dateLabel}</div>
+      </td>
+      <td>${escapeHtml(section)}</td>
+      <td class="event-name">${escapeHtml(t.eventName || "—")}</td>
+      <td class="price">${money(t.amount)}</td>
+      <td>${badge(t.status, meta.label)}</td>
+      <td><div class="actions">${actionButtons(t, meta)}</div></td>
+    </tr>
+  `;
 }
 
-function setStatus(id, status){
-  const t = TICKETS.find(x => x.id === id);
-  if(t){ t.status = status; render(); }
+function actionButtons(t, meta) {
+  let extra = "";
+  if (t.status === "issued") {
+    extra = `
+      <button class="action-btn checkin" title="Check in" data-checkin="${t.id}">
+        <i class="fa-solid fa-check"></i>
+      </button>
+      <button class="action-btn void" title="Void" data-void="${t.id}">
+        <i class="fa-solid fa-xmark"></i>
+      </button>`;
+  }
+  return `${extra}`;
 }
-window.setStatus = setStatus;
 
-document.getElementById("filter-pills").addEventListener("click", e => {
-  const btn = e.target.closest(".pill");
-  if(!btn) return;
-  document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
-  btn.classList.add("active");
-  activeFilter = btn.dataset.status;
-  render();
-});
+function badge(status, label) {
+  // Reuses the existing .badge.valid/.used/.voided CSS classes from
+  // tickets.css — mapped from the real 'issued'/'used'/'void' values.
+  const classMap = { issued: "valid", used: "used", void: "voided" };
+  const cssClass = classMap[status] || "";
+  return `<span class="badge ${cssClass}"><span class="dot"></span>${escapeHtml(label)}</span>`;
+}
 
-document.getElementById("search-input").addEventListener("input", e => {
-  query = e.target.value;
-  render();
-});
+// ---------------------------------------------------------------------------
+// STATS
+// ---------------------------------------------------------------------------
+function updateStats() {
+  const counts = { issued: 0, used: 0, void: 0 };
+  allTickets.forEach((t) => {
+    if (counts[t.status] !== undefined) counts[t.status]++;
+  });
 
-eventSelect.addEventListener("change", e => {
-  eventFilter = e.target.value;
-  render();
-});
+  setText("stat-total", allTickets.length);
+  setText("stat-used", counts.used);
+  setText("stat-valid", counts.issued);
+  setText("stat-voided", counts.void);
+}
 
-document.getElementById("export-btn").addEventListener("click", () => {
-  const header = "Ticket ID,Holder,Section,Event,Type,Price,Status\n";
-  const rows = TICKETS.map(t =>
-    [t.id, t.holder, t.section, t.event, t.type, t.price, t.status].join(",")
-  ).join("\n");
-  const blob = new Blob([header + rows], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "tickets.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-});
+// ---------------------------------------------------------------------------
+// ACTIONS — admin manual override. Unlike scan-ticket.js (door check-in,
+// HMAC-verified), this is a direct Firestore write since isAdmin() already
+// bypasses the signature requirement in firestore.rules for /tickets.
+// ---------------------------------------------------------------------------
+async function setStatus(ticketRef, newStatus) {
+  try {
+    const updates = { status: newStatus };
+    if (newStatus === "used") {
+      updates.scanned_at = serverTimestamp();
+      updates.scanned_by = auth.currentUser?.uid || null;
+    }
+    await updateDoc(ticketRef, updates);
+    // No manual re-render needed — onSnapshot picks up the change.
+  } catch (err) {
+    console.error("Failed to update ticket status:", err);
+    alert("Couldn't update this ticket. Please try again.");
+  }
+}
 
-render();
+// ---------------------------------------------------------------------------
+// FILTERS / SEARCH / EXPORT
+// ---------------------------------------------------------------------------
+function wireFilterPills() {
+  const container = document.getElementById("filter-pills");
+  if (!container) return;
+
+  container.addEventListener("click", (e) => {
+    const pill = e.target.closest(".pill");
+    if (!pill) return;
+
+    container.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+
+    activeFilter = pill.dataset.status || "all";
+    render();
+  });
+}
+
+function wireSearch() {
+  const input = document.getElementById("search-input");
+  if (!input) return;
+
+  input.addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    render();
+  });
+}
+
+function wireEventFilter() {
+  if (!eventSelect) return;
+
+  eventSelect.addEventListener("change", (e) => {
+    eventFilter = e.target.value;
+    render();
+  });
+}
+
+function wireExport() {
+  const exportBtn = document.getElementById("export-btn");
+  if (!exportBtn) return;
+
+  exportBtn.addEventListener("click", () => {
+    const header = "Ticket ID,Holder,Section,Event,Price,Status\n";
+    const rows = allTickets
+      .map((t) => {
+        const meta = STATUS_META[t.status] || { label: t.status };
+        const section = userCourseCache.get(t.uid) || "—";
+        return [
+          t.ticketCode || t.id,
+          t.attendeeName || "",
+          section,
+          t.eventName || "",
+          t.amount ?? "",
+          meta.label,
+        ]
+          .map((field) => `"${String(field).replace(/"/g, '""')}"`)
+          .join(",");
+      })
+      .join("\n");
+
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tickets.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function money(amount) {
+  const n = Number(amount) || 0;
+  return "₱" + n.toLocaleString();
+}
+
+function formatEventDate(eventDate) {
+  if (eventDate?.toDate) {
+    return eventDate.toDate().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+  return eventDate || "";
+}
+
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
