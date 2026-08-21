@@ -8,24 +8,6 @@
     <link rel="icon" type="image/png" href="/images/logo-cropped.png">
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 </head>
-
-<style>
-    .events__title {
-        display: inline-block;
-        animation: floatText 3s ease-in-out infinite;
-    }
-
-    @keyframes floatText {
-        0%, 100% {
-            transform: translateY(0px);
-            text-shadow: 0 0 10px rgba(0, 195, 255, 0.4);
-        }
-        50% {
-            transform: translateY(-8px);
-            text-shadow: 0 0 20px rgba(8, 0, 255, 0.99);
-        }
-    }
-</style>
 <body class="dashboard-page">
 
 <!-- Mobile-only topbar with hamburger toggle -->
@@ -55,7 +37,7 @@
     </aside>
 
     <main class="dashboard__content">
-        <section class="events events--embedded">
+        <section class="events events--embedded events--browse">
            <h1 class="events__title">Explore Events</h1>
             <!-- Full view: image + name + description + Details button -->
             <div class="events__container" data-events-mount="full"></div>

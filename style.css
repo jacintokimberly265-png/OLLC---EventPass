@@ -5071,3 +5071,41 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
   color:#a6abbe;
   font-size:13px;
 }
+
+/* ==================== BROWSE EVENTS: navy/crimson theme ==================== */
+.events--browse {
+    background: radial-gradient(circle at 30% 40%, var(--navy-800, #131b6b) 0%, var(--navy-950, #050a30) 55%);
+}
+
+.events--browse .events__price {
+    color: var(--crimson-600, #e30b5c);
+}
+
+.events--browse .events__date-badge {
+    color: var(--navy-900, #0b1257);
+}
+
+.events--browse .events__btn {
+    background: linear-gradient(135deg, var(--navy-900, #0b1257) 0%, var(--crimson-600, #e30b5c) 100%);
+    border: 1px solid rgba(255, 95, 150, 0.25);
+}
+
+.events--browse .events__btn:hover {
+    box-shadow: 0 8px 18px rgba(227, 11, 92, 0.35);
+}
+
+.events--browse .events__title {
+    display: inline-block;
+    animation: floatText 3s ease-in-out infinite;
+}
+
+@keyframes floatText {
+    0%, 100% {
+        transform: translateY(0px);
+        text-shadow: 0 0 10px rgba(255, 95, 150, 0.4);
+    }
+    50% {
+        transform: translateY(-8px);
+        text-shadow: 0 0 20px rgba(227, 11, 92, 0.9);
+    }
+}
