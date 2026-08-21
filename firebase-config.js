@@ -30,6 +30,7 @@ import {
   orderBy,
   limit,
   serverTimestamp,
+  writeBatch,
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {
   getStorage,
@@ -91,6 +92,7 @@ export {
   orderBy,
   limit,
   serverTimestamp,
+  writeBatch,
   ref,
   uploadBytes,
   getDownloadURL,
