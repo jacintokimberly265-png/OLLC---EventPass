@@ -17,9 +17,6 @@ firebase-debug.*.log*
 # it commented so all members can deploy to the same project(s) in .firebaserc.
 # .firebaserc
 
-# Firestore rules — deployed manually via Firebase CLI/Console, not tracked in git
-firestore.rules
-
 # Runtime data
 pids
 *.pid

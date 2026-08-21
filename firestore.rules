@@ -1,0 +1,249 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isStaff() {
+      return isSignedIn() && getUserRole() == 'staff';
+    }
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'admin';
+    }
+
+    // USERS
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        request.resource.data.role == 'attendee' &&
+        !('status' in request.resource.data);
+
+      allow update: if isSignedIn() && request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['role', 'status']);
+
+      allow write: if isAdmin();
+    }
+
+    // OTP DATA
+    match /otp_codes/{uid} {
+      allow read, write: if false;
+    }
+
+    // EVENT STAFF — People Admin
+    function eventStaffKnownFields() {
+      return ['name', 'email', 'role', 'eventId', 'eventName', 'hasLogin', 'status', 'createdAt', 'archivedAt', 'uid'];
+    }
+
+    function eventStaffIsValidShape(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'eventId', 'eventName', 'hasLogin', 'status', 'createdAt']) &&
+             data.keys().hasOnly(eventStaffKnownFields()) &&
+             data.name is string && data.name.size() > 0 &&
+             data.email is string && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+             data.role in ['admin', 'staff'] &&
+             data.eventId is string &&
+             (data.role == 'staff' ? data.eventId.size() > 0 : true) &&
+             data.eventName is string &&
+             data.hasLogin is bool &&
+             data.status in ['active', 'archived'];
+    }
+
+    function eventStaffIsValidCreate(data) {
+      return eventStaffIsValidShape(data) &&
+             data.status == 'active' &&
+             data.createdAt == request.time;
+    }
+
+    function eventStaffIsValidUpdate(before, after) {
+      let justArchived = before.status == 'active' && after.status == 'archived';
+      return eventStaffIsValidShape(after) &&
+             after.createdAt == before.createdAt &&
+             (!justArchived || after.archivedAt == request.time);
+    }
+
+    match /eventStaff/{staffId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && 'uid' in resource.data && resource.data.uid == request.auth.uid);
+
+      allow create: if isAdmin() && eventStaffIsValidCreate(request.resource.data);
+
+      allow update: if isAdmin() && eventStaffIsValidUpdate(resource.data, request.resource.data);
+
+      allow delete: if isAdmin() && resource.data.status == 'archived';
+    }
+
+    // ACTIVITY LOGS
+    function activityLogIsValid(data) {
+      return data.keys().hasAll(['action', 'performedByUid', 'performedByEmail', 'timestamp']) &&
+             data.keys().hasOnly(['action', 'targetId', 'targetName', 'targetRole', 'performedByUid', 'performedByEmail', 'details', 'timestamp']) &&
+             data.action in ['added', 'edited', 'archived', 'restored', 'deleted'] &&
+             data.performedByUid == request.auth.uid &&
+             data.timestamp == request.time;
+    }
+
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && activityLogIsValid(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // EVENTS — public read (browse page). Only admin manages events.
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /tickets/{ticketId} {
+        allow read: if isSignedIn() && (
+          resource.data.uid == request.auth.uid ||
+          isStaff() ||
+          isAdmin()
+        );
+        allow write: if isAdmin();
+      }
+    }
+
+    // SCAN LOGS
+    match /scan_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // POSTS — announcements/news. Published posts are public (for a
+    // future posts/news page); drafts and scheduled posts stay
+    // admin-only. All writes go through the admin dashboard.
+    function postsKnownFields() {
+      return ['title', 'excerpt', 'category', 'author', 'status', 'date', 'createdAt'];
+    }
+
+    function postsIsValidShape(data) {
+      return data.keys().hasAll(['title', 'excerpt', 'category', 'author', 'status', 'date', 'createdAt']) &&
+             data.keys().hasOnly(postsKnownFields()) &&
+             data.title is string && data.title.size() > 0 &&
+             data.excerpt is string &&
+             data.category is string && data.category.size() > 0 &&
+             data.author is string && data.author.size() > 0 &&
+             data.status in ['draft', 'scheduled', 'published'] &&
+             data.date is string;
+    }
+
+    function postsIsValidCreate(data) {
+      return postsIsValidShape(data) && data.createdAt == request.time;
+    }
+
+    function postsIsValidUpdate(before, after) {
+      return postsIsValidShape(after) &&
+             after.createdAt == before.createdAt &&
+             after.author == before.author &&
+             after.date == before.date;
+    }
+
+    match /posts/{postId} {
+      // NOTE: public "list" queries must filter where('status','==','published')
+      // themselves — Firestore rejects a list query that could return a doc
+      // this rule wouldn't allow, so an unfiltered list only works when signed
+      // in as admin.
+      allow read: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isAdmin() && postsIsValidCreate(request.resource.data);
+      allow update: if isAdmin() && postsIsValidUpdate(resource.data, request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // PAGES — site page builder. Published pages are public; drafts
+    // stay admin-only. The home page can never be deleted.
+    function pagesKnownFields() {
+      return ['title', 'slug', 'template', 'status', 'date', 'parentId', 'isHome', 'icon', 'color', 'createdAt'];
+    }
+
+    function pagesIsValidShape(data) {
+      return data.keys().hasAll(['title', 'slug', 'template', 'status', 'date', 'parentId', 'isHome', 'icon', 'color', 'createdAt']) &&
+             data.keys().hasOnly(pagesKnownFields()) &&
+             data.title is string && data.title.size() > 0 &&
+             data.slug is string && data.slug.size() > 0 &&
+             data.template is string && data.template.size() > 0 &&
+             data.status in ['draft', 'published'] &&
+             data.date is string &&
+             (data.parentId == null || data.parentId is string) &&
+             data.isHome is bool &&
+             data.icon is string &&
+             data.color is string;
+    }
+
+    function pagesIsValidCreate(data) {
+      return pagesIsValidShape(data) && data.createdAt == request.time;
+    }
+
+    function pagesIsValidUpdate(before, after) {
+      return pagesIsValidShape(after) &&
+             after.createdAt == before.createdAt &&
+             after.isHome == before.isHome &&
+             after.icon == before.icon &&
+             after.color == before.color &&
+             after.date == before.date;
+    }
+
+    match /pages/{pageId} {
+      // NOTE: public "list" queries must filter where('status','==','published')
+      // themselves, same caveat as /posts above.
+      allow read: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isAdmin() && pagesIsValidCreate(request.resource.data);
+      allow update: if isAdmin() && pagesIsValidUpdate(resource.data, request.resource.data);
+      allow delete: if isAdmin() && resource.data.isHome == false;
+    }
+
+    // MEDIA — file metadata for the media library. Files themselves live
+    // on Cloudinary (uploads/deletes go through signed Vercel API routes,
+    // not directly from the client). Public read since these assets get
+    // embedded in public posts/pages; only admins create/delete records.
+    function mediaKnownFields() {
+      return ['name', 'type', 'size', 'date', 'color', 'icon', 'publicId', 'secureUrl', 'resourceType', 'format', 'createdAt'];
+    }
+
+    function mediaIsValidShape(data) {
+      return data.keys().hasAll(['name', 'type', 'size', 'date', 'color', 'icon', 'publicId', 'secureUrl', 'resourceType', 'createdAt']) &&
+             data.keys().hasOnly(mediaKnownFields()) &&
+             data.name is string && data.name.size() > 0 &&
+             data.type in ['image', 'video', 'document'] &&
+             data.size is number && data.size > 0 &&
+             data.date is string &&
+             data.color is string &&
+             data.icon is string &&
+             data.publicId is string && data.publicId.size() > 0 &&
+             data.secureUrl is string &&
+             data.resourceType is string;
+    }
+
+    match /media/{fileId} {
+      allow read: if true;
+
+      allow create: if isAdmin() && mediaIsValidShape(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+
+      // Metadata is create/delete only — no in-place editing of a file record.
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // COMMENTS — moderated by admin only. Public commenting isn't wired
+    // up in the app yet, so writes are locked to admin for now; loosen
+    // "allow create" later if/when a public comment form is built.
+    match /comments/{commentId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin();
+
+      // REPLIES — admin's replies to a comment, subcollection per comment
+      match /replies/{replyId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if false; // append-only, same pattern as activityLogs
+      }
+    }
+  }
+}
