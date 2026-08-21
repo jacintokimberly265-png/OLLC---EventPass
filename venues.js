@@ -1,83 +1,356 @@
 // venues.js
-// Handles search + status filtering for the Venues grid, and wires up
-// the same account/log-out chrome used on admin-dashboard.js.
+// Fully dynamic version — loads/saves venues from/to Firestore's "venues"
+// collection. Renders into the same .venue-card markup venues.html
+// originally hardcoded, so venues-style.css needs no changes.
 
-document.addEventListener('DOMContentLoaded', () => {
-  const searchInput = document.getElementById('venueSearch');
-  const tagChips = document.querySelectorAll('.tag-filter .tag-chip');
-  const venueCards = document.querySelectorAll('.venue-card');
-  const venueGrid = document.querySelector('.venue-grid');
+import { protectAdminPage } from "./admin-guard.js";
+import {
+    db,
+    auth,
+    signOut,
+    collection,
+    query,
+    orderBy,
+    getDocs,
+    addDoc,
+    updateDoc,
+    doc,
+    serverTimestamp
+} from "./firebase-config.js";
 
-  let activeStatus = 'all';
-  let searchTerm = '';
+const searchInput = document.getElementById('venueSearch');
+const tagFilter = document.querySelector('.tag-filter');
+const venueGrid = document.querySelector('.venue-grid');
+const statGrid = document.querySelector('.stat-grid');
 
-  function applyFilters() {
-    let visibleCount = 0;
+let allVenues = [];
+let activeStatus = 'all';
+let searchTerm = '';
 
-    venueCards.forEach((card) => {
-      const name = (card.dataset.name || '').toLowerCase();
-      const status = card.dataset.status || '';
+// Rotating banner palette (icon + gradient), auto-assigned by index so
+// admins don't have to pick colors when adding a venue. Matches the
+// original hardcoded design's look.
+const PALETTE = [
+    { icon: 'fa-dumbbell', from: '#ec3f7d', to: '#7a1f4b' },
+    { icon: 'fa-lightbulb', from: '#4a6cf7', to: '#1c2a6e' },
+    { icon: 'fa-tree', from: '#2fbf87', to: '#0f5c3f' },
+    { icon: 'fa-door-open', from: '#e0a72e', to: '#7a5307' },
+    { icon: 'fa-place-of-worship', from: '#8b5cf6', to: '#3a1f7a' },
+    { icon: 'fa-building-columns', from: '#e05a5a', to: '#7a1f1f' },
+];
 
-      const matchesSearch = name.includes(searchTerm);
-      const matchesStatus = activeStatus === 'all' || status === activeStatus;
-      const visible = matchesSearch && matchesStatus;
+protectAdminPage((userData) => {
+    loadVenues();
+});
 
-      card.style.display = visible ? '' : 'none';
-      if (visible) visibleCount += 1;
-    });
+async function loadVenues() {
+    try {
+        const venuesRef = collection(db, "venues");
+        const q = query(venuesRef, orderBy("name", "asc"));
+        const snapshot = await getDocs(q);
 
-    let emptyState = venueGrid?.querySelector('.venue-empty');
-    if (visibleCount === 0) {
-      if (!emptyState) {
-        emptyState = document.createElement('div');
-        emptyState.className = 'venue-empty';
-        emptyState.textContent = 'No venues match your search or filter.';
-        venueGrid?.appendChild(emptyState);
-      }
-    } else if (emptyState) {
-      emptyState.remove();
+        allVenues = [];
+        snapshot.forEach((docSnap, i) => {
+            const v = docSnap.data();
+            allVenues.push({
+                id: docSnap.id,
+                name: v.name || 'Untitled Venue',
+                address: v.address || '',
+                capacity: v.capacity ?? 0,
+                status: v.status || 'available',
+                eventsHosted: v.eventsHosted ?? 0,
+                palette: PALETTE[i % PALETTE.length]
+            });
+        });
+
+        renderStats();
+        renderVenues();
+    } catch (err) {
+        console.error("Failed to load venues:", err);
+        if (venueGrid) {
+            venueGrid.innerHTML = `<div class="venue-empty">Couldn't load venues — please refresh.</div>`;
+        }
     }
-  }
+}
 
-  searchInput?.addEventListener('input', (e) => {
+function renderStats() {
+    if (!statGrid) return;
+
+    const total = allVenues.length;
+    const available = allVenues.filter(v => v.status === 'available').length;
+    const booked = allVenues.filter(v => v.status === 'booked').length;
+    const totalCapacity = allVenues.reduce((sum, v) => sum + (Number(v.capacity) || 0), 0);
+
+    const cards = statGrid.querySelectorAll('.stat-card .num');
+    if (cards[0]) cards[0].textContent = total;
+    if (cards[1]) cards[1].textContent = available;
+    if (cards[2]) cards[2].textContent = booked;
+    if (cards[3]) cards[3].textContent = totalCapacity.toLocaleString('en-US');
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+}
+
+function statusLabel(status) {
+    return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function renderVenues() {
+    if (!venueGrid) return;
+
+    const visible = allVenues.filter(v => {
+        const matchesSearch = v.name.toLowerCase().includes(searchTerm);
+        const matchesStatus = activeStatus === 'all' || v.status === activeStatus;
+        return matchesSearch && matchesStatus;
+    });
+
+    if (visible.length === 0) {
+        venueGrid.innerHTML = `<div class="venue-empty">No venues match your search or filter.</div>`;
+        return;
+    }
+
+    venueGrid.innerHTML = visible.map(v => `
+        <div class="venue-card" data-id="${escapeHtml(v.id)}" data-name="${escapeHtml(v.name)}" data-status="${escapeHtml(v.status)}">
+            <div class="venue-banner" style="background:linear-gradient(135deg,${v.palette.from},${v.palette.to});">
+                <span class="ico"><i class="fa-solid ${v.palette.icon}"></i></span>
+                <span class="venue-status ${escapeHtml(v.status)}"><span class="dot"></span>${statusLabel(v.status)}</span>
+            </div>
+            <div class="venue-body">
+                <div class="venue-name">${escapeHtml(v.name)}</div>
+                <div class="venue-address">
+                    <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
+                    ${escapeHtml(v.address)}
+                </div>
+                <div class="venue-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">CAPACITY</span>
+                        <span class="meta-value">${v.capacity ? Number(v.capacity).toLocaleString('en-US') : '—'}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">EVENTS HOSTED</span>
+                        <span class="meta-value">${v.eventsHosted}</span>
+                    </div>
+                </div>
+                <div class="venue-actions">
+                    <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+                    <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    venueGrid.querySelectorAll('.venue-card').forEach(card => {
+        const id = card.dataset.id;
+
+        card.querySelector('[data-action="edit"]')?.addEventListener('click', () => {
+            const venue = allVenues.find(v => v.id === id);
+            if (venue) openVenueModal(venue);
+        });
+
+        card.querySelector('[data-action="view"]')?.addEventListener('click', () => {
+            const venue = allVenues.find(v => v.id === id);
+            if (venue) openVenueViewModal(venue);
+        });
+    });
+}
+
+// ---- Add / Edit modal ----
+function openVenueModal(existingVenue) {
+    let overlay = document.getElementById('venueFormModal');
+    if (overlay) overlay.remove();
+
+    const isEdit = !!existingVenue;
+
+    overlay = document.createElement('div');
+    overlay.id = 'venueFormModal';
+    overlay.style.cssText = `
+        display:flex; position:fixed; inset:0; z-index:2100;
+        align-items:center; justify-content:center;
+        background:rgba(0,0,0,0.65);
+    `;
+    overlay.innerHTML = `
+        <div style="background:#fff; border-radius:14px; padding:24px;
+                    width:90%; max-width:420px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h3 style="margin:0; font-size:16px; color:#160f45;">${isEdit ? 'Edit Venue' : 'Add Venue'}</h3>
+                <button type="button" id="venueFormClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#6b7189;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="venueForm" style="display:flex; flex-direction:column; gap:12px;">
+                <label style="font-size:12.5px; font-weight:600; color:#160f45;">
+                    Venue Name
+                    <input type="text" id="venueNameInput" required value="${escapeHtml(existingVenue?.name || '')}"
+                           style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
+                </label>
+                <label style="font-size:12.5px; font-weight:600; color:#160f45;">
+                    Address
+                    <input type="text" id="venueAddressInput" value="${escapeHtml(existingVenue?.address || '')}"
+                           style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
+                </label>
+                <label style="font-size:12.5px; font-weight:600; color:#160f45;">
+                    Capacity
+                    <input type="number" id="venueCapacityInput" min="0" value="${existingVenue?.capacity ?? ''}"
+                           style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
+                </label>
+                <label style="font-size:12.5px; font-weight:600; color:#160f45;">
+                    Status
+                    <select id="venueStatusInput"
+                            style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
+                        <option value="available" ${existingVenue?.status === 'available' ? 'selected' : ''}>Available</option>
+                        <option value="booked" ${existingVenue?.status === 'booked' ? 'selected' : ''}>Booked</option>
+                        <option value="maintenance" ${existingVenue?.status === 'maintenance' ? 'selected' : ''}>Maintenance</option>
+                    </select>
+                </label>
+                <div style="display:flex; gap:10px; margin-top:8px;">
+                    <button type="button" id="venueFormCancel"
+                            style="flex:1; padding:10px 16px; border-radius:8px; border:1px solid #e7e8f2; background:#fff; color:#160f45; font-weight:600; font-size:13.5px; cursor:pointer;">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            style="flex:1; padding:10px 16px; border-radius:8px; border:none; background:#3b6ee0; color:#fff; font-weight:600; font-size:13.5px; cursor:pointer;">
+                        ${isEdit ? 'Save Changes' : 'Add Venue'}
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    overlay.querySelector('#venueFormClose').addEventListener('click', close);
+    overlay.querySelector('#venueFormCancel').addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    overlay.querySelector('#venueForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+
+        const payload = {
+            name: document.getElementById('venueNameInput').value.trim(),
+            address: document.getElementById('venueAddressInput').value.trim(),
+            capacity: Number(document.getElementById('venueCapacityInput').value) || 0,
+            status: document.getElementById('venueStatusInput').value,
+        };
+
+        try {
+            if (isEdit) {
+                await updateDoc(doc(db, "venues", existingVenue.id), payload);
+            } else {
+                await addDoc(collection(db, "venues"), {
+                    ...payload,
+                    eventsHosted: 0,
+                    createdAt: serverTimestamp()
+                });
+            }
+            close();
+            await loadVenues();
+        } catch (err) {
+            console.error("Failed to save venue:", err);
+            alert("Couldn't save this venue — please try again.");
+            submitBtn.disabled = false;
+        }
+    });
+}
+
+// ---- Read-only view modal ----
+function openVenueViewModal(venue) {
+    let overlay = document.getElementById('venueViewModal');
+    if (overlay) overlay.remove();
+
+    overlay = document.createElement('div');
+    overlay.id = 'venueViewModal';
+    overlay.style.cssText = `
+        display:flex; position:fixed; inset:0; z-index:2100;
+        align-items:center; justify-content:center;
+        background:rgba(0,0,0,0.65);
+    `;
+    overlay.innerHTML = `
+        <div style="background:#fff; border-radius:14px; overflow:hidden;
+                    width:90%; max-width:420px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+            <div style="height:110px; background:linear-gradient(135deg,${venue.palette.from},${venue.palette.to});
+                        display:flex; align-items:center; justify-content:center; position:relative;">
+                <i class="fa-solid ${venue.palette.icon}" style="font-size:32px; color:#fff;"></i>
+                <button type="button" id="venueViewClose"
+                        style="position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.35); border:none;
+                               color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div style="padding:20px 22px;">
+                <h3 style="margin:0 0 10px; font-size:17px; color:#160f45;">${escapeHtml(venue.name)}</h3>
+                <p style="margin:0 0 14px; font-size:13.5px; color:#6b7189;">
+                    <i class="fa-solid fa-location-dot"></i> ${escapeHtml(venue.address) || 'No address on file'}
+                </p>
+                <div style="display:flex; gap:20px; font-size:13px;">
+                    <div><strong style="display:block; color:#160f45;">${venue.capacity ? Number(venue.capacity).toLocaleString('en-US') : '—'}</strong><span style="color:#6b7189;">Capacity</span></div>
+                    <div><strong style="display:block; color:#160f45;">${venue.eventsHosted}</strong><span style="color:#6b7189;">Events Hosted</span></div>
+                    <div><strong style="display:block; color:#160f45;">${statusLabel(venue.status)}</strong><span style="color:#6b7189;">Status</span></div>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    overlay.querySelector('#venueViewClose').addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+}
+
+// ---- Search + filter ----
+searchInput?.addEventListener('input', (e) => {
     searchTerm = e.target.value.trim().toLowerCase();
-    applyFilters();
-  });
+    renderVenues();
+});
 
-  tagChips.forEach((chip) => {
+tagFilter?.querySelectorAll('.tag-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
-      tagChips.forEach((c) => c.classList.remove('active'));
-      chip.classList.add('active');
-      activeStatus = chip.dataset.filter || 'all';
-      applyFilters();
+        tagFilter.querySelectorAll('.tag-chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        activeStatus = chip.dataset.filter || 'all';
+        renderVenues();
     });
-  });
+});
 
-  // Row-level actions (placeholder wiring — connect to real handlers as needed)
-  document.querySelectorAll('.venue-actions [data-action="edit"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const card = btn.closest('.venue-card');
-      alert(`Edit venue: ${card?.dataset.name || ''}`);
-    });
-  });
+// ---- Add Venue button ----
+document.getElementById('addVenueBtn')?.addEventListener('click', () => {
+    openVenueModal(null);
+});
 
-  document.querySelectorAll('.venue-actions [data-action="view"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const card = btn.closest('.venue-card');
-      alert(`View venue: ${card?.dataset.name || ''}`);
-    });
-  });
+// ---- Export CSV (real data) ----
+document.getElementById('exportVenuesBtn')?.addEventListener('click', () => {
+    if (allVenues.length === 0) {
+        alert('No venues to export.');
+        return;
+    }
 
-  document.getElementById('addVenueBtn')?.addEventListener('click', () => {
-    alert('Open the Add Venue form/modal here.');
-  });
+    const header = ['Name', 'Address', 'Capacity', 'Status', 'Events Hosted'];
+    const rows = allVenues.map(v => [v.name, v.address, v.capacity, v.status, v.eventsHosted]);
 
-  document.getElementById('exportVenuesBtn')?.addEventListener('click', () => {
-    alert('Export venues to CSV.');
-  });
+    const csv = [header, ...rows]
+        .map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
 
-  // Shared sidebar footer behavior (matches admin-dashboard.js pattern)
-  document.getElementById('logoutBtn')?.addEventListener('click', () => {
-    alert('Log out.');
-  });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'venues.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+});
+
+// ---- Real log out ----
+document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+    try {
+        await signOut(auth);
+        window.location.href = 'login.html';
+    } catch (err) {
+        console.error("Failed to log out:", err);
+        alert("Couldn't log out — please try again.");
+    }
 });

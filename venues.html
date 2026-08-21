@@ -132,14 +132,15 @@
 
     <div class="content">
 
-      <!-- Stat cards -->
+      <!-- Stat cards — .num values are placeholders, overwritten instantly
+           by renderStats() in venues.js once Firestore data loads -->
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-building-columns"></i></div>
             <span class="stat-card__trend trend-up">+1 this month</span>
           </div>
-          <div class="num">6</div>
+          <div class="num">0</div>
           <div class="label">Total Venues</div>
         </div>
         <div class="stat-card">
@@ -147,7 +148,7 @@
             <div class="stat-card__icon icon-teal"><i class="fa-solid fa-circle-check"></i></div>
             <span class="stat-card__trend trend-up">Ready to book</span>
           </div>
-          <div class="num">3</div>
+          <div class="num">0</div>
           <div class="label">Available</div>
         </div>
         <div class="stat-card">
@@ -155,7 +156,7 @@
             <div class="stat-card__icon icon-amber"><i class="fa-solid fa-lock"></i></div>
             <span class="stat-card__trend trend-down">In use now</span>
           </div>
-          <div class="num">2</div>
+          <div class="num">0</div>
           <div class="label">Booked</div>
         </div>
         <div class="stat-card">
@@ -163,7 +164,7 @@
             <div class="stat-card__icon icon-navy"><i class="fa-solid fa-users"></i></div>
             <span class="stat-card__trend trend-up">Across all venues</span>
           </div>
-          <div class="num">2,450</div>
+          <div class="num">0</div>
           <div class="label">Total Capacity</div>
         </div>
       </div>
@@ -187,176 +188,10 @@
           <span class="tag-chip" data-filter="maintenance">Maintenance</span>
         </div>
 
+        <!-- Venue cards are rendered dynamically by venues.js from
+             Firestore's "venues" collection — do not hardcode cards here. -->
         <div class="venue-grid">
-
-          <div class="venue-card" data-name="OLLC Grand Gymnasium" data-status="available">
-            <div class="venue-banner" style="background:linear-gradient(135deg,#ec3f7d,#7a1f4b);">
-              <span class="ico"><i class="fa-solid fa-dumbbell"></i></span>
-              <span class="venue-status available"><span class="dot"></span>Available</span>
-            </div>
-            <div class="venue-body">
-              <div class="venue-name">OLLC Grand Gymnasium</div>
-              <div class="venue-address">
-                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
-                Main Campus, Valenzuela City
-              </div>
-              <div class="venue-meta">
-                <div class="meta-item">
-                  <span class="meta-label">CAPACITY</span>
-                  <span class="meta-value">800</span>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">EVENTS HOSTED</span>
-                  <span class="meta-value">14</span>
-                </div>
-              </div>
-              <div class="venue-actions">
-                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
-                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="venue-card" data-name="Innovation Hall" data-status="booked">
-            <div class="venue-banner" style="background:linear-gradient(135deg,#4a6cf7,#1c2a6e);">
-              <span class="ico"><i class="fa-solid fa-lightbulb"></i></span>
-              <span class="venue-status booked"><span class="dot"></span>Booked</span>
-            </div>
-            <div class="venue-body">
-              <div class="venue-name">Innovation Hall</div>
-              <div class="venue-address">
-                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
-                Annex Building, 2nd Floor
-              </div>
-              <div class="venue-meta">
-                <div class="meta-item">
-                  <span class="meta-label">CAPACITY</span>
-                  <span class="meta-value">250</span>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">EVENTS HOSTED</span>
-                  <span class="meta-value">9</span>
-                </div>
-              </div>
-              <div class="venue-actions">
-                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
-                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="venue-card" data-name="Open Grounds &amp; Field" data-status="available">
-            <div class="venue-banner" style="background:linear-gradient(135deg,#2fbf87,#0f5c3f);">
-              <span class="ico"><i class="fa-solid fa-tree"></i></span>
-              <span class="venue-status available"><span class="dot"></span>Available</span>
-            </div>
-            <div class="venue-body">
-              <div class="venue-name">Open Grounds &amp; Field</div>
-              <div class="venue-address">
-                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
-                Behind Main Campus
-              </div>
-              <div class="venue-meta">
-                <div class="meta-item">
-                  <span class="meta-label">CAPACITY</span>
-                  <span class="meta-value">1,200</span>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">EVENTS HOSTED</span>
-                  <span class="meta-value">6</span>
-                </div>
-              </div>
-              <div class="venue-actions">
-                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
-                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="venue-card" data-name="Conference Room A" data-status="booked">
-            <div class="venue-banner" style="background:linear-gradient(135deg,#e0a72e,#7a5307);">
-              <span class="ico"><i class="fa-solid fa-door-open"></i></span>
-              <span class="venue-status booked"><span class="dot"></span>Booked</span>
-            </div>
-            <div class="venue-body">
-              <div class="venue-name">Conference Room A</div>
-              <div class="venue-address">
-                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
-                Admin Building, 3rd Floor
-              </div>
-              <div class="venue-meta">
-                <div class="meta-item">
-                  <span class="meta-label">CAPACITY</span>
-                  <span class="meta-value">60</span>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">EVENTS HOSTED</span>
-                  <span class="meta-value">21</span>
-                </div>
-              </div>
-              <div class="venue-actions">
-                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
-                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="venue-card" data-name="Chapel of Our Lady" data-status="available">
-            <div class="venue-banner" style="background:linear-gradient(135deg,#8b5cf6,#3a1f7a);">
-              <span class="ico"><i class="fa-solid fa-place-of-worship"></i></span>
-              <span class="venue-status available"><span class="dot"></span>Available</span>
-            </div>
-            <div class="venue-body">
-              <div class="venue-name">Chapel of Our Lady</div>
-              <div class="venue-address">
-                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
-                Main Campus, Ground Floor
-              </div>
-              <div class="venue-meta">
-                <div class="meta-item">
-                  <span class="meta-label">CAPACITY</span>
-                  <span class="meta-value">150</span>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">EVENTS HOSTED</span>
-                  <span class="meta-value">30</span>
-                </div>
-              </div>
-              <div class="venue-actions">
-                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
-                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="venue-card" data-name="Old Auditorium" data-status="maintenance">
-            <div class="venue-banner" style="background:linear-gradient(135deg,#e05a5a,#7a1f1f);">
-              <span class="ico"><i class="fa-solid fa-clock-rotate-left"></i></span>
-              <span class="venue-status maintenance"><span class="dot"></span>Maintenance</span>
-            </div>
-            <div class="venue-body">
-              <div class="venue-name">Old Auditorium</div>
-              <div class="venue-address">
-                <span class="ico"><i class="fa-solid fa-location-dot"></i></span>
-                Legacy Wing, 1st Floor
-              </div>
-              <div class="venue-meta">
-                <div class="meta-item">
-                  <span class="meta-label">CAPACITY</span>
-                  <span class="meta-value">—</span>
-                </div>
-                <div class="meta-item">
-                  <span class="meta-label">EVENTS HOSTED</span>
-                  <span class="meta-value">42</span>
-                </div>
-              </div>
-              <div class="venue-actions">
-                <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
-                <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
-              </div>
-            </div>
-          </div>
-
+          <div class="venue-empty">Loading venues…</div>
         </div>
       </div>
 
