@@ -1,45 +1,81 @@
-// ---- Sample data. Replace with data from your backend. ----
-let posts = [
-  { id: 1, title: 'Tech Summit 2026 Registration Now Open', excerpt: 'Secure your spot for this year\'s biggest tech gathering on campus.', category: 'Announcement', author: 'Admin', status: 'published', date: '2026-06-28' },
-  { id: 2, title: 'Career Fair Booth Applications Close Friday', excerpt: 'Companies wishing to reserve a booth must apply before the deadline.', category: 'Event Update', author: 'Admin', status: 'published', date: '2026-06-25' },
-  { id: 3, title: 'Alumni Homecoming Night: What to Expect', excerpt: 'A look at the program, venue, and special guests for this year.', category: 'News', author: 'J. Santos', status: 'scheduled', date: '2026-07-18' },
-  { id: 4, title: 'Leadership Forum Speaker Lineup Announced', excerpt: 'Draft notes on confirmed speakers, pending final approval.', category: 'Press Release', author: 'Admin', status: 'draft', date: '2026-07-01' },
-  { id: 5, title: 'Venue Changes for July Events', excerpt: 'Some sessions have moved rooms — check before you head out.', category: 'Event Update', author: 'M. Reyes', status: 'draft', date: '2026-06-30' },
-];
+// ============================================================
+// posts.js — now backed by Firebase Firestore
+// ============================================================
+// 1. This file is loaded as a module from posts.html:
+//      <script type="module" src="posts.js"></script>
+// 2. Firebase is initialized once in firebase-config.js (the OLLC
+//    EventPass project). This file only imports `db` and the
+//    Firestore helpers from there — never from the SDK directly.
+// 3. In Firestore, create a collection called "posts". Fields
+//    used: title, excerpt, category, author, status, date
+//    (date stored as "YYYY-MM-DD" string to match the original UI).
+// ============================================================
 
-const postsBody = document.getElementById('postsBody');
-const searchInput = document.getElementById('searchInput');
-const filterTabs = document.getElementById('filterTabs');
-let activeFilter = 'all';
-let searchTerm = '';
+import {
+  auth,
+  db,
+  onAuthStateChanged,
+  signOut,
+  getDoc,
+  collection,
+  onSnapshot,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  query,
+  orderBy,
+  serverTimestamp,
+} from "./firebase-config.js";
 
-const tagColors = ['#e30b5c', '#1fa971', '#d9a441', '#8b5fbf', '#0b1257'];
-function colorFor(id) { return tagColors[id % tagColors.length]; }
+// Adjust if your login page has a different filename.
+const LOGIN_PAGE = "login.html";
+
+const postsCol = collection(db, "posts");
+
+// ---- Live state (populated from Firestore, no more hardcoded array) ----
+let posts = [];
+
+const postsBody = document.getElementById("postsBody");
+const searchInput = document.getElementById("searchInput");
+const filterTabs = document.getElementById("filterTabs");
+let activeFilter = "all";
+let searchTerm = "";
+
+const tagColors = ["#e30b5c", "#1fa971", "#d9a441", "#8b5fbf", "#0b1257"];
+function colorFor(id) {
+  // hash the (string) id into a stable color index
+  let hash = 0;
+  for (let i = 0; i < String(id).length; i++) hash = (hash * 31 + String(id).charCodeAt(i)) >>> 0;
+  return tagColors[hash % tagColors.length];
+}
 function initials(title) {
-  return title.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return title.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 }
 function formatDate(d) {
-  return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  if (!d) return "";
+  return new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
-
 function statusClass(status) {
-  if (status === 'published') return 'status-live';
-  if (status === 'scheduled') return 'status-scheduled';
-  return 'status-draft';
+  if (status === "published") return "status-live";
+  if (status === "scheduled") return "status-scheduled";
+  return "status-draft";
 }
 
 function renderStats() {
-  document.getElementById('statTotal').textContent = posts.length;
-  document.getElementById('statPublished').textContent = posts.filter(p => p.status === 'published').length;
-  document.getElementById('statScheduled').textContent = posts.filter(p => p.status === 'scheduled').length;
-  document.getElementById('statDraft').textContent = posts.filter(p => p.status === 'draft').length;
+  document.getElementById("statTotal").textContent = posts.length;
+  document.getElementById("statPublished").textContent = posts.filter((p) => p.status === "published").length;
+  document.getElementById("statScheduled").textContent = posts.filter((p) => p.status === "scheduled").length;
+  document.getElementById("statDraft").textContent = posts.filter((p) => p.status === "draft").length;
 }
 
 function renderTable() {
-  let list = posts.filter(p => activeFilter === 'all' || p.status === activeFilter);
+  let list = posts.filter((p) => activeFilter === "all" || p.status === activeFilter);
   if (searchTerm) {
     const q = searchTerm.toLowerCase();
-    list = list.filter(p => p.title.toLowerCase().includes(q) || p.author.toLowerCase().includes(q));
+    list = list.filter(
+      (p) => p.title.toLowerCase().includes(q) || (p.author || "").toLowerCase().includes(q)
+    );
   }
 
   if (list.length === 0) {
@@ -53,14 +89,16 @@ function renderTable() {
     return;
   }
 
-  postsBody.innerHTML = list.map(p => `
+  postsBody.innerHTML = list
+    .map(
+      (p) => `
     <tr data-id="${p.id}">
       <td>
         <div class="post-title-cell">
           <div class="post-thumb" style="background:${colorFor(p.id)}">${initials(p.title)}</div>
           <div>
             <div class="post-title">${p.title}</div>
-            <div class="post-excerpt">${p.excerpt || ''}</div>
+            <div class="post-excerpt">${p.excerpt || ""}</div>
           </div>
         </div>
       </td>
@@ -75,93 +113,129 @@ function renderTable() {
         </div>
       </td>
     </tr>
-  `).join('');
+  `
+    )
+    .join("");
 
-  postsBody.querySelectorAll('.delete-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = Number(e.target.closest('tr').dataset.id);
-      posts = posts.filter(p => p.id !== id);
-      renderStats();
-      renderTable();
+  postsBody.querySelectorAll(".delete-btn").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      const id = e.target.closest("tr").dataset.id;
+      try {
+        await deleteDoc(doc(db, "posts", id));
+        // no manual re-render needed — onSnapshot below will pick up the change
+      } catch (err) {
+        console.error("Failed to delete post:", err);
+        alert("Couldn't delete this post. Please try again.");
+      }
     });
   });
-  postsBody.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = Number(e.target.closest('tr').dataset.id);
-      openModal(posts.find(p => p.id === id));
+  postsBody.querySelectorAll(".edit-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      const id = e.target.closest("tr").dataset.id;
+      openModal(posts.find((p) => p.id === id));
     });
   });
 }
 
-filterTabs.querySelectorAll('button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    filterTabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+filterTabs.querySelectorAll("button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filterTabs.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
     activeFilter = btn.dataset.filter;
     renderTable();
   });
 });
 
-searchInput.addEventListener('input', (e) => {
+searchInput.addEventListener("input", (e) => {
   searchTerm = e.target.value;
   renderTable();
 });
 
 // ---- Modal ----
-const modalOverlay = document.getElementById('modalOverlay');
-const modalTitle = document.getElementById('modalTitle');
-const postForm = document.getElementById('postForm');
+const modalOverlay = document.getElementById("modalOverlay");
+const modalTitle = document.getElementById("modalTitle");
+const postForm = document.getElementById("postForm");
 let editingId = null;
 
 function openModal(post) {
   editingId = post ? post.id : null;
-  modalTitle.textContent = post ? 'Edit post' : 'New post';
-  document.getElementById('postTitle').value = post ? post.title : '';
-  document.getElementById('postCategory').value = post ? post.category : 'Announcement';
-  document.getElementById('postStatus').value = post ? post.status : 'draft';
-  document.getElementById('postExcerpt').value = post ? post.excerpt : '';
-  modalOverlay.classList.add('show');
+  modalTitle.textContent = post ? "Edit post" : "New post";
+  document.getElementById("postTitle").value = post ? post.title : "";
+  document.getElementById("postCategory").value = post ? post.category : "Announcement";
+  document.getElementById("postStatus").value = post ? post.status : "draft";
+  document.getElementById("postExcerpt").value = post ? post.excerpt : "";
+  modalOverlay.classList.add("show");
 }
 function closeModal() {
-  modalOverlay.classList.remove('show');
+  modalOverlay.classList.remove("show");
   postForm.reset();
   editingId = null;
 }
 
-document.getElementById('newPostBtn').addEventListener('click', () => openModal(null));
-document.getElementById('closeModal').addEventListener('click', closeModal);
-document.getElementById('cancelModal').addEventListener('click', closeModal);
-modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+document.getElementById("newPostBtn").addEventListener("click", () => openModal(null));
+document.getElementById("closeModal").addEventListener("click", closeModal);
+document.getElementById("cancelModal").addEventListener("click", closeModal);
+modalOverlay.addEventListener("click", (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
 
-postForm.addEventListener('submit', (e) => {
+postForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const title = document.getElementById('postTitle').value.trim();
+  const title = document.getElementById("postTitle").value.trim();
   if (!title) return;
 
   const data = {
     title,
-    category: document.getElementById('postCategory').value,
-    status: document.getElementById('postStatus').value,
-    excerpt: document.getElementById('postExcerpt').value.trim(),
+    category: document.getElementById("postCategory").value,
+    status: document.getElementById("postStatus").value,
+    excerpt: document.getElementById("postExcerpt").value.trim(),
   };
 
-  if (editingId) {
-    posts = posts.map(p => p.id === editingId ? { ...p, ...data } : p);
-  } else {
-    // TODO: replace with your actual API call, e.g.
-    // fetch('/api/posts', { method: 'POST', body: JSON.stringify(data) })
-    posts.unshift({
-      id: Math.max(0, ...posts.map(p => p.id)) + 1,
-      author: 'Admin',
-      date: new Date().toISOString().slice(0, 10),
-      ...data,
-    });
-  }
+  const submitBtn = postForm.querySelector('[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
 
-  renderStats();
-  renderTable();
-  closeModal();
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, "posts", editingId), data);
+    } else {
+      await addDoc(postsCol, {
+        author: "Admin",
+        date: new Date().toISOString().slice(0, 10),
+        createdAt: serverTimestamp(),
+        ...data,
+      });
+    }
+    closeModal();
+  } catch (err) {
+    console.error("Failed to save post:", err);
+    alert("Couldn't save this post. Please try again.");
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
 });
 
-renderStats();
-renderTable();
+// ---- Real-time sync from Firestore ----
+// Any add/edit/delete (from this tab or any other client) updates `posts`
+// and re-renders automatically — no manual refetch needed.
+const postsQuery = query(postsCol, orderBy("date", "desc"));
+
+postsBody.innerHTML = `
+  <tr class="empty-row">
+    <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading posts...</td>
+  </tr>`;
+
+onSnapshot(
+  postsQuery,
+  (snapshot) => {
+    posts = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+    renderStats();
+    renderTable();
+  },
+  (err) => {
+    console.error("Failed to load posts:", err);
+    postsBody.innerHTML = `
+      <tr class="empty-row">
+        <td colspan="6"><i class="fa-solid fa-triangle-exclamation"></i> Couldn't load posts. Check your connection or Firebase config.</td>
+      </tr>`;
+  }
+);
