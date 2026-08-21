@@ -4701,13 +4701,15 @@ body.event-details-embedded .immersive-hero--embedded .container {
 .sidebar__logo-icon {
     width: 38px;
     height: 38px;
-    border-radius: 50%;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 4px;
+    box-sizing: border-box;
     overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
     flex-shrink: 0;
-    background: #ffffff;
 }
 
 .sidebar__logo-img {
