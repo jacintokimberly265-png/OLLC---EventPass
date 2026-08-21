@@ -971,10 +971,7 @@ tbody tr:hover{background:#fafbff;}
                                        by comments/calendar toolbars)
    ============================================ */
 
-:root{
-  --purple:#8b5fbf;
-}
-
+   
 /* Upload dropzone */
 .dropzone {
   background: var(--card);
