@@ -86,6 +86,49 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
+// ---- Banner preview modal (used by the "View" eye icon) ----
+// Reuses the existing .modal-overlay / .modal-box classes from
+// style.css (originally built for the change-password modal) so no
+// new global CSS is required — just a small inline style block below
+// for the image itself.
+function openBannerPreview(name, bannerUrl) {
+    let overlay = document.getElementById('bannerPreviewModal');
+
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'bannerPreviewModal';
+        overlay.className = 'modal-overlay';
+        overlay.innerHTML = `
+            <div class="modal-box" style="max-width:560px;">
+                <div class="modal-header">
+                    <h3 id="bannerPreviewTitle"></h3>
+                    <button type="button" class="modal-close" id="bannerPreviewClose">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <img id="bannerPreviewImg" src="" alt=""
+                     style="width:100%; max-height:70vh; object-fit:contain; border-radius:10px; display:block; background:#0000001a;">
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        overlay.querySelector('#bannerPreviewClose').addEventListener('click', closeBannerPreview);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeBannerPreview();
+        });
+    }
+
+    overlay.querySelector('#bannerPreviewTitle').textContent = name || 'Event Banner';
+    overlay.querySelector('#bannerPreviewImg').src = bannerUrl || '';
+    overlay.querySelector('#bannerPreviewImg').alt = name || 'Event banner';
+    overlay.classList.add('open');
+}
+
+function closeBannerPreview() {
+    const overlay = document.getElementById('bannerPreviewModal');
+    if (overlay) overlay.classList.remove('open');
+}
+
 function renderEvents() {
     if (!eventGrid) return;
 
@@ -134,8 +177,12 @@ function renderEvents() {
             window.location.href = `add-new-event.html?id=${encodeURIComponent(id)}`;
         });
 
+        // CHANGED: "View" now opens a banner image preview modal instead
+        // of navigating to event-details.html.
         card.querySelector('.js-view-event')?.addEventListener('click', () => {
-            window.location.href = `event-details.html?id=${encodeURIComponent(id)}`;
+            const event = allEvents.find(e => e.id === id);
+            if (!event) return;
+            openBannerPreview(event.name, event.banner);
         });
 
         card.querySelector('.js-delete-event')?.addEventListener('click', async () => {
