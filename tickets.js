@@ -72,6 +72,9 @@ function listenToTickets() {
       render();
     },
     (err) => {
+      // Genuine read failure (permissions, missing composite index,
+      // network, etc.) — distinct from the "no tickets exist yet" case,
+      // which is handled inside render() instead.
       console.error("Failed to load tickets:", err);
       tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Couldn't load tickets. Please refresh.</td></tr>`;
     }
@@ -141,7 +144,14 @@ function render() {
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No tickets match these filters.</td></tr>`;
+    if (allTickets.length === 0) {
+      // Genuinely no tickets in the system yet — no attendee has
+      // registered and received a QR ticket for any event.
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No tickets yet — once attendees register and receive their QR ticket, they'll show up here.</td></tr>`;
+    } else {
+      // Tickets exist, just none match the current filter/search/event.
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No tickets match these filters.</td></tr>`;
+    }
   } else {
     tbody.innerHTML = filtered.map((t) => ticketRowHtml(t)).join("");
 
