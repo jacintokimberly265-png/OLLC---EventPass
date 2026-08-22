@@ -97,12 +97,28 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
 
+      // TICKETS — split into get/list because tickets.js (admin) and
+      // my-tickets.js (attendee) both query via collectionGroup(db,
+      // "tickets"). Firestore must be able to statically verify a list/
+      // collection-group query against the rule BEFORE running it, without
+      // inspecting each document's data — so a combined "allow read" that
+      // depends on resource.data.uid (fine for a single get()) gets the
+      // whole list query rejected outright, even for an admin whose branch
+      // never touches resource.data. Splitting get/list fixes this:
+      // - get: single-ticket reads (unchanged logic — owner/staff/admin).
+      // - list: admin gets an unfiltered collection-group list; anyone
+      //   else must have a query filtered to their own uid (matches
+      //   my-tickets.js's where("uid","==",user.uid)).
       match /tickets/{ticketId} {
-        allow read: if isSignedIn() && (
+        allow get: if isSignedIn() && (
           resource.data.uid == request.auth.uid ||
           isStaff() ||
           isAdmin()
         );
+
+        allow list: if isAdmin() ||
+          (isSignedIn() && request.query.where.uid == request.auth.uid);
+
         allow write: if isAdmin();
       }
     }
