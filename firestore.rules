@@ -109,6 +109,13 @@ service cloud.firestore {
       // - list: admin gets an unfiltered collection-group list; anyone
       //   else must have a query filtered to their own uid (matches
       //   my-tickets.js's where("uid","==",user.uid)).
+      //
+      // NOTE: this nested rule ONLY covers direct access to a single
+      // event's /tickets subcollection (e.g. get/list scoped to one
+      // eventId). It does NOT cover collectionGroup(db, "tickets")
+      // queries, which span every event's tickets subcollection at once —
+      // see the top-level {path=**}/tickets rule below, which mirrors this
+      // one and is what actually authorizes tickets.js / my-tickets.js.
       match /tickets/{ticketId} {
         allow get: if isSignedIn() && (
           resource.data.uid == request.auth.uid ||
@@ -121,6 +128,27 @@ service cloud.firestore {
 
         allow write: if isAdmin();
       }
+    }
+
+    // TICKETS (collection group) — required for collectionGroup(db,
+    // "tickets") queries used by tickets.js (admin) and my-tickets.js
+    // (attendee). Firestore does NOT extend a nested match (like
+    // /events/{eventId}/tickets/{ticketId} above) to collection-group
+    // queries — those need a rule declared at the TOP LEVEL using the
+    // {path=**} wildcard, or the whole request is rejected with
+    // "Missing or insufficient permissions", even for an admin. Keep this
+    // logic identical to the nested /events/{eventId}/tickets rule above.
+    match /{path=**}/tickets/{ticketId} {
+      allow get: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        isStaff() ||
+        isAdmin()
+      );
+
+      allow list: if isAdmin() ||
+        (isSignedIn() && request.query.where.uid == request.auth.uid);
+
+      allow write: if isAdmin();
     }
 
     // SCAN LOGS
