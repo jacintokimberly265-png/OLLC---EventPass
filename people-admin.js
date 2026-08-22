@@ -1,7 +1,6 @@
-// people-admin.js
 // Handles the People Admin page: list, add, edit, delete event staff (admin/staff)
 // tied to a specific event, with an optional Firebase Auth login.
-
+import "./sidebar-scroll.js";
 import {
   db,
   auth,

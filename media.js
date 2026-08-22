@@ -13,7 +13,7 @@
 //    date, color, icon, publicId, secureUrl, resourceType,
 //    format, createdAt.
 // ============================================================
-
+import "./sidebar-scroll.js";
 import {
   auth,
   db,

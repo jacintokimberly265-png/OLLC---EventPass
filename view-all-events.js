@@ -1,3 +1,4 @@
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
     db,

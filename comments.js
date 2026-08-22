@@ -4,6 +4,7 @@
 // under each comment. Keeps all existing element IDs from comments.html
 // so no further HTML changes are needed.
 
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
     db,

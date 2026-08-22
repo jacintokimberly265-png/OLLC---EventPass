@@ -1,4 +1,4 @@
-// events-analytics.js
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
 

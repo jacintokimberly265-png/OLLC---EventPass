@@ -2,7 +2,7 @@
 // Fully dynamic version — loads/saves venues from/to Firestore's "venues"
 // collection. Renders into the same .venue-card markup venues.html
 // originally hardcoded, so venues-style.css needs no changes.
-
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
     db,

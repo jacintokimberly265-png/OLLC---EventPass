@@ -9,7 +9,7 @@
 //    template, status, date, parentId (page id or null), isHome,
 //    icon, color, createdAt.
 // ============================================================
-
+import "./sidebar-scroll.js";
 import {
   auth,
   db,

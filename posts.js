@@ -10,7 +10,7 @@
 //    used: title, excerpt, category, author, status, date
 //    (date stored as "YYYY-MM-DD" string to match the original UI).
 // ============================================================
-
+import "./sidebar-scroll.js";
 import {
   auth,
   db,

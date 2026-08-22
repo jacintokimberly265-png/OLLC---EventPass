@@ -7,7 +7,7 @@
 // schema yet. Section column added — pulled from users/{uid}.course,
 // with a graceful "—" fallback for accounts created before that field
 // existed on signup.
-
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
   auth,

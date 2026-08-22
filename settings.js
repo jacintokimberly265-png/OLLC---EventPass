@@ -1,4 +1,4 @@
-// settings.js
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import { auth, signOut } from "./firebase-config.js";
 
