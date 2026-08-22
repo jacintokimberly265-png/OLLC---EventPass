@@ -134,28 +134,28 @@
           <div class="stat-card__top">
             <div class="stat-card__icon icon-navy"><i class="fa-solid fa-clipboard-list"></i></div>
           </div>
-          <div class="num" id="stat-total">10</div>
+          <div class="num" id="stat-total">0</div>
           <div class="label">Total Registrations</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-teal"><i class="fa-solid fa-circle-check"></i></div>
           </div>
-          <div class="num" id="stat-confirmed">5</div>
+          <div class="num" id="stat-confirmed">0</div>
           <div class="label">Confirmed</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-amber"><i class="fa-solid fa-hourglass-half"></i></div>
           </div>
-          <div class="num" id="stat-pending">3</div>
-          <div class="label">Pending</div>
+          <div class="num" id="stat-pending">0</div>
+          <div class="label">Checked In</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
             <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-circle-xmark"></i></div>
           </div>
-          <div class="num" id="stat-cancelled">2</div>
+          <div class="num" id="stat-cancelled">0</div>
           <div class="label">Cancelled</div>
         </div>
       </div>
@@ -175,7 +175,7 @@
         <div class="tag-filter" id="filter-pills">
           <span class="tag-chip active pill" data-status="all">All</span>
           <span class="tag-chip pill" data-status="confirmed">Confirmed</span>
-          <span class="tag-chip pill" data-status="pending">Pending</span>
+          <span class="tag-chip pill" data-status="used">Checked In</span>
           <span class="tag-chip pill" data-status="cancelled">Cancelled</span>
         </div>
 
@@ -199,6 +199,7 @@
   </div>
 </div>
 
-<script src="registrations.js"></script>
+<script src="sidebar-scroll.js"></script>
+<script type="module" src="registrations.js"></script>
 </body>
 </html>

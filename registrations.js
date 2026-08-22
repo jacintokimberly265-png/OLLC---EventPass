@@ -1,43 +1,181 @@
-const REGISTRATIONS = [
-  { id:"REG-1042", name:"Isabelle Cruz", section:"BSIT 3-A", event:"ML Tournament 2026", date:"Jul 21, 2026", ticket:"TKT-88213", status:"confirmed" },
-  { id:"REG-1041", name:"Marco Villanueva", section:"BSCS 2-B", event:"Battle of the Bands", date:"Jul 21, 2026", ticket:"TKT-88212", status:"confirmed" },
-  { id:"REG-1040", name:"Angela Reyes", section:"BSA 4-C", event:"Dance Competition — World of Dance", date:"Jul 20, 2026", ticket:"TKT-88198", status:"pending" },
-  { id:"REG-1039", name:"Kian Dela Torre", section:"BSIT 1-D", event:"Mr & Ms OLLC 2026", date:"Jul 20, 2026", ticket:"TKT-88197", status:"cancelled" },
-  { id:"REG-1038", name:"Samantha Ong", section:"BSBA 3-A", event:"ML Tournament 2026", date:"Jul 19, 2026", ticket:"TKT-88176", status:"confirmed" },
-  { id:"REG-1037", name:"Rafael Santos", section:"BSCS 2-A", event:"Battle of the Bands", date:"Jul 19, 2026", ticket:"TKT-88174", status:"pending" },
-  { id:"REG-1036", name:"Nicole Bautista", section:"BSIT 4-B", event:"Tawag ng Tanghalan OLLC", date:"Jul 18, 2026", ticket:"TKT-88160", status:"confirmed" },
-  { id:"REG-1035", name:"Josh Fernandez", section:"BSA 1-C", event:"Film Festival OLLC", date:"Jul 18, 2026", ticket:"TKT-88155", status:"confirmed" },
-  { id:"REG-1034", name:"Trisha Ramos", section:"BSBA 2-D", event:"Dance Competition — World of Dance", date:"Jul 17, 2026", ticket:"TKT-88140", status:"pending" },
-  { id:"REG-1033", name:"Dominic Aquino", section:"BSIT 3-C", event:"ML Tournament 2026", date:"Jul 17, 2026", ticket:"TKT-88132", status:"cancelled" },
-];
+// registrations.js
+// Admin Registrations page — real Firestore data via collectionGroup
+// across every event's tickets subcollection. Requires admin
+// (isAdmin() in firestore.rules allows collectionGroup read across all
+// events/tickets).
+//
+// NOTE: the real ticket schema only has status values issued/used/void
+// (see tickets.js) — there is no separate "pending approval" step in
+// the data model, so this page is a differently-labeled view over the
+// same ticket data tickets.js shows, not a distinct approval queue.
+// Mapping used: issued -> Confirmed, used -> Checked In, void -> Cancelled.
+import "./sidebar-scroll.js";
+import { protectAdminPage } from "./admin-guard.js";
+import {
+  auth,
+  db,
+  collectionGroup,
+  doc,
+  getDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp,
+} from "./firebase-config.js";
 
+protectAdminPage(() => {
+  initRegistrations();
+});
+
+const STATUS_META = {
+  issued: { label: "Confirmed", filterKey: "confirmed" },
+  used: { label: "Checked In", filterKey: "used" },
+  void: { label: "Cancelled", filterKey: "cancelled" },
+};
+
+let allTickets = [];
+let userCourseCache = new Map(); // uid -> course string, avoids refetching per row
 let activeFilter = "all";
-let query = "";
+let searchQuery = "";
 
 const tbody = document.getElementById("table-body");
 const selectAll = document.getElementById("select-all");
 
-function initials(name){
-  return name.split(" ").map(n => n[0]).slice(0,2).join("");
+function initRegistrations() {
+  listenToTickets();
+  wireFilterPills();
+  wireSearch();
+  wireSelectAll();
+  wireExport();
 }
 
-function badge(status){
-  const map = {
-    confirmed: "Confirmed",
-    pending: "Pending",
-    cancelled: "Cancelled"
-  };
-  return `<span class="badge ${status}"><span class="dot"></span>${map[status]}</span>`;
+// ---------------------------------------------------------------------------
+// LOAD — collectionGroup across every event's /tickets subcollection.
+// ---------------------------------------------------------------------------
+function listenToTickets() {
+  const ticketsRef = collectionGroup(db, "tickets");
+  const q = query(ticketsRef, orderBy("createdAt", "desc"));
+
+  onSnapshot(
+    q,
+    async (snap) => {
+      const rawTickets = snap.docs.map((d) => ({
+        id: d.id,
+        ref: d.ref,
+        ...d.data(),
+      }));
+
+      await hydrateCourseSections(rawTickets);
+
+      allTickets = rawTickets;
+      render();
+    },
+    (err) => {
+      console.error("Failed to load registrations:", err);
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Couldn't load registrations. Please refresh.</td></tr>`;
+    }
+  );
 }
 
-function actionButtons(r){
+// Fetches users/{uid}.course for every ticket, cached by uid so a repeat
+// buyer's doc is only fetched once even across many tickets/renders.
+async function hydrateCourseSections(tickets) {
+  const uniqueUids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
+  const uncachedUids = uniqueUids.filter((uid) => !userCourseCache.has(uid));
+
+  await Promise.all(
+    uncachedUids.map(async (uid) => {
+      try {
+        const userSnap = await getDoc(doc(db, "users", uid));
+        const course = userSnap.exists() ? userSnap.data().course : null;
+        userCourseCache.set(uid, course || "—");
+      } catch (err) {
+        console.error("Failed to load course for uid:", uid, err);
+        userCourseCache.set(uid, "—");
+      }
+    })
+  );
+}
+
+// ---------------------------------------------------------------------------
+// RENDER
+// ---------------------------------------------------------------------------
+function render() {
+  const filtered = allTickets.filter((t) => {
+    const meta = STATUS_META[t.status] || { filterKey: t.status };
+    const matchesFilter = activeFilter === "all" || meta.filterKey === activeFilter;
+
+    const q = searchQuery.toLowerCase().trim();
+    const matchesQuery =
+      !q ||
+      (t.attendeeName || "").toLowerCase().includes(q) ||
+      (t.ticketCode || "").toLowerCase().includes(q) ||
+      t.id.toLowerCase().includes(q);
+
+    return matchesFilter && matchesQuery;
+  });
+
+  if (filtered.length === 0) {
+    if (allTickets.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No registrations yet — once attendees register for an event, they'll show up here.</td></tr>`;
+    } else {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No registrations match these filters.</td></tr>`;
+    }
+  } else {
+    tbody.innerHTML = filtered.map((t) => registrationRowHtml(t)).join("");
+
+    filtered.forEach((t) => {
+      const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
+      const checkinBtn = tbody.querySelector(`[data-checkin="${t.id}"]`);
+
+      if (voidBtn) {
+        voidBtn.addEventListener("click", () => setStatus(t.ref, "void"));
+      }
+      if (checkinBtn) {
+        checkinBtn.addEventListener("click", () => setStatus(t.ref, "used"));
+      }
+    });
+  }
+
+  updateStats();
+  selectAll.checked = false;
+}
+
+function registrationRowHtml(t) {
+  const meta = STATUS_META[t.status] || { label: t.status || "Unknown" };
+  const section = userCourseCache.get(t.uid) || "—";
+  const dateLabel = formatEventDate(t.eventDate);
+
+  return `
+    <tr>
+      <td><input type="checkbox" class="row-check" data-id="${t.id}"></td>
+      <td>
+        <div class="student">
+          <div class="student-avatar">${initials(t.attendeeName)}</div>
+          <div>
+            <div class="student-name">${escapeHtml(t.attendeeName || "—")}</div>
+            <div class="student-sub">${escapeHtml(section)}</div>
+          </div>
+        </div>
+      </td>
+      <td class="event-name">${escapeHtml(t.eventName || "—")}</td>
+      <td class="date-cell">${dateLabel}</td>
+      <td class="ticket">${escapeHtml(t.ticketCode || t.id)}</td>
+      <td>${badge(t.status, meta.label)}</td>
+      <td><div class="actions">${actionButtons(t)}</div></td>
+    </tr>
+  `;
+}
+
+function actionButtons(t) {
   let extra = "";
-  if(r.status === "pending"){
+  if (t.status === "issued") {
     extra = `
-      <button class="action-btn approve" title="Approve" onclick="setStatus('${r.id}','confirmed')">
+      <button class="action-btn approve" title="Check in" data-checkin="${t.id}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
       </button>
-      <button class="action-btn reject" title="Reject" onclick="setStatus('${r.id}','cancelled')">
+      <button class="action-btn reject" title="Void" data-void="${t.id}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>`;
   }
@@ -48,106 +186,124 @@ function actionButtons(r){
     </button>`;
 }
 
-function render(){
-  const filtered = REGISTRATIONS.filter(r => {
-    const matchesFilter = activeFilter === "all" || r.status === activeFilter;
-    const q = query.toLowerCase().trim();
-    const matchesQuery = !q ||
-      r.name.toLowerCase().includes(q) ||
-      r.ticket.toLowerCase().includes(q) ||
-      r.id.toLowerCase().includes(q);
-    return matchesFilter && matchesQuery;
+function badge(status, label) {
+  const classMap = { issued: "confirmed", used: "confirmed", void: "cancelled" };
+  const cssClass = classMap[status] || "";
+  return `<span class="badge ${cssClass}"><span class="dot"></span>${escapeHtml(label)}</span>`;
+}
+
+// ---------------------------------------------------------------------------
+// STATS
+// ---------------------------------------------------------------------------
+function updateStats() {
+  const counts = { issued: 0, used: 0, void: 0 };
+  allTickets.forEach((t) => {
+    if (counts[t.status] !== undefined) counts[t.status]++;
   });
 
-  if(filtered.length === 0){
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No registrations match these filters.</td></tr>`;
-  } else {
-    tbody.innerHTML = filtered.map(r => `
-      <tr>
-        <td><input type="checkbox" class="row-check" data-id="${r.id}"></td>
-        <td>
-          <div class="student">
-            <div class="student-avatar">${initials(r.name)}</div>
-            <div>
-              <div class="student-name">${r.name}</div>
-              <div class="student-sub">${r.section}</div>
-            </div>
-          </div>
-        </td>
-        <td class="event-name">${r.event}</td>
-        <td class="date-cell">${r.date}</td>
-        <td class="ticket">${r.ticket}</td>
-        <td>${badge(r.status)}</td>
-        <td><div class="actions">${actionButtons(r)}</div></td>
-      </tr>
-    `).join("");
-  }
-
-  updateStats();
-  selectAll.checked = false;
+  document.getElementById("stat-total").textContent = allTickets.length;
+  document.getElementById("stat-confirmed").textContent = counts.issued;
+  document.getElementById("stat-pending").textContent = counts.used; // "Checked In" shown under this stat slot
+  document.getElementById("stat-cancelled").textContent = counts.void;
 }
 
-function updateStats(){
-  const counts = { confirmed:0, pending:0, cancelled:0 };
-  REGISTRATIONS.forEach(r => counts[r.status]++);
-  document.getElementById("stat-total").textContent = REGISTRATIONS.length;
-  document.getElementById("stat-confirmed").textContent = counts.confirmed;
-  document.getElementById("stat-pending").textContent = counts.pending;
-  document.getElementById("stat-cancelled").textContent = counts.cancelled;
-}
-
-function setStatus(id, status){
-  const r = REGISTRATIONS.find(x => x.id === id);
-  if(r){ r.status = status; render(); }
-}
-window.setStatus = setStatus;
-
-document.getElementById("filter-pills").addEventListener("click", e => {
-  const btn = e.target.closest(".pill");
-  if(!btn) return;
-  document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
-  btn.classList.add("active");
-  activeFilter = btn.dataset.status;
-  render();
-});
-
-document.getElementById("search-input").addEventListener("input", e => {
-  query = e.target.value;
-  render();
-});
-
-selectAll.addEventListener("change", e => {
-  document.querySelectorAll(".row-check").forEach(cb => cb.checked = e.target.checked);
-});
-
-document.getElementById("export-btn").addEventListener("click", () => {
-  const header = "ID,Name,Section,Event,Date,Ticket,Status\n";
-  const rows = REGISTRATIONS.map(r =>
-    [r.id, r.name, r.section, r.event, r.date, r.ticket, r.status].join(",")
-  ).join("\n");
-  const blob = new Blob([header + rows], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "registrations.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-render();
-
-// --- Sidebar navigation fix ---
-// Placeholder links (no real page yet) shouldn't jump the page.
-// Real links (Dashboard, Events) navigate normally; this just keeps
-// the "active" highlight responsive instead of relying on reloads.
-const sidebarLinks = document.querySelectorAll('.nav-item');
-sidebarLinks.forEach(link => {
-  link.addEventListener('click', (e) => {
-    const href = link.getAttribute('href');
-    if (!href || href === '#' || href.startsWith('javascript:')) {
-      e.preventDefault();
+// ---------------------------------------------------------------------------
+// ACTIONS
+// ---------------------------------------------------------------------------
+async function setStatus(ticketRef, newStatus) {
+  try {
+    const updates = { status: newStatus };
+    if (newStatus === "used") {
+      updates.scanned_at = serverTimestamp();
+      updates.scanned_by = auth.currentUser?.uid || null;
     }
-    sidebarLinks.forEach(l => l.classList.remove('active'));
-    link.classList.add('active');
+    await updateDoc(ticketRef, updates);
+    // No manual re-render needed — onSnapshot picks up the change.
+  } catch (err) {
+    console.error("Failed to update registration status:", err);
+    alert("Couldn't update this registration. Please try again.");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// FILTERS / SEARCH / SELECT-ALL / EXPORT
+// ---------------------------------------------------------------------------
+function wireFilterPills() {
+  const container = document.getElementById("filter-pills");
+  if (!container) return;
+
+  container.addEventListener("click", (e) => {
+    const btn = e.target.closest(".pill");
+    if (!btn) return;
+    document.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.status;
+    render();
   });
-});
+}
+
+function wireSearch() {
+  const input = document.getElementById("search-input");
+  if (!input) return;
+  input.addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    render();
+  });
+}
+
+function wireSelectAll() {
+  selectAll.addEventListener("change", (e) => {
+    document.querySelectorAll(".row-check").forEach((cb) => (cb.checked = e.target.checked));
+  });
+}
+
+function wireExport() {
+  document.getElementById("export-btn").addEventListener("click", () => {
+    const header = "Ticket ID,Name,Section,Event,Date,Status\n";
+    const rows = allTickets
+      .map((t) => {
+        const meta = STATUS_META[t.status] || { label: t.status };
+        const section = userCourseCache.get(t.uid) || "—";
+        return [
+          t.ticketCode || t.id,
+          t.attendeeName || "",
+          section,
+          t.eventName || "",
+          formatEventDate(t.eventDate),
+          meta.label,
+        ]
+          .map((field) => `"${String(field).replace(/"/g, '""')}"`)
+          .join(",");
+      })
+      .join("\n");
+
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "registrations.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function initials(name) {
+  if (!name) return "?";
+  return name.split(" ").map((n) => n[0]).slice(0, 2).join("");
+}
+
+function formatEventDate(eventDate) {
+  if (eventDate?.toDate) {
+    return eventDate.toDate().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+  return eventDate || "—";
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}

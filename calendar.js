@@ -1,18 +1,35 @@
-// ---- Sample event data. Replace with data from your backend/registrations. ----
-const events = [
-  { date: '2026-07-02', title: 'Tech Summit 2026 — Day 1', time: '9:00 AM', loc: 'Main Auditorium', tag: 'tag-summit' },
-  { date: '2026-07-02', title: 'Speaker check-in', time: '7:30 AM', loc: 'Backstage', tag: 'tag-summit' },
-  { date: '2026-07-08', title: 'Annual Career Fair', time: '10:00 AM', loc: 'Gymnasium', tag: 'tag-fair' },
-  { date: '2026-07-15', title: 'Leadership Forum', time: '1:00 PM', loc: 'Conference Hall B', tag: 'tag-forum' },
-  { date: '2026-07-15', title: 'Panel Q&A', time: '3:00 PM', loc: 'Conference Hall B', tag: 'tag-forum' },
-  { date: '2026-07-22', title: 'Alumni Homecoming Night', time: '6:00 PM', loc: 'Rooftop Venue', tag: 'tag-alumni' },
-  { date: '2026-07-25', title: 'Tech Summit 2026 — Wrap-up', time: '11:00 AM', loc: 'Main Auditorium', tag: 'tag-summit' },
-];
+// script.js — Calendar page, wired to real Firestore /events data.
+// No category/type field exists on event docs (only status, eventDate,
+// venue, name, etc. — see firestore.rules /events), so events are
+// color-coded by status instead of the old sample "event type" tags.
+import "./sidebar-scroll.js";
+import { protectAdminPage } from "./admin-guard.js";
+import {
+  db,
+  collection,
+  onSnapshot,
+} from "./firebase-config.js";
+
+protectAdminPage(() => {
+  initCalendar();
+});
+
+const STATUS_TAG = {
+  upcoming: "tag-summit",  // crimson
+  Draft: "tag-alumni",     // amber
+  closed: "tag-forum",     // purple
+};
+const STATUS_LABEL = {
+  upcoming: "Upcoming",
+  Draft: "Draft",
+  closed: "Closed",
+};
 
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-let viewDate = new Date(2026, 6, 1); // July 2026
-let selectedDate = new Date(2026, 6, 15);
+let events = []; // populated from Firestore: { date, title, time, loc, tag }
+let viewDate = new Date(); // current month shown
+let selectedDate = new Date(); // day selected in the side panel
 
 const dayGrid = document.getElementById('dayGrid');
 const currentMonthEl = document.getElementById('currentMonth');
@@ -30,6 +47,40 @@ function eventsFor(dateStr) {
 
 function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+// ---------------------------------------------------------------------------
+// LOAD — real events from Firestore. /events allows public read per
+// firestore.rules, so no admin-only query restriction is needed here.
+// ---------------------------------------------------------------------------
+function initCalendar() {
+  const eventsRef = collection(db, "events");
+
+  onSnapshot(
+    eventsRef,
+    (snap) => {
+      events = snap.docs
+        .map((d) => d.data())
+        .filter((ev) => ev.eventDate && ev.eventDate.toDate) // skip events with no date set
+        .map((ev) => {
+          const d = ev.eventDate.toDate();
+          return {
+            date: fmt(d),
+            title: ev.name || "Untitled event",
+            time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+            loc: ev.venue || "TBA",
+            tag: STATUS_TAG[ev.status] || "tag-forum",
+          };
+        });
+
+      renderCalendar();
+      renderAgenda();
+    },
+    (err) => {
+      console.error("Failed to load events for calendar:", err);
+      dayGrid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><i class="fa-solid fa-calendar-xmark"></i>Couldn't load events. Please refresh.</div>`;
+    }
+  );
 }
 
 function renderCalendar() {
@@ -54,7 +105,7 @@ function renderCalendar() {
     cells.push({ day: nextDay, other: true, date: new Date(year, month + 1, nextDay) });
   }
 
-  const today = new Date(2026, 6, 5); // fixed "today" reference for this demo dataset
+  const today = new Date();
   dayGrid.innerHTML = '';
 
   cells.forEach(cell => {
@@ -67,7 +118,7 @@ function renderCalendar() {
     if (isSameDay(cell.date, selectedDate)) cellEl.classList.add('selected');
 
     const eventsHtml = dayEvents.slice(0, 2).map(e =>
-      `<div class="day-event ${e.tag}">${e.title}</div>`
+      `<div class="day-event ${e.tag}">${escapeHtml(e.title)}</div>`
     ).join('');
     const moreHtml = dayEvents.length > 2 ? `<div class="day-event more">+${dayEvents.length - 2} more</div>` : '';
 
@@ -89,7 +140,7 @@ function renderAgenda() {
   const dateStr = fmt(selectedDate);
   const dayEvents = eventsFor(dateStr);
   const weekday = selectedDate.toLocaleDateString('en-US', { weekday: 'long' });
-  const today = new Date(2026, 6, 5);
+  const today = new Date();
 
   agendaTitle.textContent = isSameDay(selectedDate, today) ? "Today's schedule" : 'Schedule';
   agendaSub.textContent = `${weekday}, ${monthNames[selectedDate.getMonth()]} ${selectedDate.getDate()}`;
@@ -107,9 +158,9 @@ function renderAgenda() {
     <div class="agenda-item">
       <span class="agenda-dot ${e.tag}"></span>
       <div class="agenda-details">
-        <div class="a-title">${e.title}</div>
-        <div class="a-time">${e.time}</div>
-        <div class="a-loc">${e.loc}</div>
+        <div class="a-title">${escapeHtml(e.title)}</div>
+        <div class="a-time">${escapeHtml(e.time)}</div>
+        <div class="a-loc">${escapeHtml(e.loc)}</div>
       </div>
     </div>
   `).join('');
@@ -123,12 +174,22 @@ document.getElementById('nextMonth').addEventListener('click', () => {
   viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
   renderCalendar();
 });
-document.getElementById('todayBtn').addEventListener('click', () => {
-  viewDate = new Date(2026, 6, 1);
-  selectedDate = new Date(2026, 6, 5);
-  renderCalendar();
-  renderAgenda();
-});
 
-renderCalendar();
-renderAgenda();
+// Guarded — todayBtn doesn't exist in calendar.html yet, so this only
+// wires up if you add <button id="todayBtn">Today</button> later.
+const todayBtn = document.getElementById('todayBtn');
+if (todayBtn) {
+  todayBtn.addEventListener('click', () => {
+    const now = new Date();
+    viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    selectedDate = now;
+    renderCalendar();
+    renderAgenda();
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}

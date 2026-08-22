@@ -1,4 +1,4 @@
-// admin-inbox.js — for messages.html (admin)
+import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
   auth,
