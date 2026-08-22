@@ -2,6 +2,14 @@
 import { protectAdminPage } from "./admin-guard.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
 
+// Chart.js imported directly as an ES module (rather than relying on a
+// separate global <script> tag in events-analytics.html) so it's
+// guaranteed to be loaded and ready before any chart code below runs —
+// no race condition, no dependency on script tag load order/timing.
+// The "+esm" build auto-registers every controller/scale/plugin, matching
+// what the UMD build did implicitly via the global script tag.
+import Chart from "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/+esm";
+
 protectAdminPage(() => {
   initAnalytics();
 });
