@@ -250,7 +250,7 @@ service cloud.firestore {
     // no public read since venue management is an internal admin concern
     // (unlike events, which are public for the browse page).
     function venueKnownFields() {
-      return ['name', 'address', 'capacity', 'status', 'createdAt'];
+      return ['name', 'address', 'capacity', 'status', 'eventsHosted', 'createdAt'];
     }
 
     function venueIsValidShape(data) {
@@ -259,7 +259,8 @@ service cloud.firestore {
              data.name is string && data.name.size() > 0 &&
              data.address is string && data.address.size() > 0 &&
              data.capacity is number && data.capacity > 0 &&
-             data.status in ['available', 'booked', 'maintenance'];
+             data.status in ['available', 'booked', 'maintenance'] &&
+             (!('eventsHosted' in data) || data.eventsHosted is number);
     }
 
     match /venues/{venueId} {
