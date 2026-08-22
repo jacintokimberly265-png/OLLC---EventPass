@@ -625,6 +625,21 @@ tbody tr:hover{background:#fafbff;}
 
 .admin-content { flex: 1; padding: 32px 40px; max-width: 1180px; }
 
+/* Calendar page — inverted background: page area goes light,
+   card surfaces go dark navy. Text colors intentionally left
+   as-is per request — may read as low-contrast against the new
+   dark card backgrounds since --ink-900 was designed for white
+   cards. Scoped to .admin-content only, so this doesn't touch
+   any other page sharing this stylesheet. */
+.admin-content {
+  background: #ffffff;
+}
+.admin-content .month-nav,
+.admin-content .calendar-card,
+.admin-content .side-panel {
+  background: var(--navy-900);
+}
+
 .page-head { margin-bottom: 24px; }
 .page-head h1 { font-size: 28px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.02em; }
 .page-head p { margin: 0; color: var(--ink-500); font-size: 14px; }
@@ -792,6 +807,7 @@ tbody tr:hover{background:#fafbff;}
 .tag-fair { background: var(--green); }
 .tag-alumni { background: var(--amber); }
 .tag-forum { background: #8b5fbf; }
+.tag-closed { background: var(--ink-500); }
 
 .side-panel {
   background: var(--card);
