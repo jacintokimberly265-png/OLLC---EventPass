@@ -195,7 +195,7 @@ button{font-family:inherit;}
 .sidebar__pulse-ring{
   width:44px; height:44px;
   border-radius:50%;
-  background:conic-gradient(var(--crimson-500) var(--pct, 68%), rgba(255,255,255,.1) var(--pct, 68%) 100%);
+  background:conic-gradient(var(--crimson-500) var(--pct, 0%), rgba(255,255,255,.1) var(--pct, 0%) 100%);
   display:flex; align-items:center; justify-content:center;
   flex-shrink:0;
 }
