@@ -4,6 +4,7 @@
 // in the URL), plus the admin/OTP auth guard, live summary preview, banner
 // upload via api/upload-image.js, and validation.
 
+import "./sidebar-scroll.js";
 import {
   auth,
   db,
