@@ -1,5 +1,13 @@
-// api/firebaseAdmin.js
+// api/_firebase-admin.js
 // Shared firebase-admin initializer for all /api routes.
+//
+// NAMING: the leading underscore matters — without it, Vercel counts
+// this file as its own serverless function even though it has no HTTP
+// handler, wasting one of your 12 slots on the Hobby plan for nothing.
+// Update every route that does require("./firebaseAdmin") (or
+// "./firebase-admin") to require("./_firebase-admin") instead, or
+// those routes will break.
+//
 // Uses the same separate-env-var pattern as your other routes:
 //   FIREBASE_PROJECT_ID
 //   FIREBASE_CLIENT_EMAIL

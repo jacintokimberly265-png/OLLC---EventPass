@@ -4,12 +4,11 @@
 // 1. Load this as a module from media.html:
 //      <script type="module" src="media.js"></script>
 // 2. Uploads and deletes are SIGNED — the browser never talks to
-//    Cloudinary with an API key alone. It first calls
-//    /api/cloudinary-sign to get a one-time signature (see
-//    api/cloudinary-sign.js), then uploads directly to Cloudinary
-//    with that signature attached. Deletes go through
-//    /api/cloudinary-delete the same way. Both routes verify the
-//    caller is a signed-in admin before doing anything.
+//    Cloudinary with an API key alone. It calls /api/cloudinary with
+//    { action: "sign" } to get a one-time signature (see
+//    api/cloudinary.js), then uploads directly to Cloudinary with that
+//    signature attached. Deletes call the same endpoint with
+//    { action: "delete" }. Both are admin-gated server-side.
 // 3. Firestore collection: "media". Fields: name, type, size,
 //    date, color, icon, publicId, secureUrl, resourceType,
 //    format, createdAt.
@@ -166,13 +165,13 @@ function render() {
 
 async function deleteFromCloudinary(publicId, resourceType) {
   const idToken = await auth.currentUser.getIdToken();
-  const res = await fetch("/api/cloudinary-delete", {
+  const res = await fetch("/api/cloudinary", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${idToken}`,
     },
-    body: JSON.stringify({ publicId, resourceType }),
+    body: JSON.stringify({ action: "delete", publicId, resourceType }),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -254,9 +253,13 @@ async function uploadToCloudinary(file) {
   const idToken = await auth.currentUser.getIdToken();
 
   // 1. Get a one-time signature from our own server.
-  const signRes = await fetch("/api/cloudinary-sign", {
+  const signRes = await fetch("/api/cloudinary", {
     method: "POST",
-    headers: { Authorization: `Bearer ${idToken}` },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ action: "sign" }),
   });
   if (!signRes.ok) {
     const body = await signRes.json().catch(() => ({}));
