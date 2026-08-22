@@ -246,6 +246,86 @@ service cloud.firestore {
       }
     }
 
+    // MESSAGES — support inbox. Threads are created by the public
+    // support.html form (support-form.js), which works for both signed-in
+    // users and logged-out visitors. Only admins read/manage the inbox
+    // (admin-inbox.js); a signed-in user can also read back their own
+    // thread if userId was tagged on create, for a future "my tickets"
+    // style view.
+    function messageThreadKnownFields() {
+      return ['name', 'email', 'subject', 'status', 'createdAt', 'lastMessageAt', 'userId'];
+    }
+
+    function messageThreadIsValidShape(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'status', 'createdAt', 'lastMessageAt', 'userId']) &&
+             data.keys().hasOnly(messageThreadKnownFields()) &&
+             data.name is string && data.name.size() > 0 &&
+             data.email is string && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+             data.subject is string && data.subject.size() > 0 &&
+             data.status in ['open', 'replied'] &&
+             (data.userId == null || data.userId is string);
+    }
+
+    function messageThreadIsValidCreate(data) {
+      return messageThreadIsValidShape(data) &&
+             data.status == 'open' &&
+             data.createdAt == request.time &&
+             data.lastMessageAt == request.time &&
+             (data.userId == null ||
+              (isSignedIn() && data.userId == request.auth.uid));
+    }
+
+    function messageThreadIsValidAdminUpdate(before, after) {
+      return messageThreadIsValidShape(after) &&
+             after.name == before.name &&
+             after.email == before.email &&
+             after.subject == before.subject &&
+             after.createdAt == before.createdAt &&
+             after.userId == before.userId &&
+             after.lastMessageAt == request.time;
+    }
+
+    match /messages/{threadId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && 'userId' in resource.data && resource.data.userId == request.auth.uid);
+
+      // Open to anyone, including logged-out visitors — this is the
+      // public support.html contact form.
+      allow create: if messageThreadIsValidCreate(request.resource.data);
+
+      allow update: if isAdmin() && messageThreadIsValidAdminUpdate(resource.data, request.resource.data);
+
+      allow delete: if isAdmin();
+
+      // THREAD — individual messages inside a support conversation.
+      function threadMsgKnownFields() {
+        return ['from', 'body', 'timestamp'];
+      }
+
+      function threadMsgIsValidShape(data) {
+        return data.keys().hasAll(threadMsgKnownFields()) &&
+               data.keys().hasOnly(threadMsgKnownFields()) &&
+               data.from in ['user', 'admin'] &&
+               data.body is string && data.body.size() > 0 &&
+               data.timestamp == request.time;
+      }
+
+      match /thread/{messageId} {
+        allow read: if isAdmin() ||
+          (isSignedIn() && 'userId' in get(/databases/$(database)/documents/messages/$(threadId)).data &&
+           get(/databases/$(database)/documents/messages/$(threadId)).data.userId == request.auth.uid);
+
+        // Admin replies come in as from:"admin"; the original visitor's
+        // first message (and the form doesn't allow further messages
+        // from them after that) comes in as from:"user" — never let a
+        // non-admin write "admin" here.
+        allow create: if threadMsgIsValidShape(request.resource.data) &&
+          (request.resource.data.from == 'admin' ? isAdmin() : true);
+
+        allow update, delete: if false; // append-only, same pattern as activityLogs
+      }
+    }
+
     // VENUES — locations events can be hosted at. Admin-only end to end;
     // no public read since venue management is an internal admin concern
     // (unlike events, which are public for the browse page).
