@@ -6,10 +6,16 @@
 // is what stops someone from getting a free ticket just by calling
 // create-payment.js without paying.
 //
+// Also handles refunds: when PayMongo confirms a refund succeeded, the
+// matching ticket (found by paymentId) is flipped to status: 'void' so it
+// stops counting toward revenue in events-analytics.js (which already
+// excludes 'void' tickets via isVoided()) and stops being usable for
+// check-in at the door.
+//
 // Configure this endpoint's URL (https://<your-site>/api/paymongo-webhook)
 // in the PayMongo Dashboard -> Webhooks -> Create Webhook, subscribed to at
-// least the "payment.paid" event, and copy the secret key PayMongo shows
-// you into the PAYMONGO_WEBHOOK_SECRET env var on Vercel.
+// least "payment.paid" and "payment.refunded", and copy the secret key
+// PayMongo shows you into the PAYMONGO_WEBHOOK_SECRET env var on Vercel.
 //
 // Also requires (already in use by scan-ticket.js, reused here so QR codes
 // generated at purchase time verify correctly at the door):
@@ -25,6 +31,7 @@
 //     status: 'issued' | 'used' | 'void',
 //     scanned_at, scanned_by,       // set by scan-ticket.js at check-in, not here
 //     createdAt,
+//     refundedAt, refundId,         // set here, only present if this ticket was refunded
 //   }
 //
 // QR payload format (unchanged from the existing scanner):
@@ -168,6 +175,69 @@ async function generateAndUploadQr(ticketCode, eventId) {
     return uploadResult.secure_url;
 }
 
+// ---------------------------------------------------------------------------
+// Finds the ticket doc created for a given PayMongo payment. Tickets are
+// nested under events/{eventId}/tickets, and eventId isn't known up front
+// for a refund event, so this uses a collectionGroup query on paymentId —
+// same idempotency lookup pattern already used for payment.paid, just
+// without being scoped to one event's subcollection first.
+// ---------------------------------------------------------------------------
+async function findTicketByPaymentId(paymentId) {
+    const snap = await db
+        .collectionGroup('tickets')
+        .where('paymentId', '==', paymentId)
+        .limit(1)
+        .get();
+
+    return snap.empty ? null : snap.docs[0];
+}
+
+// ---------------------------------------------------------------------------
+// Handles a confirmed refund: looks up the ticket by paymentId and flips it
+// to status: 'void'. Once void, events-analytics.js's isVoided() check
+// already excludes it from revenue/avg-price, and scan-ticket.js's door
+// scanner should reject a 'void' ticket the same way it rejects any other
+// voided ticket — no changes needed on either of those files.
+// ---------------------------------------------------------------------------
+async function handleRefund(resource) {
+    const attrs = resource?.attributes || {};
+    const paymentId = attrs.payment_id;
+    const refundId = resource?.id;
+
+    if (!paymentId) {
+        console.error('paymongo-webhook: refund event missing payment_id', refundId);
+        return { status: 'error', message: 'Refund event missing payment_id' };
+    }
+
+    const ticketDoc = await findTicketByPaymentId(paymentId);
+
+    if (!ticketDoc) {
+        // Nothing to void — either the payment never became a ticket (e.g.
+        // it failed before the webhook processed it), or it's a refund for
+        // a payment outside this system. Acknowledge either way so
+        // PayMongo doesn't keep retrying.
+        console.error('paymongo-webhook: no ticket found for refunded payment', paymentId);
+        return { status: 'no_matching_ticket' };
+    }
+
+    const ticketData = ticketDoc.data();
+
+    // Idempotent: if this ticket was already voided (e.g. a duplicate
+    // refund webhook, or an admin manually voided it earlier), don't
+    // overwrite refundedAt/refundId on a second delivery.
+    if (ticketData.status === 'void') {
+        return { status: 'already_voided' };
+    }
+
+    await ticketDoc.ref.update({
+        status: 'void',
+        refundedAt: FieldValue.serverTimestamp(),
+        refundId: refundId || null,
+    });
+
+    return { status: 'voided', ticketCode: ticketData.ticketCode };
+}
+
 module.exports = async (req, res) => {
     if (req.method !== 'POST') {
         res.status(405).json({ status: 'error', message: 'Method not allowed' });
@@ -192,7 +262,40 @@ module.exports = async (req, res) => {
     }
 
     const eventType = event?.data?.attributes?.type;
-    const resource = event?.data?.attributes?.data; // a Payment resource for payment.paid
+    const resource = event?.data?.attributes?.data; // Payment resource for payment.paid, Refund resource for refund events
+
+    // ---- REFUNDS -----------------------------------------------------------
+    // "payment.refunded" only fires once a refund has actually succeeded
+    // (per PayMongo's docs), so it's safe to act on directly. We also accept
+    // "payment.refund.updated" but only when its status is explicitly
+    // "succeeded" — that event also fires for pending/failed refund states,
+    // which we don't want to treat as a completed refund.
+    if (eventType === 'payment.refunded') {
+        try {
+            const result = await handleRefund(resource);
+            res.status(200).json(result);
+        } catch (err) {
+            console.error('paymongo-webhook: refund handling failed:', err);
+            res.status(500).json({ status: 'error', message: 'Server error' });
+        }
+        return;
+    }
+
+    if (eventType === 'payment.refund.updated') {
+        const refundStatus = resource?.attributes?.status;
+        if (refundStatus !== 'succeeded') {
+            res.status(200).json({ status: 'ignored', reason: `refund status is ${refundStatus || 'unknown'}` });
+            return;
+        }
+        try {
+            const result = await handleRefund(resource);
+            res.status(200).json(result);
+        } catch (err) {
+            console.error('paymongo-webhook: refund handling failed:', err);
+            res.status(500).json({ status: 'error', message: 'Server error' });
+        }
+        return;
+    }
 
     // We only care about a payment that actually succeeded. (PayMongo does
     // NOT send "payment_intent.succeeded" — the real events are
