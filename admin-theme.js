@@ -1,4 +1,3 @@
-
 (function () {
   var THEME_KEY = "ollc_admin_theme";
 
@@ -28,4 +27,32 @@
       return next;
     }
   };
+})();
+
+// --- Preserve sidebar scroll position across page navigations ---
+(function () {
+  var STORAGE_KEY = "admin_sidebar_scroll";
+
+  function restoreScroll() {
+    var sidebar = document.querySelector(".sidebar__scroll");
+    if (!sidebar) return;
+
+    var saved = sessionStorage.getItem(STORAGE_KEY);
+    if (saved !== null) {
+      sidebar.scrollTop = parseInt(saved, 10);
+    }
+
+    // Save scroll position whenever a sidebar link is clicked (before navigation)
+    sidebar.addEventListener("click", function (e) {
+      if (e.target.closest("a")) {
+        sessionStorage.setItem(STORAGE_KEY, sidebar.scrollTop);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", restoreScroll);
+  } else {
+    restoreScroll();
+  }
 })();
