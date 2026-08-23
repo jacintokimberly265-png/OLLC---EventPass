@@ -224,9 +224,9 @@ function renderDaySchedule() {
   dsdDay.textContent = weekdayNames[selectedDate.getDay()];
   dsdMonth.textContent = `${monthNames[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
 
-   dayScheduleSub.textContent = isToday
-    ? (dayEvents.length ? `Today · ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}` : 'Today')
-    : (dayEvents.length ? `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} scheduled` : '');
+  dayScheduleSub.textContent = isToday
+    ? (dayEvents.length ? `Today · ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}` : 'Today · No events scheduled')
+    : (dayEvents.length ? `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} scheduled` : 'No events scheduled');
 
     dayScheduleBody.innerHTML = '';
 
