@@ -810,16 +810,33 @@ tbody tr:hover{background:#fafbff;}
 .mini-day-cell.has-events .dot { opacity: 1; }
 .mini-day-cell.selected .dot { background: var(--crimson-600); }
 
-.mini-cal-legend { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.mini-day-cell.week-band { background: var(--accent-tint); }
+.mini-day-cell.week-band.wb-start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.mini-day-cell.week-band.wb-end { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.mini-day-cell.today .num,
+.mini-day-cell.selected .num { position: relative; z-index: 1; }
+
+.calendar-sidebar-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.legend-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+}
 .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 8px; color: var(--ink-900); }
 .legend-item:last-child { margin-bottom: 0; }
 .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
-.tag-summit { background: var(--crimson-600); }
-.tag-fair { background: var(--green); }
-.tag-alumni { background: var(--amber); }
-.tag-forum { background: #8b5fbf; }
-.tag-closed { background: var(--ink-500); }
+.status-upcoming { background: var(--crimson-600); }
+.status-ongoing  { background: var(--green); }
+.status-draft    { background: var(--amber); }
+.status-closed   { background: #8b5fbf; }
 
 /* ---------------- Day schedule (right) ---------------- */
 
@@ -832,17 +849,20 @@ tbody tr:hover{background:#fafbff;}
   display: flex;
   flex-direction: column;
 }
-
 .day-schedule-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 18px 22px;
   border-bottom: 1px solid var(--border);
 }
-.day-schedule-head h2 { font-size: 16px; font-weight: 700; }
+.dsd-date { display: flex; align-items: baseline; gap: 10px; }
+.dsd-date #dsdNum { font-size: 26px; font-weight: 800; color: var(--ink-900); }
+.dsd-date-text { display: flex; flex-direction: column; font-size: 12.5px; color: var(--ink-500); font-weight: 600; }
 .day-schedule-head .sub { font-size: 12.5px; color: var(--ink-500); margin-top: 2px; }
+.day-schedule-actions { display: flex; gap: 8px; margin-left: auto; }
 
 .day-schedule-body {
   max-height: 640px;
