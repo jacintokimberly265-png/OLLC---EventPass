@@ -6,8 +6,6 @@ import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
     db,
-    auth,
-    signOut,
     collection,
     query,
     orderBy,
@@ -344,13 +342,9 @@ document.getElementById('exportVenuesBtn')?.addEventListener('click', () => {
     URL.revokeObjectURL(url);
 });
 
-// ---- Real log out ----
-document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-    try {
-        await signOut(auth);
-        window.location.href = 'login.html';
-    } catch (err) {
-        console.error("Failed to log out:", err);
-        alert("Couldn't log out — please try again.");
-    }
-});
+// ---- Log out ----
+// Handled by admin-guard.js's protectAdminPage() — it already wires up
+// #logoutBtn (clears the cached sidebar name and signs out via
+// admin-login.html). A second listener here used to redirect to
+// login.html instead, which fired alongside it and left logout
+// landing on two different pages depending on timing. Removed.

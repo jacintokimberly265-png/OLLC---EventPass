@@ -105,6 +105,12 @@
         <div class="sidebar__admin-avatar"> </div>
         <div class="sidebar__admin-info">
           <div class="who" id="adminNameLabel">Admin</div>
+          <script>
+            (function () {
+              var cached = sessionStorage.getItem('adminDisplayName');
+              if (cached) document.getElementById('adminNameLabel').textContent = cached;
+            })();
+          </script>
           <div class="role">Administrator</div>
         </div>
       </div>

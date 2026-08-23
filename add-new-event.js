@@ -69,6 +69,7 @@ showStatus('info', 'Checking your admin access...');
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
+    sessionStorage.removeItem('adminDisplayName');
     showStatus('error', 'You must be signed in as an admin to add events.');
     setTimeout(() => { window.location.href = 'login.html'; }, 1200);
     return;
@@ -80,6 +81,7 @@ onAuthStateChanged(auth, async (user) => {
     const role = userData ? userData.role : null;
 
     if (role !== 'admin') {
+      sessionStorage.removeItem('adminDisplayName');
       showStatus('error', "Your account doesn't have admin access to add events.");
       setFormEnabled(false);
       return;
@@ -114,6 +116,11 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+
+    // Same cache key used by admin-guard.js, so the sidebar name painted
+    // from sessionStorage stays correct whether the admin lands here
+    // first or on a page that uses protectAdminPage().
+    sessionStorage.setItem('adminDisplayName', user.email.split('@')[0]);
 
     if (editId) {
       await loadExistingEvent(editId);
