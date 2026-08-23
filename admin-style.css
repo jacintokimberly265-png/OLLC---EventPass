@@ -2096,6 +2096,3 @@ body.reg-page {
 }
 .field.has-error .field-error{ display:block; }
 
-.calendar-content {
-  max-width: none;
-}
