@@ -250,6 +250,7 @@ postsBody.innerHTML = `
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
+    sessionStorage.removeItem("adminDisplayName");
     window.location.href = LOGIN_PAGE;
     return;
   }
@@ -259,12 +260,19 @@ onAuthStateChanged(auth, async (user) => {
     const role = userSnap.exists() ? userSnap.data().role : null;
 
     if (role !== "admin") {
+      sessionStorage.removeItem("adminDisplayName");
       window.location.href = LOGIN_PAGE;
       return;
     }
 
+    // Same cache key/format used by admin-guard.js's protectAdminPage()
+    // on other pages, so the sidebar name stays consistent site-wide
+    // instead of this page showing the full email/displayName.
+    const displayName = user.email ? user.email.split("@")[0] : (user.displayName || "Admin");
+    sessionStorage.setItem("adminDisplayName", displayName);
+
     const nameLabel = document.getElementById("adminNameLabel");
-    if (nameLabel) nameLabel.textContent = user.displayName || user.email || "Admin";
+    if (nameLabel) nameLabel.textContent = displayName;
 
     postsBody.innerHTML = `
       <tr class="empty-row">
@@ -281,6 +289,7 @@ const logoutBtn = document.getElementById("logoutBtn");
 if (logoutBtn) {
   logoutBtn.addEventListener("click", async () => {
     try {
+      sessionStorage.removeItem("adminDisplayName");
       await signOut(auth);
       window.location.href = LOGIN_PAGE;
     } catch (err) {

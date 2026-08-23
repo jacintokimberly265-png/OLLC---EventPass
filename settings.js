@@ -1,6 +1,5 @@
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
-import { auth, signOut } from "./firebase-config.js";
 
 protectAdminPage((userData) => {
   initSettings(userData);
@@ -9,11 +8,15 @@ protectAdminPage((userData) => {
 function initSettings(userData) {
   const name = userData?.name || userData?.displayName || userData?.email?.split("@")[0] || "Admin";
 
+  // Same cache key used by admin-guard.js. This page can show a
+  // different name (userData.name) than admin-guard.js's default
+  // (email prefix), so cache whatever's actually on screen here.
+  sessionStorage.setItem("adminDisplayName", name);
+
   setText("adminNameLabel", name);
   setText("settingsAdminName", userData?.email || name);
 
   wireThemeSwitcher();
-  wireLogout();
 }
 
 // ---------------------------------------------------------------------------
@@ -46,20 +49,10 @@ function wireThemeSwitcher() {
 // ---------------------------------------------------------------------------
 // LOGOUT
 // ---------------------------------------------------------------------------
-function wireLogout() {
-  const logoutBtn = document.getElementById("logoutBtn");
-  if (!logoutBtn) return;
-
-  logoutBtn.addEventListener("click", async () => {
-    try {
-      await signOut(auth);
-      window.location.href = "login.html";
-    } catch (err) {
-      console.error("Logout failed:", err);
-      alert("Couldn't log out. Please try again.");
-    }
-  });
-}
+// Handled by admin-guard.js's protectAdminPage() — it already wires up
+// #logoutBtn (clears the cached sidebar name and signs out via
+// admin-login.html). A second listener here used to redirect to
+// login.html instead, which fired alongside it. Removed.
 
 // ---------------------------------------------------------------------------
 // HELPERS

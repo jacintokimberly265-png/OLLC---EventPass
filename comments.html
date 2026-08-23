@@ -97,6 +97,23 @@
       </div>
     </div>
 
+    <!-- Restores the sidebar's scroll position before this section paints —
+         see admin-theme.js for why this has to be inline here rather than
+         run from that file. -->
+    <script>
+      (function () {
+        var s = document.querySelector(".sidebar__scroll");
+        if (!s) return;
+        var saved = sessionStorage.getItem("ollc_admin_sidebar_scroll");
+        if (saved !== null) {
+          s.scrollTop = parseInt(saved, 10) || 0;
+        } else {
+          var active = s.querySelector(".sidebar__link.active");
+          if (active) active.scrollIntoView({ block: "nearest" });
+        }
+      })();
+    </script>
+
     <div class="sidebar__footer">
       <div class="sidebar__admin">
         <div class="sidebar__admin-avatar"> </div>

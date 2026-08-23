@@ -124,36 +124,34 @@
       <p>All your events at a glance. Click a day to see its schedule.</p>
     </div>
 
-    <div class="toolbar">
-      <div class="month-nav">
-        <button id="prevMonth" aria-label="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="current-month" id="currentMonth">July 2026</div>
-        <button id="nextMonth" aria-label="Next month"><i class="fa-solid fa-chevron-right"></i></button>
-      </div>
-    </div>
-
     <div class="calendar-layout">
-      <div class="calendar-card">
-        <div class="weekday-row">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
-          <span>Thu</span><span>Fri</span><span>Sat</span>
+      <div class="mini-cal-card">
+        <div class="mini-cal-head">
+          <button id="miniPrev" aria-label="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="mini-cal-month" id="miniCalMonth">August 2026</div>
+          <button id="miniNext" aria-label="Next month"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
-        <div class="day-grid" id="dayGrid"></div>
-      </div>
-
-      <div>
-        <div class="side-panel">
-          <h3 id="agendaTitle">Today's schedule</h3>
-          <p class="sub" id="agendaSub">Wednesday, July 15</p>
-          <div id="agendaList"></div>
+        <div class="mini-weekday-row">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
         </div>
+        <div class="mini-day-grid" id="miniDayGrid"></div>
 
-        <div class="side-panel legend" style="margin-top:16px;">
-          <h3 style="margin-bottom:12px;">Status</h3>
+        <div class="mini-cal-legend">
           <div class="legend-item"><span class="legend-dot tag-summit"></span> Upcoming</div>
           <div class="legend-item"><span class="legend-dot tag-alumni"></span> Draft</div>
           <div class="legend-item"><span class="legend-dot tag-forum"></span> Closed</div>
         </div>
+      </div>
+
+      <div class="day-schedule-card">
+        <div class="day-schedule-head">
+          <div>
+            <h2 id="dayScheduleTitle">Sunday, August 23</h2>
+            <div class="sub" id="dayScheduleSub">Today</div>
+          </div>
+          <button class="btn btn-outline" id="todayBtn">Today</button>
+        </div>
+        <div class="day-schedule-body" id="dayScheduleBody"></div>
       </div>
     </div>
   </main>

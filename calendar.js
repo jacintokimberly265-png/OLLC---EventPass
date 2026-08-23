@@ -2,6 +2,9 @@
 // No category/type field exists on event docs (only status, eventDate,
 // venue, name, etc. — see firestore.rules /events), so events are
 // color-coded by status instead of the old sample "event type" tags.
+//
+// Layout: a mini month calendar on the left picks a date; the right
+// column renders that date as a full hour-by-hour day schedule.
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -26,16 +29,19 @@ const STATUS_LABEL = {
 };
 
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const weekdayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
-let events = []; // populated from Firestore: { date, title, time, loc, tag }
-let viewDate = new Date(); // current month shown
-let selectedDate = new Date(); // day selected in the side panel
+const MAX_EVENTS_PER_HOUR = 3; // beyond this, collapse into a "+N more" chip
 
-const dayGrid = document.getElementById('dayGrid');
-const currentMonthEl = document.getElementById('currentMonth');
-const agendaTitle = document.getElementById('agendaTitle');
-const agendaSub = document.getElementById('agendaSub');
-const agendaList = document.getElementById('agendaList');
+let events = []; // populated from Firestore: { date, title, time, hour, minute, loc, tag }
+let miniViewDate = new Date(); // month currently shown in the mini calendar
+let selectedDate = new Date(); // day currently shown in the day schedule (defaults to today)
+
+const miniCalMonth = document.getElementById('miniCalMonth');
+const miniDayGrid = document.getElementById('miniDayGrid');
+const dayScheduleTitle = document.getElementById('dayScheduleTitle');
+const dayScheduleSub = document.getElementById('dayScheduleSub');
+const dayScheduleBody = document.getElementById('dayScheduleBody');
 
 function fmt(date) {
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
@@ -68,25 +74,30 @@ function initCalendar() {
             date: fmt(d),
             title: ev.name || "Untitled event",
             time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+            hour: d.getHours(),
+            minute: d.getMinutes(),
             loc: ev.venue || "TBA",
             tag: STATUS_TAG[ev.status] || "tag-forum",
           };
         });
 
-      renderCalendar();
-      renderAgenda();
+      renderMiniCalendar();
+      renderDaySchedule();
     },
     (err) => {
       console.error("Failed to load events for calendar:", err);
-      dayGrid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><i class="fa-solid fa-calendar-xmark"></i>Couldn't load events. Please refresh.</div>`;
+      dayScheduleBody.innerHTML = `<div class="empty-state"><i class="fa-solid fa-calendar-xmark"></i>Couldn't load events. Please refresh.</div>`;
     }
   );
 }
 
-function renderCalendar() {
-  const year = viewDate.getFullYear();
-  const month = viewDate.getMonth();
-  currentMonthEl.textContent = `${monthNames[month]} ${year}`;
+// ---------------------------------------------------------------------------
+// MINI CALENDAR — compact month grid, picks the day shown on the right.
+// ---------------------------------------------------------------------------
+function renderMiniCalendar() {
+  const year = miniViewDate.getFullYear();
+  const month = miniViewDate.getMonth();
+  miniCalMonth.textContent = `${monthNames[month]} ${year}`;
 
   const firstDay = new Date(year, month, 1);
   const startOffset = firstDay.getDay();
@@ -106,47 +117,68 @@ function renderCalendar() {
   }
 
   const today = new Date();
-  dayGrid.innerHTML = '';
+  miniDayGrid.innerHTML = '';
 
   cells.forEach(cell => {
     const dateStr = fmt(cell.date);
-    const dayEvents = eventsFor(dateStr);
+    const hasEvents = eventsFor(dateStr).length > 0;
+
+    const classes = ['mini-day-cell'];
+    if (cell.other) classes.push('other-month');
+    if (isSameDay(cell.date, today)) classes.push('today');
+    if (isSameDay(cell.date, selectedDate)) classes.push('selected');
+    if (hasEvents) classes.push('has-events');
 
     const cellEl = document.createElement('div');
-    cellEl.className = 'day-cell' + (cell.other ? ' other-month' : '');
-    if (isSameDay(cell.date, today)) cellEl.classList.add('today');
-    if (isSameDay(cell.date, selectedDate)) cellEl.classList.add('selected');
-
-    const eventsHtml = dayEvents.slice(0, 2).map(e =>
-      `<div class="day-event ${e.tag}">${escapeHtml(e.title)}</div>`
-    ).join('');
-    const moreHtml = dayEvents.length > 2 ? `<div class="day-event more">+${dayEvents.length - 2} more</div>` : '';
-
-    cellEl.innerHTML = `<span class="day-number">${cell.day}</span><div class="day-events">${eventsHtml}${moreHtml}</div>`;
+    cellEl.className = classes.join(' ');
+    cellEl.innerHTML = `<span class="num">${cell.day}</span><span class="dot"></span>`;
     cellEl.addEventListener('click', () => {
       selectedDate = cell.date;
       if (cell.other) {
-        viewDate = new Date(cell.date.getFullYear(), cell.date.getMonth(), 1);
+        miniViewDate = new Date(cell.date.getFullYear(), cell.date.getMonth(), 1);
       }
-      renderCalendar();
-      renderAgenda();
+      renderMiniCalendar();
+      renderDaySchedule();
     });
 
-    dayGrid.appendChild(cellEl);
+    miniDayGrid.appendChild(cellEl);
   });
 }
 
-function renderAgenda() {
-  const dateStr = fmt(selectedDate);
-  const dayEvents = eventsFor(dateStr);
-  const weekday = selectedDate.toLocaleDateString('en-US', { weekday: 'long' });
-  const today = new Date();
+document.getElementById('miniPrev').addEventListener('click', () => {
+  miniViewDate = new Date(miniViewDate.getFullYear(), miniViewDate.getMonth() - 1, 1);
+  renderMiniCalendar();
+});
+document.getElementById('miniNext').addEventListener('click', () => {
+  miniViewDate = new Date(miniViewDate.getFullYear(), miniViewDate.getMonth() + 1, 1);
+  renderMiniCalendar();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  const now = new Date();
+  selectedDate = now;
+  miniViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  renderMiniCalendar();
+  renderDaySchedule();
+});
 
-  agendaTitle.textContent = isSameDay(selectedDate, today) ? "Today's schedule" : 'Schedule';
-  agendaSub.textContent = `${weekday}, ${monthNames[selectedDate.getMonth()]} ${selectedDate.getDate()}`;
+// ---------------------------------------------------------------------------
+// DAY SCHEDULE — full hour-by-hour view for whatever date is selected.
+// ---------------------------------------------------------------------------
+function renderDaySchedule() {
+  const dateStr = fmt(selectedDate);
+  const dayEvents = eventsFor(dateStr).slice().sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+  const today = new Date();
+  const isToday = isSameDay(selectedDate, today);
+
+  dayScheduleTitle.textContent = `${weekdayNames[selectedDate.getDay()]}, ${monthNames[selectedDate.getMonth()]} ${selectedDate.getDate()}`;
+  dayScheduleSub.textContent = isToday
+    ? (dayEvents.length ? `Today · ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}` : 'Today · No events scheduled')
+    : (dayEvents.length ? `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} scheduled` : 'No events scheduled');
+
+  dayScheduleBody.innerHTML = '';
 
   if (dayEvents.length === 0) {
-    agendaList.innerHTML = `
+    dayScheduleBody.innerHTML = `
       <div class="empty-state">
         <i class="fa-solid fa-calendar-xmark"></i>
         No events scheduled for this day.
@@ -154,38 +186,43 @@ function renderAgenda() {
     return;
   }
 
-  agendaList.innerHTML = dayEvents.map(e => `
-    <div class="agenda-item">
-      <span class="agenda-dot ${e.tag}"></span>
-      <div class="agenda-details">
-        <div class="a-title">${escapeHtml(e.title)}</div>
-        <div class="a-time">${escapeHtml(e.time)}</div>
-        <div class="a-loc">${escapeHtml(e.loc)}</div>
-      </div>
-    </div>
-  `).join('');
-}
+  for (let h = 0; h <= 23; h++) {
+    const label = h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
+    const slotEvents = dayEvents.filter(e => e.hour === h);
+    const isCurrentHour = isToday && h === today.getHours();
 
-document.getElementById('prevMonth').addEventListener('click', () => {
-  viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
-  renderCalendar();
-});
-document.getElementById('nextMonth').addEventListener('click', () => {
-  viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
-  renderCalendar();
-});
+    const shown = slotEvents.slice(0, MAX_EVENTS_PER_HOUR);
+    const overflow = slotEvents.length - shown.length;
 
-// Guarded — todayBtn doesn't exist in calendar.html yet, so this only
-// wires up if you add <button id="todayBtn">Today</button> later.
-const todayBtn = document.getElementById('todayBtn');
-if (todayBtn) {
-  todayBtn.addEventListener('click', () => {
-    const now = new Date();
-    viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    selectedDate = now;
-    renderCalendar();
-    renderAgenda();
-  });
+    const row = document.createElement('div');
+    row.className = 'hour-row';
+    row.innerHTML = `
+      <div class="hour-label">${label}</div>
+      <div class="hour-slot">
+        ${shown.map(e => `
+          <div class="schedule-event ${e.tag}">
+            <span class="se-time">${escapeHtml(e.time)}</span>
+            <span class="se-title">${escapeHtml(e.title)}</span>
+            <span class="se-loc">${escapeHtml(e.loc)}</span>
+          </div>
+        `).join('')}
+        ${overflow > 0 ? `<div class="schedule-event more">+${overflow} more</div>` : ''}
+      </div>`;
+
+    dayScheduleBody.appendChild(row);
+
+    if (isCurrentHour) {
+      const nowLine = document.createElement('div');
+      nowLine.className = 'now-line';
+      nowLine.style.top = `${row.offsetTop + (today.getMinutes() / 60) * row.offsetHeight}px`;
+      dayScheduleBody.appendChild(nowLine);
+    }
+  }
+
+  // Scroll to the current hour (today) or a sensible default (8 AM) otherwise.
+  const scrollHour = isToday ? Math.max(today.getHours() - 1, 0) : 8;
+  const targetRow = dayScheduleBody.querySelectorAll('.hour-row')[scrollHour];
+  if (targetRow) targetRow.scrollIntoView({ block: 'start' });
 }
 
 function escapeHtml(str) {
