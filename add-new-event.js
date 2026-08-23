@@ -3,6 +3,14 @@
 // doc and editing an existing one (when the page is loaded with ?id=<docId>
 // in the URL), plus the admin/OTP auth guard, live summary preview, banner
 // upload via api/upload-image.js, and validation.
+//
+// STATUS VALUES: always written lowercase — 'draft' | 'upcoming' | 'closed' —
+// to match the enum enforced by firestore.rules (eventsIsValidShape) and
+// the calendar page's status lookup. This form only offers Draft/Active
+// toggles; there's no "closed" option here, so editing an event that's
+// already 'closed' will fall back to whichever toggle is checked if you
+// save through this form. If you need to keep an event closed while
+// editing other fields, that'll need its own control added later.
 
 import "./sidebar-scroll.js";
 import {
@@ -176,7 +184,13 @@ async function loadExistingEvent(id) {
     document.getElementById('eventTime').value = hasTime ? toTimeInputValue(d) : '';
   }
 
-  const statusRadio = form.querySelector(`input[name="eventStatus"][value="${ev.status === 'Draft' ? 'Draft' : 'upcoming'}"]`);
+  // Case-insensitive match against whatever's actually stored (handles
+  // legacy docs saved before status was normalized to lowercase). This
+  // form only has draft/upcoming toggles — a 'closed' doc has no matching
+  // radio and will just keep whatever the default (draft) is, since
+  // there's nowhere else for it to go here.
+  const storedStatus = (ev.status || '').toLowerCase();
+  const statusRadio = form.querySelector(`input[name="eventStatus"][value="${storedStatus === 'upcoming' ? 'upcoming' : 'draft'}"]`);
   if (statusRadio) statusRadio.checked = true;
 
   if (ev.image) {
@@ -321,17 +335,18 @@ function collectEventData(status, imagePath) {
     ? new Date(`${dateInput.value}T${document.getElementById('eventTime').value || '00:00'}:00`)
     : null;
 
+  // Always lowercase — 'draft' | 'upcoming' | 'closed' — to match the
+  // enum enforced in firestore.rules and the calendar's status lookup.
+  const finalStatus = (status || (checkedStatus ? checkedStatus.value : 'draft')).toLowerCase();
+
   return {
     name: titleInput.value.trim(),
     description: document.getElementById('eventDescription').value.trim(),
     eventDate: eventDateTime,
     venue: venueInput.value,
     price: Number(priceInput.value) || 0,
-    status: status || (checkedStatus ? checkedStatus.value : 'Draft'),
+    status: finalStatus,
     image: imagePath,
-    // Not part of the sample document you shared, but kept here in case
-    // you're tracking seat limits separately (e.g. for the capacity bar
-    // on the events list) — drop this line if it's not needed.
     capacity: Number(capacityInput.value) || 0,
   };
 }
@@ -370,7 +385,7 @@ async function handleFormSubmit(status) {
 }
 
 saveDraftBtn.addEventListener('click', () => {
-  handleFormSubmit('Draft');
+  handleFormSubmit('draft');
 });
 
 form.addEventListener('submit', (e) => {

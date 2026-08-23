@@ -3,8 +3,12 @@
 // venue, name, etc. — see firestore.rules /events), so events are
 // color-coded by status instead of the old sample "event type" tags.
 //
-// Layout: a mini month calendar on the left picks a date; the right
-// column renders that date as a full hour-by-hour day schedule.
+// Layout: a mini month calendar on the left picks a date (styled after
+// the Windows 11 flyout calendar — whole-week highlight band + circled
+// today/selected day); the status legend lives in its own card below it.
+// The right column renders the picked date as a full hour-by-hour day
+// schedule (styled after the Outlook day view), with its own Today /
+// prev-day / next-day controls, independent of the mini calendar.
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -17,19 +21,23 @@ protectAdminPage(() => {
   initCalendar();
 });
 
+// Matched case-insensitively below (ev.status is normalized to lowercase
+// before lookup) — add-new-event.js now always writes lowercase status,
+// but this stays defensive in case any older docs still have 'Draft'.
 const STATUS_TAG = {
   upcoming: "tag-summit",  // crimson
-  Draft: "tag-alumni",     // amber
+  draft: "tag-alumni",     // amber
   closed: "tag-forum",     // purple
 };
 const STATUS_LABEL = {
   upcoming: "Upcoming",
-  Draft: "Draft",
+  draft: "Draft",
   closed: "Closed",
 };
 
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const weekdayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const weekdayShort = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const MAX_EVENTS_PER_HOUR = 3; // beyond this, collapse into a "+N more" chip
 
@@ -39,7 +47,9 @@ let selectedDate = new Date(); // day currently shown in the day schedule (defau
 
 const miniCalMonth = document.getElementById('miniCalMonth');
 const miniDayGrid = document.getElementById('miniDayGrid');
-const dayScheduleTitle = document.getElementById('dayScheduleTitle');
+const dsdNum = document.getElementById('dsdNum');
+const dsdDay = document.getElementById('dsdDay');
+const dsdMonth = document.getElementById('dsdMonth');
 const dayScheduleSub = document.getElementById('dayScheduleSub');
 const dayScheduleBody = document.getElementById('dayScheduleBody');
 
@@ -53,6 +63,16 @@ function eventsFor(dateStr) {
 
 function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function isSameWeek(a, b) {
+  // Sunday-start week, matching the S M T W T F S header.
+  const startOfWeek = (d) => {
+    const s = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    s.setHours(0, 0, 0, 0);
+    return s.getTime();
+  };
+  return startOfWeek(a) === startOfWeek(b);
 }
 
 // ---------------------------------------------------------------------------
@@ -77,7 +97,7 @@ function initCalendar() {
             hour: d.getHours(),
             minute: d.getMinutes(),
             loc: ev.venue || "TBA",
-            tag: STATUS_TAG[ev.status] || "tag-forum",
+            tag: STATUS_TAG[(ev.status || "").toLowerCase()] || "tag-forum",
           };
         });
 
@@ -93,6 +113,9 @@ function initCalendar() {
 
 // ---------------------------------------------------------------------------
 // MINI CALENDAR — compact month grid, picks the day shown on the right.
+// Dynamic month navigation (up = previous month, down = next month, matching
+// the reference flyout calendar's arrow layout), plus a full-week highlight
+// band around whichever date is selected.
 // ---------------------------------------------------------------------------
 function renderMiniCalendar() {
   const year = miniViewDate.getFullYear();
@@ -119,15 +142,21 @@ function renderMiniCalendar() {
   const today = new Date();
   miniDayGrid.innerHTML = '';
 
-  cells.forEach(cell => {
+  cells.forEach((cell, idx) => {
     const dateStr = fmt(cell.date);
     const hasEvents = eventsFor(dateStr).length > 0;
+    const col = idx % 7; // 0 = Sunday, 6 = Saturday
 
     const classes = ['mini-day-cell'];
     if (cell.other) classes.push('other-month');
     if (isSameDay(cell.date, today)) classes.push('today');
     if (isSameDay(cell.date, selectedDate)) classes.push('selected');
     if (hasEvents) classes.push('has-events');
+    if (isSameWeek(cell.date, selectedDate)) {
+      classes.push('week-band');
+      if (col === 0) classes.push('wb-start');
+      if (col === 6) classes.push('wb-end');
+    }
 
     const cellEl = document.createElement('div');
     cellEl.className = classes.join(' ');
@@ -161,8 +190,27 @@ document.getElementById('todayBtn').addEventListener('click', () => {
   renderDaySchedule();
 });
 
+// Independent prev/next-day arrows on the "Today" schedule panel itself,
+// so a specific day can be paged through without going back to the mini
+// calendar. Keeps the mini calendar's month view in sync if it crosses
+// into a different month.
+document.getElementById('dayPrev').addEventListener('click', () => {
+  selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - 1);
+  miniViewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+  renderMiniCalendar();
+  renderDaySchedule();
+});
+document.getElementById('dayNext').addEventListener('click', () => {
+  selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + 1);
+  miniViewDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+  renderMiniCalendar();
+  renderDaySchedule();
+});
+
 // ---------------------------------------------------------------------------
-// DAY SCHEDULE — full hour-by-hour view for whatever date is selected.
+// DAY SCHEDULE — full hour-by-hour view for whatever date is selected,
+// styled like an Outlook day view: date/day header on top, hour labels
+// down the left, and a highlighted current-hour row when viewing today.
 // ---------------------------------------------------------------------------
 function renderDaySchedule() {
   const dateStr = fmt(selectedDate);
@@ -170,7 +218,10 @@ function renderDaySchedule() {
   const today = new Date();
   const isToday = isSameDay(selectedDate, today);
 
-  dayScheduleTitle.textContent = `${weekdayNames[selectedDate.getDay()]}, ${monthNames[selectedDate.getMonth()]} ${selectedDate.getDate()}`;
+  dsdNum.textContent = selectedDate.getDate();
+  dsdDay.textContent = weekdayNames[selectedDate.getDay()];
+  dsdMonth.textContent = `${monthNames[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+
   dayScheduleSub.textContent = isToday
     ? (dayEvents.length ? `Today · ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}` : 'Today · No events scheduled')
     : (dayEvents.length ? `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} scheduled` : 'No events scheduled');
@@ -195,7 +246,7 @@ function renderDaySchedule() {
     const overflow = slotEvents.length - shown.length;
 
     const row = document.createElement('div');
-    row.className = 'hour-row';
+    row.className = 'hour-row' + (isCurrentHour ? ' current-hour' : '');
     row.innerHTML = `
       <div class="hour-label">${label}</div>
       <div class="hour-slot">
