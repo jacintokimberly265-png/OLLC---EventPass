@@ -230,6 +230,13 @@ function renderDaySchedule() {
 
     dayScheduleBody.innerHTML = '';
 
+      if (dayEvents.length === 0) {
+    const banner = document.createElement('div');
+    banner.className = 'day-schedule-empty-banner';
+    banner.textContent = 'No events scheduled for this day';
+    dayScheduleBody.appendChild(banner);
+  }
+
   for (let h = 0; h <= 23; h++) {
     const label = h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
     const slotEvents = dayEvents.filter(e => e.hour === h);
