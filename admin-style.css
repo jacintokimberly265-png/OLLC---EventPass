@@ -294,7 +294,11 @@ button{font-family:inherit;}
 .sidebar__admin-avatar{
   width:32px; height:32px;
   border-radius:10px;
-  background:linear-gradient(135deg,var(--navy-800),var(--crimson-600));
+  background-color:#ffffff;
+  background-image:url('/images/logo-cropped.png');
+  background-size:22px 22px;
+  background-repeat:no-repeat;
+  background-position:center;
   display:flex; align-items:center; justify-content:center;
   color:#fff; font-weight:700; font-size:12px;
   flex-shrink:0;
