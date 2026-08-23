@@ -928,9 +928,9 @@ tbody tr:hover{background:#fafbff;}
 }
 .day-schedule-empty-banner {
   position: absolute;
-  top: 12px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);   /* centers on both axes */
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--ink-500);
