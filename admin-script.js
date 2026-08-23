@@ -228,16 +228,7 @@ function renderDaySchedule() {
     ? (dayEvents.length ? `Today · ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}` : 'Today · No events scheduled')
     : (dayEvents.length ? `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} scheduled` : 'No events scheduled');
 
-  dayScheduleBody.innerHTML = '';
-
-  if (dayEvents.length === 0) {
-    dayScheduleBody.innerHTML = `
-      <div class="empty-state">
-        <i class="fa-solid fa-calendar-xmark"></i>
-        No events scheduled for this day.
-      </div>`;
-    return;
-  }
+    dayScheduleBody.innerHTML = '';
 
   for (let h = 0; h <= 23; h++) {
     const label = h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
