@@ -849,33 +849,78 @@ tbody tr:hover{background:#fafbff;}
   display: flex;
   flex-direction: column;
 }
+.dsd-date {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+/* --- Font Awesome calendar icon frame --- */
+.dsd-cal-icon {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dsd-cal-icon .dsd-cal-glyph {
+  position: absolute;
+  inset: 0;
+  font-size: 56px;
+  color: var(--crimson-600);
+  opacity: 0.15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dsd-cal-icon #dsdNum {
+  position: relative;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink-900);
+  line-height: 1;
+}
+
+/* --- text beside the icon, on one line --- */
+.dsd-date-text {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dsd-date-text #dsdDay {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+
+.dsd-date-text #dsdMonth {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
 .day-schedule-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: space-between;   /* keeps date block left, actions right */
   flex-wrap: wrap;
   gap: 12px;
   padding: 18px 22px;
   border-bottom: 1px solid var(--border);
-}
-.dsd-date { display: flex; flex-direction: row; align-items: center; gap: 12px; }
-.dsd-date #dsdNum { font-size: 32px; font-weight: 800; color: var(--crimson-600); line-height: 1; }
-.dsd-date-text { display: flex; flex-direction: column; gap: 0; font-size: 13px; color: var(--ink-500); font-weight: 600; }
-.day-schedule-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--border);
   position: relative;
 }
+
 .day-schedule-actions {
-  position: absolute;
-  right: 22px;
-  top: 50%;
-  transform: translateY(-50%);
+  display: flex;
+  gap: 8px;
 }
 
 .day-schedule-body {
