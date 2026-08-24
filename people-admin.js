@@ -122,6 +122,55 @@ const statStaff = document.getElementById("statStaff");
 const statLogins = document.getElementById("statLogins");
 
 // ---------------------------------------------------------------------------
+// CUSTOM CONFIRM MODAL
+// Replaces the native browser confirm() popup (which renders as a generic,
+// scary-looking "[site] says" dialog) with a styled modal that matches the
+// rest of the app. Reuses the .pa-modal-overlay / .pa-modal classes already
+// defined in people-admin.html. Returns a Promise<boolean> just like
+// confirm() did, so call sites just need `await showConfirm(...)` instead
+// of `confirm(...)`.
+// ---------------------------------------------------------------------------
+function showConfirm(message, { title = "Please confirm", okText = "OK", danger = false } = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.className = "pa-modal-overlay open";
+    overlay.innerHTML = `
+      <div class="pa-modal" style="max-width:420px;">
+        <div class="pa-modal__head">
+          <h2>${title}</h2>
+          <button type="button" class="pa-modal__close" data-role="close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p style="margin:0 0 4px; font-size:14px; color:#333; line-height:1.5;">${message}</p>
+        <div class="pa-modal__actions">
+          <button type="button" class="btn btn-outline" data-role="cancel">Cancel</button>
+          <button type="button" class="primary-btn" data-role="ok" style="${danger ? "background:#b3261e; border-color:#b3261e;" : ""}">${okText}</button>
+        </div>
+      </div>`;
+
+    function cleanup(result) {
+      overlay.remove();
+      document.removeEventListener("keydown", onKeydown);
+      resolve(result);
+    }
+
+    function onKeydown(e) {
+      if (e.key === "Escape") cleanup(false);
+      if (e.key === "Enter") cleanup(true);
+    }
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) cleanup(false);
+    });
+    overlay.querySelector('[data-role="close"]').addEventListener("click", () => cleanup(false));
+    overlay.querySelector('[data-role="cancel"]').addEventListener("click", () => cleanup(false));
+    overlay.querySelector('[data-role="ok"]').addEventListener("click", () => cleanup(true));
+
+    document.addEventListener("keydown", onKeydown);
+    document.body.appendChild(overlay);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // ROLE-BASED "ASSIGNED EVENT" VISIBILITY
 // Admins aren't tied to a single event — only staff (who scan tickets at
 // a specific event's check-in) need one. Hides the field entirely for
@@ -468,9 +517,11 @@ personForm.addEventListener("submit", async (e) => {
 // ---------------------------------------------------------------------------
 async function handleArchive(docId) {
   const person = allPeople.find((p) => p.id === docId);
-  if (!confirm(`Archive ${person?.name || "this person"}? You can restore them later from the archived view.`)) {
-    return;
-  }
+  const ok = await showConfirm(
+    `Archive <strong>${person?.name || "this person"}</strong>? You can restore them later from the archived view.`,
+    { title: "Archive person", okText: "Archive", danger: true }
+  );
+  if (!ok) return;
   try {
     if (person?.hasLogin && person?.uid) {
       await setAuthAccountDisabled(person.uid, true);
@@ -491,7 +542,11 @@ async function handleArchive(docId) {
 
 async function handleRestore(docId) {
   const person = allPeople.find((p) => p.id === docId);
-  if (!confirm(`Restore ${person?.name || "this person"} to active staff?`)) return;
+  const ok = await showConfirm(
+    `Restore <strong>${person?.name || "this person"}</strong> to active staff?`,
+    { title: "Restore person", okText: "Restore" }
+  );
+  if (!ok) return;
   try {
     if (person?.hasLogin && person?.uid) {
       await setAuthAccountDisabled(person.uid, false);
@@ -512,10 +567,11 @@ async function handleRestore(docId) {
 async function handleDeletePermanent(docId) {
   const person = allPeople.find((p) => p.id === docId);
   const confirmMsg = person?.hasLogin
-    ? `Permanently delete ${person?.name || "this person"}? This can't be undone. Their login account will still exist separately — only this staff record is removed.`
-    : `Permanently delete ${person?.name || "this person"}? This can't be undone.`;
+    ? `Permanently delete <strong>${person?.name || "this person"}</strong>? This can't be undone. Their login account will still exist separately — only this staff record is removed.`
+    : `Permanently delete <strong>${person?.name || "this person"}</strong>? This can't be undone.`;
 
-  if (!confirm(confirmMsg)) return;
+  const ok = await showConfirm(confirmMsg, { title: "Delete permanently", okText: "Delete", danger: true });
+  if (!ok) return;
 
   try {
     await deleteDoc(doc(db, "eventStaff", docId));
