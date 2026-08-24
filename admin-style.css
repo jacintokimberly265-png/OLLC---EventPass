@@ -213,7 +213,7 @@ button{font-family:inherit;}
 .sidebar__pulse-text .t{color:#fff; font-size:11.5px; font-weight:700;}
 .sidebar__pulse-text .d{color:#8890c4; font-size:10.5px; margin-top:1px;}
 
-.sidebar__scroll{flex:1; overflow-y:auto; padding-right:2px; overflow-anchor:none; scroll-behavior:auto; overscroll-behavior:contain;}
+.sidebar__scroll{flex:1; overflow-y:auto; padding-right:2px; overflow-anchor:none; scroll-behavior:auto;}
 
 .sidebar__label{
   color:#5a629a;
