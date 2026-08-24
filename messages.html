@@ -101,6 +101,15 @@
       </div>
     </div>
 
+    <script>
+  (function () {
+    var saved = sessionStorage.getItem("admin_sidebar_scroll");
+    if (saved === null) return;
+    var el = document.querySelector(".sidebar__scroll, .admin-sidebar");
+    if (el) el.scrollTop = parseInt(saved, 10) || 0;
+  })();
+</script>
+
     <div class="sidebar__footer">
       <div class="sidebar__admin">
         <div class="sidebar__admin-avatar"> </div>

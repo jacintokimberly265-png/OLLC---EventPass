@@ -1,47 +1,41 @@
-// sidebar-scroll.js — restores sidebar scroll position across admin page navigations.
+// sidebar-scroll.js — SAVES sidebar scroll position as the user scrolls
+// or clicks a sidebar link, so the next page load knows where to put it.
+//
+// Restoring is intentionally NOT done here. This is a module script, so
+// it only runs after the browser has already parsed and painted the
+// sidebar at scrollTop: 0 — setting scrollTop after that, even one frame
+// later, is visible as a jump. The actual restore happens via a tiny
+// inline <script> placed directly after the sidebar's scroll container
+// in each page's HTML (see admin-sidebar-restore snippet below), which
+// runs synchronously during parsing, before first paint — so there's
+// nothing to visibly snap into place.
+//
 // Import at the very top of every admin page's module script:
 //   import "./sidebar-scroll.js";
 
 (function () {
   var STORAGE_KEY = "admin_sidebar_scroll";
 
-  function restoreScroll() {
-    // Two different sidebar markup patterns exist across admin pages:
-    // dashboard.html uses .sidebar > .sidebar__scroll (nested scroll
-    // container), while calendar/comments/media/pages/posts/venues use
-    // a flat .admin-sidebar that scrolls itself. Support both so this
-    // script actually runs on every admin page, not just the dashboard.
+  function trackScroll() {
     var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebar) return;
 
-    var saved = sessionStorage.getItem(STORAGE_KEY);
-    if (saved !== null) {
-      // Force an instant jump regardless of any `scroll-behavior: smooth`
-      // set on this element (or inherited from html/body) — otherwise the
-      // browser animates scrollTop assignments, which looks like the
-      // sidebar "jumping" on every page load.
-      var prevBehavior = sidebar.style.scrollBehavior;
-      sidebar.style.scrollBehavior = "auto";
+    var save = function () {
+      sessionStorage.setItem(STORAGE_KEY, sidebar.scrollTop);
+    };
 
-      // Wait a frame so this runs after layout has settled (module scripts
-      // can fire before the sidebar has its final height), then restore.
-      requestAnimationFrame(function () {
-        sidebar.scrollTop = parseInt(saved, 10);
-        sidebar.style.scrollBehavior = prevBehavior;
-      });
-    }
-
+    // Covers scrolling with the mouse/trackpad directly...
+    sidebar.addEventListener("scroll", save, { passive: true });
+    // ...and clicking a link (belt-and-suspenders in case a click
+    // navigates away before a scroll event would've fired).
     sidebar.addEventListener("click", function (e) {
-      if (e.target.closest("a")) {
-        sessionStorage.setItem(STORAGE_KEY, sidebar.scrollTop);
-      }
+      if (e.target.closest("a")) save();
     });
   }
 
-  // Module scripts already run after the DOM is parsed, but guard anyway.
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", restoreScroll);
+    document.addEventListener("DOMContentLoaded", trackScroll);
   } else {
-    restoreScroll();
+    trackScroll();
   }
 })();
