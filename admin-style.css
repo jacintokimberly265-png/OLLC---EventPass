@@ -142,7 +142,6 @@ body{
   color:var(--ink-900);
   min-height:100vh;
   overscroll-behavior:none;
-  overflow-x:hidden;
 }
 a{text-decoration:none; color:inherit;}
 ul{list-style:none;}
