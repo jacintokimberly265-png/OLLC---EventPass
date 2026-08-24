@@ -18,9 +18,23 @@
 
 const admin = require("firebase-admin");
 
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
+// --- ESM/CJS interop guard ---
+// firebase-admin v13+ ships as a dual ESM/CJS package. Depending on how
+// Vercel's bundler (esbuild) resolves the require(), you can sometimes get
+// back { default: <the real admin namespace> } instead of the namespace
+// itself — which makes admin.apps (and admin.auth, admin.firestore, etc.)
+// undefined, crashing every route that uses this file at import time.
+// This picks whichever shape actually has the real API on it.
+const firebaseAdmin = admin.apps ? admin : admin.default;
+
+if (!firebaseAdmin.apps.length) {
+  if (!process.env.FIREBASE_PROJECT_ID || !process.env.FIREBASE_CLIENT_EMAIL || !process.env.FIREBASE_PRIVATE_KEY) {
+    throw new Error(
+      "Missing Firebase Admin env vars — check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY are set in Vercel Project Settings."
+    );
+  }
+  firebaseAdmin.initializeApp({
+    credential: firebaseAdmin.credential.cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
       // Private keys stored in env vars usually have literal "\n" instead
@@ -30,4 +44,4 @@ if (!admin.apps.length) {
   });
 }
 
-module.exports = admin;
+module.exports = firebaseAdmin;
