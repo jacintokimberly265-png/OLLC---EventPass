@@ -7,7 +7,7 @@
 // can call this. It disables or re-enables the TARGET person's Firebase
 // Auth account — this is the piece the browser SDK can't do on its own.
 
-const admin = require("./_firebase-admin");
+const { auth, db } = require("./_firebase-admin");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
 
     let callerUid;
     try {
-      const decoded = await admin.auth().verifyIdToken(idToken);
+      const decoded = await auth.verifyIdToken(idToken);
       callerUid = decoded.uid;
     } catch (err) {
       return res.status(401).json({ error: "Invalid or expired token" });
@@ -41,7 +41,6 @@ module.exports = async (req, res) => {
     // NOTE: this project's `users` collection uses the Firebase uid as the
     // DOCUMENT ID itself (see login.js: doc(db, "users", user.uid)) — not a
     // separate `uid` field found via query.
-    const db = admin.firestore();
     const callerSnap = await db.collection("users").doc(callerUid).get();
 
     if (!callerSnap.exists || callerSnap.data().role !== "admin") {
@@ -49,7 +48,7 @@ module.exports = async (req, res) => {
     }
 
     // --- Perform the disable/enable ---
-    await admin.auth().updateUser(targetUid, { disabled });
+    await auth.updateUser(targetUid, { disabled });
 
     return res.status(200).json({ success: true, targetUid, disabled });
   } catch (err) {
