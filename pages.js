@@ -10,12 +10,9 @@
 //    icon, color, createdAt.
 // ============================================================
 import "./sidebar-scroll.js";
+import { protectAdminPage } from "./admin-guard.js";
 import {
-  auth,
   db,
-  onAuthStateChanged,
-  signOut,
-  getDoc,
   getDocs,
   collection,
   onSnapshot,
@@ -29,9 +26,6 @@ import {
   serverTimestamp,
   writeBatch,
 } from "./firebase-config.js";
-
-// Adjust if your login page has a different filename.
-const LOGIN_PAGE = "login.html";
 
 const pagesCol = collection(db, "pages");
 
@@ -259,50 +253,22 @@ function startPagesListener() {
 }
 
 // ---- Auth guard ----
-// Only a signed-in user whose users/{uid} doc has role == 'admin' can
-// see or manage pages here. Anyone else gets bounced to the login page.
+// Same shared guard used by comments.js/settings.js — checks the
+// signed-in user's users/{uid} role and redirects non-admins to
+// not-authorized.html, and signed-out visitors to admin-login.html
+// (previously this file rolled its own check and sent everyone to
+// login.html instead, which didn't match the rest of the admin pages).
+// It also fills #adminNameLabel and wires up #logoutBtn, so neither
+// needs to be handled here anymore.
 pagesBody.innerHTML = `
   <tr class="empty-row">
     <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Checking admin access...</td>
   </tr>`;
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    window.location.href = LOGIN_PAGE;
-    return;
-  }
-
-  try {
-    const userSnap = await getDoc(doc(db, "users", user.uid));
-    const role = userSnap.exists() ? userSnap.data().role : null;
-
-    if (role !== "admin") {
-      window.location.href = LOGIN_PAGE;
-      return;
-    }
-
-    const nameLabel = document.getElementById("adminNameLabel");
-    if (nameLabel) nameLabel.textContent = user.displayName || user.email || "Admin";
-
-    pagesBody.innerHTML = `
-      <tr class="empty-row">
-        <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading pages...</td>
-      </tr>`;
-    startPagesListener();
-  } catch (err) {
-    console.error("Failed to verify admin access:", err);
-    window.location.href = LOGIN_PAGE;
-  }
+protectAdminPage(() => {
+  pagesBody.innerHTML = `
+    <tr class="empty-row">
+      <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading pages...</td>
+    </tr>`;
+  startPagesListener();
 });
-
-const logoutBtn = document.getElementById("logoutBtn");
-if (logoutBtn) {
-  logoutBtn.addEventListener("click", async () => {
-    try {
-      await signOut(auth);
-      window.location.href = LOGIN_PAGE;
-    } catch (err) {
-      console.error("Failed to sign out:", err);
-    }
-  });
-}
