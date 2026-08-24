@@ -133,14 +133,16 @@ html[data-theme="dark"]{
 *{box-sizing:border-box; margin:0; padding:0;}
 html{
   background:var(--navy-950);
-  overscroll-behavior-y:none;
+  overscroll-behavior:none;
+  overflow-x:hidden;
 }
 body{
   font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   background:var(--navy-950);
   color:var(--ink-900);
   min-height:100vh;
-  overscroll-behavior-y:none;
+  overscroll-behavior:none;
+  overflow-x:hidden;
 }
 a{text-decoration:none; color:inherit;}
 ul{list-style:none;}
@@ -1406,18 +1408,7 @@ tbody tr:hover{background:#fafbff;}
 }
 
 /* ============================================
-   PAGES — additions only.
-   Reused as-is from admin-styles.css: .admin-page, .admin-sidebar,
-   .menu-group*, .admin-content, .page-head*, .btn/.btn-primary/.btn-outline,
-   .toolbar, .toolbar-search-box, .filter-tabs*, table/thead/tbody,
-   .modal-overlay/.modal/.modal-header/.modal-body/.modal-footer,
-   .status-pill/.status-live/.status-draft (used for Published/Draft
-   instead of a new .badge system — see pages.js for the mapping).
-
-   Rename made on pages.html:
-     .icon-btn -> .media-icon-btn  (same shared 30px icon button used
-                                     on the media page; :disabled state
-                                     added below since media didn't need it)
+   PAGES 
    ============================================ */
 
 .media-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
@@ -1491,21 +1482,7 @@ input:focus, select:focus {
 }
 
 /* ============================================
-   POSTS — additions only.
-   Reused as-is: .admin-page, .admin-sidebar, .menu-group*, .admin-content,
-   .page-head*, .btn*, .toolbar, .toolbar-search-box, .filter-tabs*,
-   table/thead/tbody, .table-card, .empty-row, .modal-overlay/.modal/
-   .modal-header/.modal-body/.modal-footer, .modal-lg, .form-group/
-   .form-row/label/input[type=text]/select + focus, .table-card .row-actions,
-   .media-icon-btn, .status-pill/.status-live/.status-draft.
-
-   Renamed on posts.html:
-     .stat-card -> .stat-card-sm   (dashboard's .stat-card is a bordered
-                                     block card with a trend badge — this
-                                     page wants a simple icon+number row,
-                                     so it needed its own name, not a
-                                     redefinition of the existing one)
-     .stat-icon -> .stat-icon-sm
+   POSTS
    ============================================ */
 
 .stat-row {
@@ -1570,39 +1547,7 @@ textarea:focus {
 }
 
 /* ============================================
-   REGISTRATIONS — additions only.
-   Reused as-is from admin-dashboard.css: body font/background/color,
-   table/thead/tbody (the shared table look — this page's old custom
-   table styling is dropped so it matches posts/pages exactly),
-   .table-card, .empty-row td/i, .badge.pending (already amber, same
-   meaning as this page's "pending" status).
-
-   Renames required on registrations.html (bare class → unique):
-     .sidebar      -> .reg-sidebar   (bare .sidebar already means the
-                                       dashboard's BEM sidebar)
-     .avatar       -> .reg-avatar    (only the sidebar profile avatar —
-                                       .student-avatar was already unique,
-                                       leave that one alone)
-     .topbar       -> .reg-topbar    (bare .topbar already means the
-                                       dashboard's bordered/sticky bar)
-     <main>        -> add class="reg-main" (was a bare `main{}` element
-                                       selector — too risky site-wide)
-     <body>        -> add class="reg-page" (was bare `body{display:flex;
-                                       height:100vh;overflow:hidden}` —
-                                       scoped so it doesn't affect other
-                                       admin pages' body)
-
-   Dropped entirely, reuse the shared rule instead:
-     .icon-btn (topbar bell/envelope) -> shared .icon-btn is a 2px-off
-       near-identical match, just use it as-is
-     .primary-btn (Export CSV button) -> shared .primary-btn already
-       is the navy/crimson-hover CTA button
-     table/thead tr/th/td/tbody tr    -> shared global table rules
-     .empty-row td/i                  -> shared rule (posts/pages use it)
-
-   Also needs a manual HTML fix (not CSS-fixable): the capacity ring's
-   inline SVG has stroke="#ec4899" — change that hex to #e30b5c to
-   match --crimson-600 exactly.
+   REGISTRATIONS 
    ============================================ */
 
 body.reg-page {
