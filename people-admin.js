@@ -68,9 +68,30 @@ async function setAuthAccountDisabled(targetUid, disabled) {
     body: JSON.stringify({ targetUid, disabled }),
   });
 
-  const data = await res.json();
+  // Read the body as text first — if the API route is missing/misconfigured,
+  // the host (e.g. Vercel) returns a plain-text/HTML "page not found" body
+  // instead of JSON, and calling res.json() directly throws a confusing
+  // "Unexpected token ... is not valid JSON" error. Parsing manually lets
+  // us surface what actually went wrong.
+  const raw = await res.text();
+  let data = {};
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    if (res.status === 404) {
+      throw new Error(
+        "Login access couldn't be updated: the /api/set-user-disabled endpoint was not found (404). " +
+          "This API route may be missing from the deployment — check that api/set-user-disabled exists on the server."
+      );
+    }
+    throw new Error(
+      `Login access couldn't be updated: the server returned an unexpected response (status ${res.status}). ` +
+        `${raw ? raw.slice(0, 120) : ""}`
+    );
+  }
+
   if (!res.ok) {
-    throw new Error(data.error || "Failed to update login access.");
+    throw new Error(data.error || `Failed to update login access (status ${res.status}).`);
   }
   return data;
 }
