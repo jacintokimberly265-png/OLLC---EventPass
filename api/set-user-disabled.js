@@ -7,7 +7,7 @@
 // can call this. It disables or re-enables the TARGET person's Firebase
 // Auth account — this is the piece the browser SDK can't do on its own.
 
-const admin = require("./firebaseAdmin");
+const admin = require("./_firebase-admin");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
