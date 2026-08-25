@@ -2046,14 +2046,6 @@ body.reg-page {
 
 /*---------------Messages-----------------*/
 
-/* messages-style.css
-   Styles for messages.html's inbox: a two-panel layout (thread list +
-   conversation) matching the white rounded-card look used across the
-   rest of the admin panel (stat cards, .panel, etc). admin-style.css
-   didn't define these classes yet, which is why the page was rendering
-   as plain unstyled stacked text.
-   Link this AFTER admin-style.css so any shared tokens still apply. */
-
 .inbox-container {
   display: grid;
   grid-template-columns: 340px 1fr;
@@ -2067,10 +2059,29 @@ body.reg-page {
 --------------------------------------------------------------------- */
 .inbox-list {
   background: #fff;
+  border: 1px solid #e4e6ee;
   border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
   overflow-y: auto;
   padding: 8px;
+  position: relative;
+}
+
+/* A header row so the panel reads as its own box, matching the bold
+   section headers used elsewhere ("Manage Events", "Recent Activity", etc). */
+.inbox-list::before {
+  content: "Inbox";
+  display: block;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  color: #0b1257;
+  padding: 12px 12px 14px;
+  margin: -8px -8px 4px;
+  border-bottom: 1px solid #eef0f5;
+  z-index: 1;
 }
 
 .inbox-row {
@@ -2079,6 +2090,7 @@ body.reg-page {
   cursor: pointer;
   transition: background 0.15s ease;
   margin-bottom: 2px;
+  border: 1px solid transparent;
 }
 
 .inbox-row:hover {
@@ -2087,6 +2099,7 @@ body.reg-page {
 
 .inbox-row--active {
   background: #fdecf3;
+  border-color: #f6c7da;
 }
 
 .inbox-row--active .inbox-row__name {
@@ -2169,8 +2182,9 @@ body.reg-page {
 --------------------------------------------------------------------- */
 .conversation-panel {
   background: #fff;
+  border: 1px solid #e4e6ee;
   border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2183,17 +2197,19 @@ body.reg-page {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #b3b3c2;
+  color: #9aa0b4;
   text-align: center;
   padding: 40px;
 }
 
 .conversation__placeholder i {
-  font-size: 40px;
+  font-size: 44px;
+  color: #c3c7d6;
 }
 
 .conversation__placeholder p {
   font-size: 14px;
+  font-weight: 500;
   margin: 0;
 }
 
