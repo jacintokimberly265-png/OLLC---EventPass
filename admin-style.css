@@ -992,6 +992,10 @@ tbody tr:hover{background:#fafbff;}
   font-weight: 700;
 }
 
+.schedule-event.evt-upcoming { background: var(--crimson-600); }
+.schedule-event.evt-draft    { background: var(--amber); color: #3b2a06; }
+.schedule-event.evt-closed   { background: #8b5fbf; }
+
 .now-line {
   position: absolute;
   left: 64px;

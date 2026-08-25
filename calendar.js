@@ -14,9 +14,9 @@ protectAdminPage(() => {
 // before lookup) — add-new-event.js now always writes lowercase status,
 // but this stays defensive in case any older docs still have 'Draft'.
 const STATUS_TAG = {
-  upcoming: "tag-summit",  // crimson
-  draft: "tag-alumni",     // amber
-  closed: "tag-forum",     // purple
+  upcoming: "evt-upcoming",  // crimson
+  draft: "evt-draft",        // amber
+  closed: "evt-closed",      // purple
 };
 const STATUS_LABEL = {
   upcoming: "Upcoming",
@@ -86,7 +86,7 @@ function initCalendar() {
             hour: d.getHours(),
             minute: d.getMinutes(),
             loc: ev.venue || "TBA",
-            tag: STATUS_TAG[(ev.status || "").toLowerCase()] || "tag-forum",
+            tag: STATUS_TAG[(ev.status || "").toLowerCase()] || "evt-closed",
           };
         });
 
