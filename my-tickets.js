@@ -1,14 +1,13 @@
-import { auth, db } from './firebase-config.js';
 import {
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import {
+    auth,
+    db,
+    onAuthStateChanged,
     collectionGroup,
     query,
     where,
     orderBy,
     getDocs
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+} from './firebase-config.js';
 
 // This file reuses your shared firebase-config.js (same as
 // browse-events.js) instead of re-initializing Firebase with placeholder
