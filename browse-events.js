@@ -90,3 +90,44 @@ function loadScriptJs() {
     script.src = 'script.js';
     document.body.appendChild(script);
 }
+// Mobile hamburger toggle for the off-canvas sidebar.
+// Deliberately self-contained here (not delegated to script.js): script.js
+// on this page is injected dynamically *after* auth + Firestore resolve,
+// which is well after DOMContentLoaded has already fired. If script.js's
+// toggle wiring is gated on DOMContentLoaded (as is typical), it silently
+// never runs on this page. browse-events.js, by contrast, is a normal
+// static <script type="module"> tag that always executes at page-load
+// time, so binding the toggle here guarantees it works regardless of
+// script.js's internal timing.
+(function () {
+    const toggleBtn = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    if (!toggleBtn || !sidebar || !overlay) return;
+
+    function openSidebar() {
+        sidebar.classList.add('is-open');
+        overlay.classList.add('is-visible');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove('is-open');
+        overlay.classList.remove('is-visible');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        if (sidebar.classList.contains('is-open')) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    });
+
+    overlay.addEventListener('click', closeSidebar);
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSidebar();
+    });
+})();
