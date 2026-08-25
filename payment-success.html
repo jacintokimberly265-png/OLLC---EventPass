@@ -288,9 +288,17 @@
   </div>
 
 <script type="module">
-  import { auth, db } from './firebase-config.js';
-  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-  import { collection, query, where, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+  import {
+    auth,
+    db,
+    onAuthStateChanged,
+    collection,
+    query,
+    where,
+    orderBy,
+    limit,
+    onSnapshot
+  } from './firebase-config.js';
 
   const loadingState = document.getElementById('loadingState');
   const timeoutState = document.getElementById('timeoutState');
