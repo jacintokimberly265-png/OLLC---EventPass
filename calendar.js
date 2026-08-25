@@ -1,14 +1,3 @@
-// script.js — Calendar page, wired to real Firestore /events data.
-// No category/type field exists on event docs (only status, eventDate,
-// venue, name, etc. — see firestore.rules /events), so events are
-// color-coded by status instead of the old sample "event type" tags.
-//
-// Layout: a mini month calendar on the left picks a date (styled after
-// the Windows 11 flyout calendar — whole-week highlight band + circled
-// today/selected day); the status legend lives in its own card below it.
-// The right column renders the picked date as a full hour-by-hour day
-// schedule (styled after the Outlook day view), with its own Today /
-// prev-day / next-day controls, independent of the mini calendar.
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -229,12 +218,10 @@ function renderDaySchedule() {
   dayScheduleBody.innerHTML = '';
 
   if (dayEvents.length === 0) {
-    dayScheduleBody.innerHTML = `
-      <div class="empty-state">
-        <i class="fa-solid fa-calendar-xmark"></i>
-        No events scheduled for this day.
-      </div>`;
-    return;
+    const banner = document.createElement('div');
+    banner.className = 'day-schedule-empty-banner';
+    banner.textContent = 'No events scheduled for this day';
+    dayScheduleBody.appendChild(banner);
   }
 
   for (let h = 0; h <= 23; h++) {
