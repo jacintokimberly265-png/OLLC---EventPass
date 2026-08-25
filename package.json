@@ -1,6 +1,6 @@
 {
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "dependencies": {
     "cloudinary": "^2.10.0",
