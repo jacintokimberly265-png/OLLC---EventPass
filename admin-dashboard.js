@@ -1,5 +1,6 @@
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import {
   db,
   collection,
@@ -41,6 +42,7 @@ function initAdminDashboard(userData) {
   loadRegisteredStudentsCount();
   wireFilterTabs();
   wireSearch();
+  initSeasonCapacityWidget();
 }
 
 // ---------------------------------------------------------------------------
@@ -58,7 +60,6 @@ function listenToEvents() {
       renderStatCards(allEvents);
       renderEventsTable();
       renderVenueCapacity(allEvents);
-      renderSeasonCapacity(allEvents);
     },
     (err) => {
       console.error("Failed to load events:", err);
@@ -261,28 +262,6 @@ function renderVenueCapacity(events) {
       `;
     })
     .join("");
-}
-
-// ---------------------------------------------------------------------------
-// SEASON CAPACITY — sidebar ring. Fill driven by a --pct custom property,
-// center label driven by data-pct (read via CSS attr()) since JS can't
-// reach into a ::before pseudo-element directly.
-// ---------------------------------------------------------------------------
-function renderSeasonCapacity(events) {
-  const totalCapacity = events.reduce((sum, e) => sum + (e.capacity || 0), 0);
-  const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
-  const pct = totalCapacity > 0 ? Math.min(100, Math.round((totalRegistered / totalCapacity) * 100)) : 0;
-
-  const ring = document.getElementById("seasonCapacityRing");
-  const detailLabel = document.getElementById("seasonCapacityDetail");
-
-  if (ring) {
-    ring.style.setProperty("--pct", `${pct}%`);
-    ring.setAttribute("data-pct", pct);
-  }
-  if (detailLabel) {
-    detailLabel.textContent = `${totalRegistered.toLocaleString()} of ${totalCapacity.toLocaleString()} seats filled`;
-  }
 }
 
 // ---------------------------------------------------------------------------
