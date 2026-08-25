@@ -1,12 +1,5 @@
-// tickets.js
-// Admin Tickets page — real Firestore data via collectionGroup across
-// every event's tickets subcollection. Requires admin (isAdmin() in
-// firestore.rules allows collectionGroup read across all events/tickets).
-//
-// Type (General/VIP) column removed — no ticket-tier data exists in the
-// schema yet. Section column added — pulled from users/{uid}.course,
-// with a graceful "—" fallback for accounts created before that field
-// existed on signup.
+
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -23,6 +16,7 @@ import {
 } from "./firebase-config.js";
 
 protectAdminPage(() => {
+  initSeasonCapacityWidget();
   initTickets();
 });
 

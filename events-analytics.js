@@ -1,20 +1,12 @@
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
-
-// Chart.js imported directly as an ES module (rather than relying on a
-// separate global <script> tag in events-analytics.html) so it's
-// guaranteed to be loaded and ready before any chart code below runs —
-// no race condition, no dependency on script tag load order/timing.
-// Unlike the UMD build (which exposes everything pre-registered on the
-// global window.Chart object), the ESM build exports Chart + individual
-// pieces (controllers, scales, plugins) as named exports and expects you
-// to register what you use — registerables bundles "all of them", which
-// matches the UMD build's automatic-registration behavior.
 import { Chart, registerables } from "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/+esm";
 Chart.register(...registerables);
 
 protectAdminPage(() => {
+  initSeasonCapacityWidget();
   initAnalytics();
 });
 

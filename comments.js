@@ -1,9 +1,4 @@
-// comments.js
-// Fully dynamic version — loads/updates/deletes comments from Firestore's
-// "comments" collection, and saves replies into a "replies" subcollection
-// under each comment. Keeps all existing element IDs from comments.html
-// so no further HTML changes are needed.
-
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -33,6 +28,7 @@ const selectionCount = document.getElementById('selectionCount');
 const PALETTE = ['#2a5ba0', '#1fa971', '#8b5fbf', '#e0503c', '#d9a441', '#6b7a8d'];
 
 protectAdminPage((userData) => {
+    initSeasonCapacityWidget();
     loadComments();
 });
 

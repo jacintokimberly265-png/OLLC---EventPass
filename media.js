@@ -1,18 +1,4 @@
-// ============================================================
-// media.js — Cloudinary (files, via signed uploads) + Firestore (metadata)
-// ============================================================
-// 1. Load this as a module from media.html:
-//      <script type="module" src="media.js"></script>
-// 2. Uploads and deletes are SIGNED — the browser never talks to
-//    Cloudinary with an API key alone. It calls /api/cloudinary with
-//    { action: "sign" } to get a one-time signature (see
-//    api/cloudinary.js), then uploads directly to Cloudinary with that
-//    signature attached. Deletes call the same endpoint with
-//    { action: "delete" }. Both are admin-gated server-side.
-// 3. Firestore collection: "media". Fields: name, type, size,
-//    date, color, icon, publicId, secureUrl, resourceType,
-//    format, createdAt.
-// ============================================================
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import {
   auth,
@@ -428,6 +414,8 @@ onAuthStateChanged(auth, async (user) => {
 
     const nameLabel = document.getElementById("adminNameLabel");
     if (nameLabel) nameLabel.textContent = user.displayName || user.email || "Admin";
+
+    initSeasonCapacityWidget();
 
     mediaGrid.innerHTML = `
       <div class="empty-state" style="grid-column:1/-1;">

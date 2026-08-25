@@ -1,17 +1,4 @@
-// add-new-event.js
-// Logic for the Add/Edit Event form. Handles both creating a new /events
-// doc and editing an existing one (when the page is loaded with ?id=<docId>
-// in the URL), plus the admin/OTP auth guard, live summary preview, banner
-// upload via api/upload-image.js, and validation.
-//
-// STATUS VALUES: always written lowercase — 'draft' | 'upcoming' | 'closed' —
-// to match the enum enforced by firestore.rules (eventsIsValidShape) and
-// the calendar page's status lookup. This form only offers Draft/Active
-// toggles; there's no "closed" option here, so editing an event that's
-// already 'closed' will fall back to whichever toggle is checked if you
-// save through this form. If you need to keep an event closed while
-// editing other fields, that'll need its own control added later.
-
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import {
   auth,
@@ -71,6 +58,13 @@ if (editId) {
 // on the caller's users/{uid} doc). Gate the form on that before
 // allowing any save attempt, so users see a clear message instead of a
 // raw "permission-denied" from Firestore.
+//
+// This page has its own onAuthStateChanged flow (rather than
+// admin-guard.js's protectAdminPage) because it also enforces a
+// same-session OTP check that the shared guard doesn't do. The sidebar
+// widgets (season capacity, admin name) don't depend on that OTP step,
+// so they're initialized as soon as the role check passes, not gated
+// behind it.
 let currentUser = null;
 setFormEnabled(false);
 showStatus('info', 'Checking your admin access...');
@@ -95,16 +89,18 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
-    // Firebase Auth signs the user in as soon as email/password check
-    // out — before OTP is verified. verify-otp.js (server-side, Admin
-    // SDK) doesn't set a dedicated "verified" flag; it only updates
-    // `lastLogin` on the users/{uid} doc, and only after a successful
-    // OTP check. On its own that's not enough — a `lastLogin` from a
-    // much earlier session would still pass. So we scope it to *this*
-    // sign-in by comparing it against the ID token's `auth_time` claim
-    // (set at the moment of password sign-in, unchanged by later token
-    // refreshes). If lastLogin happened at or after this session's
-    // auth_time, OTP was completed for this session.
+    // Same cache key used by admin-guard.js, so the sidebar name painted
+    // from sessionStorage stays correct whether the admin lands here
+    // first or on a page that uses protectAdminPage().
+    sessionStorage.setItem('adminDisplayName', user.email.split('@')[0]);
+    const label = document.getElementById('adminNameLabel');
+    if (label) label.textContent = user.email.split('@')[0];
+
+    // Sidebar widgets only need "signed in admin", not the OTP check
+    // below — start them now so the sidebar doesn't sit on "Loading…"
+    // while the rest of this page's stricter checks run.
+    initSeasonCapacityWidget();
+
     const idTokenResult = await user.getIdTokenResult();
     const authTimeMs = idTokenResult.claims.auth_time
       ? idTokenResult.claims.auth_time * 1000
@@ -124,11 +120,6 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
-
-    // Same cache key used by admin-guard.js, so the sidebar name painted
-    // from sessionStorage stays correct whether the admin lands here
-    // first or on a page that uses protectAdminPage().
-    sessionStorage.setItem('adminDisplayName', user.email.split('@')[0]);
 
     if (editId) {
       await loadExistingEvent(editId);

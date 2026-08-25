@@ -1,14 +1,4 @@
-// ============================================================
-// pages.js — now backed by Firebase Firestore
-// ============================================================
-// 1. Load this as a module from pages.html:
-//      <script type="module" src="pages.js"></script>
-// 2. Firebase is initialized once in firebase-config.js. This file
-//    only imports from there — never from the SDK directly.
-// 3. Firestore collection: "pages". Fields used: title, slug,
-//    template, status, date, parentId (page id or null), isHome,
-//    icon, color, createdAt.
-// ============================================================
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {

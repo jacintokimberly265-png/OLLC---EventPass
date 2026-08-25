@@ -1,7 +1,4 @@
-// venues.js
-// Fully dynamic version — loads/saves venues from/to Firestore's "venues"
-// collection. Renders into the same .venue-card markup venues.html
-// originally hardcoded, so venues-style.css needs no changes.
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -38,6 +35,7 @@ const PALETTE = [
 ];
 
 protectAdminPage((userData) => {
+    initSeasonCapacityWidget();
     loadVenues();
 });
 

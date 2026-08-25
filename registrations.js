@@ -1,14 +1,4 @@
-// registrations.js
-// Admin Registrations page — real Firestore data via collectionGroup
-// across every event's tickets subcollection. Requires admin
-// (isAdmin() in firestore.rules allows collectionGroup read across all
-// events/tickets).
-//
-// NOTE: the real ticket schema only has status values issued/used/void
-// (see tickets.js) — there is no separate "pending approval" step in
-// the data model, so this page is a differently-labeled view over the
-// same ticket data tickets.js shows, not a distinct approval queue.
-// Mapping used: issued -> Confirmed, used -> Checked In, void -> Cancelled.
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import {
@@ -25,6 +15,7 @@ import {
 } from "./firebase-config.js";
 
 protectAdminPage(() => {
+  initSeasonCapacityWidget();
   initRegistrations();
 });
 

@@ -1,16 +1,4 @@
-// ============================================================
-// posts.js — now backed by Firebase Firestore
-// ============================================================
-// 1. This file is loaded as a module from posts.html:
-//      <script type="module" src="posts.js"></script>
-// 2. Firebase is initialized once in firebase-config.js (the OLLC
-//    EventPass project). This file only imports `db` and the
-//    Firestore helpers from there — never from the SDK directly.
-// 3. In Firestore, create a collection called "posts". Fields
-//    used: title, excerpt, category, author, status, date
-//    (date stored as "YYYY-MM-DD" string to match the original UI).
-// ============================================================
-import "./sidebar-scroll.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import {
   auth,
   db,
