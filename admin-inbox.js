@@ -1,5 +1,6 @@
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import {
   auth,
   db,
@@ -14,6 +15,7 @@ import {
 } from "./firebase-config.js";
 
 protectAdminPage(() => {
+  initSeasonCapacityWidget();
   initInbox();
 });
 
