@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scan Logs — OLLC EventPass</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<script src="admin-theme.js"></script>
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon" style="background:#ffffff;">
+        <img src="/images/logo-cropped.png" alt="OLLC Logo" style="width:32px; height:32px; object-fit:contain; border-radius:8px;">
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring" id="seasonCapacityRing" data-pct="0"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d" id="seasonCapacityDetail">Loading…</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-new-event.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="view-all-events.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registrations.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registration
+        </a>
+        <a href="venues.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="events-analytics.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+        <a href="scan-logs.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-qrcode"></i></span> Scan Logs
+        </a>
+        <a href="messages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var s = document.querySelector(".sidebar__scroll");
+        if (!s) return;
+        var saved = sessionStorage.getItem("ollc_admin_sidebar_scroll");
+        if (saved !== null) {
+          s.scrollTop = parseInt(saved, 10) || 0;
+        } else {
+          var active = s.querySelector(".sidebar__link.active");
+          if (active) active.scrollIntoView({ block: "nearest" });
+        }
+      })();
+    </script>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <script>
+  (function () {
+    var cached = sessionStorage.getItem('adminDisplayName');
+    if (cached) document.getElementById('adminNameLabel').textContent = cached;
+  })();
+</script>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Scan Logs</h1>
+        <div class="topbar__sub">Every ticket scan attempt across all events, most recent first.</div>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
+        <a href="messages.html" class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></a>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Scan Activity</h2>
+            <p>Includes successful admissions and rejected scans (already used, void, invalid, not found)</p>
+          </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="scanLogSearchInput" placeholder="Search ticket code, attendee, event, staff...">
+          </div>
+        </div>
+
+        <div class="tag-filter" id="resultFilterContainer">
+          <span class="tag-chip active" data-filter="all">All</span>
+          <span class="tag-chip" data-filter="success">Admitted</span>
+          <span class="tag-chip" data-filter="already_used">Already Used</span>
+          <span class="tag-chip" data-filter="void">Voided</span>
+          <span class="tag-chip" data-filter="not_found">Not Found</span>
+          <span class="tag-chip" data-filter="invalid_signature">Invalid QR</span>
+          <span class="tag-chip" data-filter="error">Server Error</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Event</th>
+              <th>Ticket Code</th>
+              <th>Attendee</th>
+              <th>Scanned By</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody id="scanLogsTableBody">
+            <tr><td colspan="6" style="text-align:center; padding:24px; color:#888;">Loading scan logs…</td></tr>
+          </tbody>
+        </table>
+
+        <div style="display:flex; justify-content:center; padding:16px 0 4px;">
+          <button id="loadMoreBtn" class="tag-chip" style="display:none; cursor:pointer;">Load more</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script type="module" src="scan-logs.js"></script>
+
+</body>
+</html>

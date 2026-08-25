@@ -7,8 +7,10 @@ import {
   query,
   orderBy,
   where,
+  limit,
   getDocs,
 } from "./firebase-config.js";
+import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-log-helpers.js";
 
 protectAdminPage((userData) => {
   initAdminDashboard(userData);
@@ -35,6 +37,7 @@ let currentSearch = "";
 function initAdminDashboard(userData) {
   listenToEvents();
   listenToRecentActivity();
+  listenToScanActivity();
   loadRegisteredStudentsCount();
   wireFilterTabs();
   wireSearch();
@@ -325,6 +328,66 @@ function activityItemHtml(log) {
       <div class="activity-icon ${meta.colorClass}"><i class="fa-solid ${meta.icon}"></i></div>
       <div>
         <div class="activity-text"><b>${escapeHtml(who)}</b> ${meta.verb} <b>${escapeHtml(target)}</b></div>
+        <div class="activity-time">${time}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ---------------------------------------------------------------------------
+// SCAN ACTIVITY — dashboard preview of scan_logs (written by
+// api/scan-ticket.js on every scan attempt, success or rejected). Shows the
+// 5 most recent; the full filterable/searchable history lives on
+// scan-logs.html. Event names come from allEvents (already loaded above);
+// attendee names are resolved lazily from the ticket doc since scan_logs
+// itself only stores ticket_code/event_id.
+// ---------------------------------------------------------------------------
+function listenToScanActivity() {
+  const container = document.getElementById("scanActivityList");
+  if (!container) return;
+
+  const logsRef = collection(db, "scan_logs");
+  const q = query(logsRef, orderBy("created_at", "desc"), limit(5));
+
+  onSnapshot(
+    q,
+    async (snap) => {
+      const logs = snap.docs.map((d) => d.data());
+
+      if (logs.length === 0) {
+        container.innerHTML = `<p style="color:#888; padding:12px 0;">No scan activity yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = logs.map((log) => scanActivityItemHtml(log)).join("");
+
+      // Attendee names resolve async; re-render this small list once they're in.
+      await resolveAttendeeNames(logs);
+      container.innerHTML = logs.map((log) => scanActivityItemHtml(log)).join("");
+    },
+    (err) => {
+      console.error("Failed to load scan activity:", err);
+      container.innerHTML = `<p style="color:#c0392b; padding:12px 0;">Couldn't load scan activity.</p>`;
+    }
+  );
+}
+
+function scanActivityItemHtml(log) {
+  const meta = resultMeta(log.result);
+  const event = allEvents.find((e) => e.id === log.event_id);
+  const attendee = getCachedAttendeeName(log.event_id, log.ticket_code);
+  const time = log.created_at?.toDate ? formatRelativeTime(log.created_at.toDate()) : "";
+
+  const who = attendee || (log.ticket_code ? `Ticket ${log.ticket_code}` : "A scan");
+  const where = event?.name ? ` at <b>${escapeHtml(event.name)}</b>` : "";
+
+  return `
+    <div class="activity-item">
+      <div class="activity-icon icon-navy"><i class="fa-solid fa-qrcode"></i></div>
+      <div>
+        <div class="activity-text">
+          <b>${escapeHtml(who)}</b>${where} — <span class="status-pill ${meta.pillClass}">${meta.label}</span>
+        </div>
         <div class="activity-time">${time}</div>
       </div>
     </div>
