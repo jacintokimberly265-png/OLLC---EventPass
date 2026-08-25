@@ -39,7 +39,7 @@ export function protectAdminPage(onReady) {
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
             sessionStorage.removeItem('adminDisplayName');
-            window.location.href = "admin-login.html";
+            window.location.href = "login.html";
             return;
         }
 
@@ -54,7 +54,7 @@ export function protectAdminPage(onReady) {
 
         if (!userDocSnap.exists() || userDocSnap.data().role !== 'admin') {
             // Signed in but not an admin — don't send them back to
-            // admin-login.html, that implies they need to log in
+            // login.html, that implies they need to log in
             // again, which isn't true and will be confusing.
             sessionStorage.removeItem('adminDisplayName');
             window.location.href = "not-authorized.html";
@@ -78,7 +78,7 @@ export function protectAdminPage(onReady) {
         logoutBtn.addEventListener('click', async () => {
             sessionStorage.removeItem('adminDisplayName');
             await signOut(auth);
-            window.location.href = "admin-login.html";
+            window.location.href = "login.html";
         });
     }
 }
