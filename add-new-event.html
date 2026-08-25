@@ -148,7 +148,7 @@
     </div>
 
     <div class="content">
-      <form id="addEventForm" novalidate>
+      <form id="addEventForm" novalidate autocomplete="off">
         <div class="form-shell">
 
           <!-- LEFT: form fields -->
@@ -159,13 +159,13 @@
 
               <div class="field">
                 <label for="eventTitle">Event Name</label>
-                <input type="text" id="eventTitle" name="name" placeholder="e.g. ML Tournament 2026" required>
+                <input type="text" id="eventTitle" name="name" autocomplete="off" placeholder="e.g. ML Tournament 2026" required>
                 <span class="field-error">Event title is required.</span>
               </div>
 
               <div class="field">
                 <label for="eventDescription">Description <span class="optional">(optional)</span></label>
-                <textarea id="eventDescription" name="eventDescription" placeholder="What is this event about?"></textarea>
+                <textarea id="eventDescription" name="eventDescription" autocomplete="off" placeholder="What is this event about?"></textarea>
               </div>
             </div>
 
@@ -176,18 +176,18 @@
               <div class="field-row">
                 <div class="field">
                   <label for="eventDate">Date</label>
-                  <input type="date" id="eventDate" name="eventDate" required>
+                  <input type="date" id="eventDate" name="eventDate" autocomplete="off" required>
                   <span class="field-error">Please pick a date.</span>
                 </div>
                 <div class="field">
                   <label for="eventTime">Time <span class="optional">(optional)</span></label>
-                  <input type="time" id="eventTime" name="eventTime">
+                  <input type="time" id="eventTime" name="eventTime" autocomplete="off">
                 </div>
               </div>
 
               <div class="field">
                 <label for="eventVenue">Venue</label>
-                <select id="eventVenue" name="venue" required>
+                <select id="eventVenue" name="venue" autocomplete="off" required>
                   <option value="" disabled selected>Select a venue</option>
                   <option value="Astrodome">Astrodome</option>
                   <option value="OLLC Auditorium">OLLC Auditorium</option>
@@ -205,12 +205,12 @@
               <div class="field-row">
                 <div class="field">
                   <label for="eventCapacity">Total Seats</label>
-                  <input type="number" id="eventCapacity" name="eventCapacity" min="1" placeholder="e.g. 300" required>
+                  <input type="number" id="eventCapacity" name="eventCapacity" autocomplete="off" min="1" placeholder="e.g. 300" required>
                   <span class="field-error">Enter a seat capacity greater than 0.</span>
                 </div>
                 <div class="field">
                   <label for="eventPrice">Ticket Price (₱)</label>
-                  <input type="number" id="eventPrice" name="eventPrice" min="0" step="0.01" placeholder="e.g. 125" required>
+                  <input type="number" id="eventPrice" name="eventPrice" autocomplete="off" min="0" step="0.01" placeholder="e.g. 125" required>
                   <span class="field-error">Enter a valid price (0 or more).</span>
                 </div>
               </div>
@@ -218,9 +218,9 @@
               <div class="field">
                 <label>Status</label>
                 <div class="status-toggle">
-                  <input type="radio" id="statusDraft" name="eventStatus" value="Draft" checked>
+                  <input type="radio" id="statusDraft" name="eventStatus" value="Draft" autocomplete="off" checked>
                   <label for="statusDraft">Draft</label>
-                  <input type="radio" id="statusLive" name="eventStatus" value="upcoming">
+                  <input type="radio" id="statusLive" name="eventStatus" value="upcoming" autocomplete="off">
                   <label for="statusLive">Active</label>
                 </div>
               </div>
