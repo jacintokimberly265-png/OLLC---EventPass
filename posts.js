@@ -262,6 +262,8 @@ onAuthStateChanged(auth, async (user) => {
     const nameLabel = document.getElementById("adminNameLabel");
     if (nameLabel) nameLabel.textContent = displayName;
 
+    initSeasonCapacityWidget();
+
     postsBody.innerHTML = `
       <tr class="empty-row">
         <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading posts...</td>

@@ -245,9 +245,7 @@ function startPagesListener() {
 // ---- Auth guard ----
 // Same shared guard used by comments.js/settings.js — checks the
 // signed-in user's users/{uid} role and redirects non-admins to
-// not-authorized.html, and signed-out visitors to admin-login.html
-// (previously this file rolled its own check and sent everyone to
-// login.html instead, which didn't match the rest of the admin pages).
+// not-authorized.html, and signed-out visitors to login.html.
 // It also fills #adminNameLabel and wires up #logoutBtn, so neither
 // needs to be handled here anymore.
 pagesBody.innerHTML = `
@@ -256,6 +254,8 @@ pagesBody.innerHTML = `
   </tr>`;
 
 protectAdminPage(() => {
+  initSeasonCapacityWidget();
+
   pagesBody.innerHTML = `
     <tr class="empty-row">
       <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading pages...</td>

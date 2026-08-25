@@ -1,5 +1,6 @@
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
+import { protectAdminPage } from "./admin-guard.js";
 import {
   db,
   auth,
@@ -642,9 +643,16 @@ toggleArchivedBtn.addEventListener("click", () => {
 // ---------------------------------------------------------------------------
 // INIT
 // ---------------------------------------------------------------------------
-(async function init() {
+// This page previously ran init() unconditionally with no auth check at
+// all — unlike every other admin page, it never confirmed the visitor
+// was a signed-in admin before loading staff records, activity logs, or
+// exposing the "create login" / "disable account" / "delete permanently"
+// actions. Gated behind protectAdminPage() now, matching the rest of the
+// admin panel.
+protectAdminPage(async () => {
+  initSeasonCapacityWidget();
   await loadEvents();
   await loadUsersMap();
   await loadPeople();
   await loadActivityLog();
-})();
+});
