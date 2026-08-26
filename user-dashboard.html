@@ -125,6 +125,32 @@
             <div class="features__dots" id="featuresDots"></div>
         </section>
 
+        <section class="home-events" id="home-events-section">
+            <div class="home-events__container">
+                <h2 class="home-events__heading">Ongoing &amp; Upcoming Events</h2>
+
+                <div class="home-events__subrow">
+                    <h3 class="home-events__subheading">Ongoing Events</h3>
+                    <button type="button" class="home-events__viewall" id="ongoingViewAllBtn">
+                        View all Events <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="home-events__grid home-events__grid--collapsed" id="ongoingEventsGrid">
+                    <p class="home-events__empty">Loading events...</p>
+                </div>
+
+                <div class="home-events__subrow">
+                    <h3 class="home-events__subheading">Upcoming Events</h3>
+                    <button type="button" class="home-events__viewall" id="upcomingViewAllBtn">
+                        View all Events <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="home-events__grid home-events__grid--collapsed" id="upcomingEventsGrid">
+                    <p class="home-events__empty">Loading events...</p>
+                </div>
+            </div>
+        </section>
+
         <section class="recent-tickets">
             <h2>Your Upcoming Tickets</h2>
             <div id="ticketsContainer">
@@ -151,6 +177,7 @@
 
 <script src="script.js"></script>
 <script type="module" src="user-dashboard.js"></script>
+<script type="module" src="home-events.js"></script>
 <script src="features-carousel.js"></script>
 <script>
     (function () {
