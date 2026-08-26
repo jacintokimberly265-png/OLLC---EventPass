@@ -3476,6 +3476,11 @@ body.event-details-page .nav-back {
         overflow-y: visible;
     }
 
+        body.dashboard-page .dashboard__container {
+        height: auto;
+        min-height: 100vh;
+    }
+
     /* --- Sidebar becomes an off-canvas drawer --- */
     body.dashboard-page .sidebar {
         position: fixed;
