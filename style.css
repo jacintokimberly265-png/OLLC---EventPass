@@ -3502,11 +3502,9 @@ body.event-details-page .nav-back {
         overflow: auto;
     }
 
-    body.dashboard-page .dashboard__container {
-        flex-direction: column;
+    body.dashboard-page .dashboard__content {
         height: auto;
-        min-height: 100vh;
-        padding-top: 60px; /* space for the fixed mobile topbar */
+        overflow-y: visible;
     }
 
     /* --- Sidebar becomes an off-canvas drawer --- */
