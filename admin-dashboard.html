@@ -6,6 +6,7 @@
 <title>Admin Dashboard — OLLC EventPass</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="admin-style.css">
+<link rel="stylesheet" href="topbar-notifications.css">
 <script src="admin-theme.js"></script>
 <link rel="icon" type="image/png" href="/images/logo-cropped.png">
 </head>
@@ -146,8 +147,40 @@
         <div class="topbar__sub">Welcome back — here's what's happening across your events.</div>
       </div>
       <div class="topbar__actions">
-        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
-        <a href="messages.html" class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></a>
+        <!-- Notifications bell: real data (open support messages + events
+             near capacity), combined into one dropdown. See
+             topbar-notifications.js. -->
+        <div class="topbar__notif-wrap">
+          <button class="icon-btn" id="notificationsBtn" title="Notifications">
+            <i class="fa-regular fa-bell"></i>
+            <span class="icon-btn__badge" id="notificationsBadge">0</span>
+          </button>
+          <div class="topbar-dropdown" id="notificationsDropdown">
+            <div class="topbar-dropdown__head">Notifications</div>
+            <div class="topbar-dropdown__list" id="notificationsList">
+              <p class="empty-row">No new notifications.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages: badge = count of open support threads. No longer a
+             direct link — clicking opens a preview dropdown instead; only
+             the "View All" link inside it navigates to messages.html. -->
+        <div class="topbar__notif-wrap">
+          <button class="icon-btn" id="messagesBtn" title="Messages">
+            <i class="fa-regular fa-envelope"></i>
+            <span class="icon-btn__badge" id="messagesBadge">0</span>
+          </button>
+          <div class="topbar-dropdown" id="messagesDropdown">
+            <div class="topbar-dropdown__head">
+              Messages
+              <a href="messages.html" class="topbar-dropdown__viewall">View All</a>
+            </div>
+            <div class="topbar-dropdown__list" id="messagesList">
+              <p class="empty-row">No open messages.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
