@@ -89,6 +89,50 @@
             </div>
         </section>
 
+        <section class="features">
+            <div class="features__header">
+                <h2>Features</h2>
+                <div class="features__nav">
+                    <button type="button" class="features__nav-btn" id="featuresPrev" aria-label="Previous features">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button type="button" class="features__nav-btn" id="featuresNext" aria-label="Next features">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="features__viewport">
+                <div class="features__track" id="featuresTrack">
+                    <div class="feature-card">
+                        <div class="feature-card__icon"><i class="fa-solid fa-calendar-days"></i></div>
+                        <h3>Discover Events</h3>
+                        <p>Find the best concerts, conferences, and meetups near you.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-card__icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                        <h3>Easy Registration</h3>
+                        <p>Sign up for events in just a few clicks with secure checkout.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-card__icon"><i class="fa-solid fa-qrcode"></i></div>
+                        <h3>Smart Entry</h3>
+                        <p>Use your digital QR code ticket for fast and contactless check-in.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-card__icon"><i class="fa-solid fa-credit-card"></i></div>
+                        <h3>Payment Method</h3>
+                        <p>Pay securely via GCash, right at checkout.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-card__icon"><i class="fa-solid fa-robot"></i></div>
+                        <h3>AI Features</h3>
+                        <p>Smart recommendations and assistance powered by AI.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="features__dots" id="featuresDots"></div>
+        </section>
+
         <section class="recent-tickets">
             <h2>Your Upcoming Tickets</h2>
             <div id="ticketsContainer">
@@ -115,6 +159,7 @@
 
 <script src="script.js"></script>
 <script type="module" src="user-dashboard.js"></script>
+<script src="features-carousel.js"></script>
 <script>
     (function () {
         var searchInput = document.getElementById('dashboardSearch');
