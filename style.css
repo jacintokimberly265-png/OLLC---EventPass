@@ -4684,7 +4684,7 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     /* Welcome card: shrink instead of stacking, with a firm ceiling
        so it never crowds the icons */
     body.dashboard-page .dashboard__welcome {
-        padding: 14px 16px;
+        padding: 20px 24px;
         min-width: 0;
         flex: 1 1 auto;
         max-width: 100%;
