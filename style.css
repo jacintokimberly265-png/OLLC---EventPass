@@ -3295,7 +3295,7 @@ body.event-details-page .nav-back {
 
 .footer__container {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
