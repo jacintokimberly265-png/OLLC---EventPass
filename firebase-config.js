@@ -1,10 +1,3 @@
-// firebase-config.js
-// Central Firebase setup. Every page imports from here — never re-initialize
-// the app elsewhere, and never import the SDK directly in another file
-// (that was the version mismatch bug from before: 10.12.2 vs 12.16.0).
-//
-// NOTE: Firebase Storage was removed — media files live on Cloudinary now
-// (see media.js, api/cloudinary-sign.js, api/cloudinary-delete.js).
 
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {
@@ -16,7 +9,7 @@ import {
   sendPasswordResetEmail,  
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {
-  getFirestore,
+  initializeFirestore,
   collection,
   collectionGroup,
   doc,
@@ -49,7 +42,21 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+
+// initializeFirestore (not getFirestore) so we can force long-polling
+// instead of the SDK's auto-detected WebChannel streaming transport.
+// The streaming transport is what throws the recurring
+// "Firestore/Listen/channel... 400 (Bad Request)" console error — it
+// gets interfered with by some ad blockers/privacy extensions and
+// certain school/corporate network proxies. The SDK usually recovers on
+// its own (a retry re-establishes the channel), but forcing long-polling
+// avoids the failed request — and the console error — entirely.
+// This must be the FIRST thing that touches Firestore for this app;
+// calling getFirestore(app) anywhere after this would throw.
+export const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+  useFetchStreams: false,
+});
 
 // ---------------------------------------------------------------------------
 // SECONDARY AUTH INSTANCE
