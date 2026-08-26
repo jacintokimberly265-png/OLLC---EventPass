@@ -127,9 +127,12 @@ async function getDocsForParent(parentId) {
   return snap.docs;
 }
 
-filterTabs.querySelectorAll("button").forEach((btn) => {
+// NOTE: the filter chips (All/Published/Draft) are <span class="tag-chip">
+// elements, not <button>s — querying "button" here matched nothing at
+// all, so every chip was silently inert (no click handler ever attached).
+filterTabs.querySelectorAll(".tag-chip").forEach((btn) => {
   btn.addEventListener("click", () => {
-    filterTabs.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+    filterTabs.querySelectorAll(".tag-chip").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     activeFilter = btn.dataset.filter;
     renderTable();

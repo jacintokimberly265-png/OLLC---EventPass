@@ -125,9 +125,12 @@ function renderTable() {
   });
 }
 
-filterTabs.querySelectorAll("button").forEach((btn) => {
+// NOTE: the filter chips (All/Published/Scheduled/Draft) are
+// <span class="tag-chip"> elements, not <button>s — querying "button"
+// here matched nothing at all, so every chip was silently inert.
+filterTabs.querySelectorAll(".tag-chip").forEach((btn) => {
   btn.addEventListener("click", () => {
-    filterTabs.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+    filterTabs.querySelectorAll(".tag-chip").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     activeFilter = btn.dataset.filter;
     renderTable();
