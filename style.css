@@ -4483,51 +4483,78 @@ body.dashboard-page .dashboard__container {
     overflow-x: hidden;
 }
 
-/* Desktop: the mobile-first cap above (max-width: 520px) was never lifted
-   for real desktop viewports, so the card was rendering at phone width
-   even on a wide browser window. This restores the wider desktop layout
-   without touching the mobile-first base rules above. */
 @media (min-width: 900px) {
     body.event-details-embedded .immersive-hero--embedded {
         padding: 48px 5% 72px;
     }
 
     body.event-details-embedded .immersive-hero--embedded .container {
-        max-width: 1140px;
+        max-width: 1200px;
         gap: 24px;
     }
 
+    /* Two-column layout: solid text panel on the left, image bleeding
+       through on the right (the parent's own background-image, exposed
+       wherever the opaque left panel doesn't cover it) */
     .event-hero {
-        aspect-ratio: 3 / 2;
+        aspect-ratio: auto;
+        min-height: 560px;
         border-radius: 28px;
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: flex-start;
+    }
+
+    /* The mobile gradient scrim isn't needed once there's a solid left
+       panel handling text legibility instead */
+    .event-hero__overlay {
+        display: none;
     }
 
     .event-hero__body {
-        padding: 36px 44px 40px;
+        order: -1;
+        z-index: 2;
+        width: 460px;
+        flex-shrink: 0;
+        height: 100%;
+        background: rgba(5, 7, 15, 0.94);
+        padding: 48px 36px 36px;
+        justify-content: flex-start;
     }
 
     .event-hero__title-row h1 {
-        font-size: clamp(1.8rem, 3vw, 2.6rem);
+        font-size: clamp(1.8rem, 3vw, 2.3rem);
     }
 
     .event-hero__desc {
         font-size: 1rem;
-        max-width: 640px;
     }
 
     .meta-row--vertical {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 14px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
     }
 
     .event-hero .btn-register {
-        width: auto;
-        min-width: 240px;
-        padding: 15px 28px;
+        width: 100%;
+        max-width: 260px;
+        align-self: flex-start;
+    }
+
+    .event-hero__actions {
+        justify-content: flex-start;
+    }
+
+    /* Price badge: bottom-right of the whole card instead of top-right
+       of the image */
+    .event-hero__price {
+        top: auto;
+        bottom: 20px;
+        right: 20px;
     }
 }
-
 
 
 /* ============================================================
