@@ -4484,26 +4484,46 @@ body.dashboard-page .dashboard__container {
 }
 
 @media (min-width: 900px) {
+    body.event-details-embedded .immersive-hero--embedded .nav-back {
+        position: fixed;
+        top: 24px;
+        left: 24px;
+        z-index: 30;
+    }
+
     body.event-details-embedded .immersive-hero--embedded {
-        padding: 48px 5% 72px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        padding: 0;
     }
 
     body.event-details-embedded .immersive-hero--embedded .container {
-        max-width: 1200px;
-        gap: 24px;
+        position: relative;
+        width: min(830px, 90vw);
+        height: 520px;
+        max-width: 830px;
+        gap: 0;
     }
 
     /* Two-column layout: solid text panel on the left, image bleeding
        through on the right (the parent's own background-image, exposed
        wherever the opaque left panel doesn't cover it) */
     .event-hero {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
         aspect-ratio: auto;
-        min-height: 560px;
-        border-radius: 28px;
-        display: flex;
-        flex-direction: row;
-        align-items: stretch;
-        justify-content: flex-start;
+        margin: 0;
+        border-radius: 24px;
+        display: block;
+        background-size: cover;
+        background-position: center;
     }
 
     /* The mobile gradient scrim isn't needed once there's a solid left
@@ -4513,13 +4533,15 @@ body.dashboard-page .dashboard__container {
     }
 
     .event-hero__body {
-        order: -1;
+        position: absolute;
+        top: 0;
+        left: 0;
         z-index: 2;
-        width: 460px;
-        flex-shrink: 0;
+        width: 34%;
+        max-width: none;
         height: 100%;
         background: rgba(5, 7, 15, 0.94);
-        padding: 48px 36px 36px;
+        padding: 58px 24px 36px;
         justify-content: flex-start;
     }
 
@@ -4527,24 +4549,47 @@ body.dashboard-page .dashboard__container {
         font-size: clamp(1.8rem, 3vw, 2.3rem);
     }
 
+    .event-hero__title-row {
+        margin-bottom: 18px;
+    }
+
     .event-hero__desc {
         font-size: 1rem;
     }
 
     .meta-row--vertical {
+        position: absolute;
+        left: 0;
+        bottom: 125px;
+        width: 100%;
+        box-sizing: border-box;
         flex-direction: column;
         align-items: flex-start;
         gap: 10px;
+        margin: 0;
+        padding: 0 24px;
     }
 
-    .event-hero .btn-register {
-        width: 100%;
-        max-width: 260px;
+    .meta-row--vertical span:first-child {
+        width: max-content;
+        max-width: none;
+        white-space: nowrap;
+    }
+
+    body.event-details-embedded .event-hero .btn-register {
+        width: 145px;
+        max-width: 145px;
+        padding: 10px 12px;
+        font-size: 14px;
         align-self: flex-start;
     }
 
     .event-hero__actions {
-        justify-content: flex-start;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 36px;
+        justify-content: center;
     }
 
     /* Price badge: bottom-right of the whole card instead of top-right
