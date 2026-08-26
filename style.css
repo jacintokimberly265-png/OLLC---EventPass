@@ -3615,41 +3615,6 @@ body.dashboard-page .stat-card {
     margin: 0;
 }
 
-.features__nav {
-    display: flex;
-    gap: 8px;
-}
-
-.features__nav-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    border: 1px solid #e5e5e5;
-    background: #fff;
-    color: #374151;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-
-.features__nav-btn:hover {
-    background: #6366f1;
-    color: #fff;
-    border-color: #6366f1;
-}
-
-.features__nav-btn:active {
-    transform: scale(0.94);
-}
-
-.features__nav-btn:disabled {
-    opacity: 0.35;
-    cursor: default;
-    pointer-events: none;
-}
-
 .features__viewport {
     overflow: hidden;
 }
@@ -3661,9 +3626,16 @@ body.dashboard-page .stat-card {
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
     padding: 4px 4px 12px;
+    cursor: grab;
     /* hide scrollbar visually while keeping it scrollable/swipeable */
     scrollbar-width: none;
     -ms-overflow-style: none;
+}
+
+.features__track.is-dragging {
+    cursor: grabbing;
+    scroll-behavior: auto;
+    scroll-snap-type: none;
 }
 
 .features__track::-webkit-scrollbar {

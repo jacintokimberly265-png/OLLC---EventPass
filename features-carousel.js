@@ -1,12 +1,13 @@
-// Features carousel (dashboard home) — arrow buttons + dots drive a
-// native scroll-snap track, so it also works with touch/trackpad swipe
-// without any extra code.
+// Features carousel (dashboard home).
+// Dots + native touch/trackpad swipe drive a scroll-snap track. On desktop
+// (no touch, no horizontal trackpad), two extra input paths are wired up so
+// it still "moves forward" the way a touch carousel does:
+//   1. Mouse wheel over the carousel is redirected into horizontal scroll.
+//   2. Click-and-drag (mouse) pans the track like a touch swipe.
 (function () {
     var track = document.getElementById('featuresTrack');
-    var prevBtn = document.getElementById('featuresPrev');
-    var nextBtn = document.getElementById('featuresNext');
     var dotsWrap = document.getElementById('featuresDots');
-    if (!track || !prevBtn || !nextBtn || !dotsWrap) return;
+    if (!track || !dotsWrap) return;
 
     var cards = Array.prototype.slice.call(track.children);
     if (cards.length === 0) return;
@@ -30,10 +31,6 @@
     }
 
     function updateUI() {
-        var maxScroll = track.scrollWidth - track.clientWidth - 1;
-        prevBtn.disabled = track.scrollLeft <= 0;
-        nextBtn.disabled = track.scrollLeft >= maxScroll;
-
         // Highlight the dot for whichever card is closest to the left edge
         var activeIndex = Math.round(track.scrollLeft / cardStep());
         dots.forEach(function (dot, i) {
@@ -41,12 +38,39 @@
         });
     }
 
-    prevBtn.addEventListener('click', function () {
-        track.scrollBy({ left: -cardStep(), behavior: 'smooth' });
+    // ---- Desktop: mouse wheel scrolls the carousel horizontally ----
+    track.addEventListener('wheel', function (e) {
+        // Only take over vertical wheel input — let real horizontal
+        // trackpad gestures pass through untouched.
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        e.preventDefault();
+        track.scrollLeft += e.deltaY;
+    }, { passive: false });
+
+    // ---- Desktop: click-and-drag to pan, like a touch swipe ----
+    var isDragging = false;
+    var dragStartX = 0;
+    var scrollStartX = 0;
+
+    track.addEventListener('mousedown', function (e) {
+        isDragging = true;
+        track.classList.add('is-dragging');
+        dragStartX = e.pageX;
+        scrollStartX = track.scrollLeft;
     });
-    nextBtn.addEventListener('click', function () {
-        track.scrollBy({ left: cardStep(), behavior: 'smooth' });
+
+    window.addEventListener('mousemove', function (e) {
+        if (!isDragging) return;
+        e.preventDefault();
+        track.scrollLeft = scrollStartX - (e.pageX - dragStartX);
     });
+
+    function endDrag() {
+        isDragging = false;
+        track.classList.remove('is-dragging');
+    }
+    window.addEventListener('mouseup', endDrag);
+    window.addEventListener('mouseleave', endDrag);
 
     track.addEventListener('scroll', updateUI);
     window.addEventListener('resize', updateUI);
