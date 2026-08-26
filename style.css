@@ -3341,16 +3341,45 @@ body.event-details-page .nav-back {
         grid-template-columns: 1fr;
     }
 
-    .ticket__qr-block img {
-        width: 160px;
-        height: 160px;
-    }
-
     .ticket__card {
-        width: 92%;
-        max-width: none;
+        width: 82%;
+        max-width: 320px;
         min-width: 0;
         max-height: none;
+        margin: 0 auto;
+        padding: 14px;
+    }
+
+    .ticket__tag {
+        padding: 6px 10px;
+        font-size: 10px;
+    }
+
+    .ticket__status {
+        font-size: 11px;
+    }
+
+    .ticket__event {
+        font-size: 20px;
+    }
+
+    .ticket__info {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .ticket__qr-block {
+        padding: 12px;
+        border-radius: 16px;
+    }
+
+    .ticket__qr-block img {
+        width: 130px;
+        height: 130px;
+    }
+
+    .ticket__qr-label {
+        font-size: 10px;
     }
 }
 
