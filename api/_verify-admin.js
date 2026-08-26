@@ -13,8 +13,14 @@
 //
 // Reuses the single firebase-admin app initialized in
 // _firebase-admin.js — does NOT create a second Admin app.
+//
+// _firebase-admin.js exports { auth, db } as already-initialized
+// instances (module.exports = { auth: getAuth(), db: getFirestore() }),
+// not the old top-level admin.auth()/admin.firestore() namespace — so
+// this file imports those two named values directly rather than a
+// default "admin" object and calling .auth()/.firestore() on it.
 
-import admin from "./_firebase-admin.js";
+import { auth, db } from "./_firebase-admin.js";
 
 export async function verifyAdmin(req) {
   const authHeader = req.headers.authorization || "";
@@ -26,12 +32,13 @@ export async function verifyAdmin(req) {
 
   let decoded;
   try {
-    decoded = await admin.auth().verifyIdToken(idToken);
+    decoded = await auth.verifyIdToken(idToken);
   } catch (err) {
+    console.error("_verify-admin: token verification failed", err);
     return { ok: false, status: 401, error: "Invalid auth token" };
   }
 
-  const userDoc = await admin.firestore().collection("users").doc(decoded.uid).get();
+  const userDoc = await db.collection("users").doc(decoded.uid).get();
   const role = userDoc.exists ? userDoc.data().role : null;
 
   if (role !== "admin") {
