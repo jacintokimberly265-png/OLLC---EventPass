@@ -15,6 +15,7 @@ import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-
 
 protectAdminPage((userData) => {
   initScanLogsPage(userData);
+  initSeasonCapacityWidget();
   initTopbarNotifications();
 });
 

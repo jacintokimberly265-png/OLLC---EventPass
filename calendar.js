@@ -1,6 +1,7 @@
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   db,
   collection,
@@ -10,6 +11,7 @@ import {
 protectAdminPage(() => {
   initSeasonCapacityWidget();
   initCalendar();
+  initTopbarNotifications();
 });
 
 // Matched case-insensitively below (ev.status is normalized to lowercase

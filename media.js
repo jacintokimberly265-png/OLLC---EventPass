@@ -1,3 +1,4 @@
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import {
