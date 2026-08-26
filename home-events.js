@@ -36,16 +36,17 @@ function statusLabel(status) {
     return status === "active" ? "Ongoing" : "Upcoming";
 }
 
-function cardHTML(event, index, limit) {
+function cardHTML(event,) {
     const dateStr = formatDate(event.eventDate);
-    const extraClass = index >= limit ? " home-events__card--extra" : "";
+    
 
     return `
-        <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card${extraClass}" style="text-decoration:none;">
-            <div class="home-events__image">
-                <img src="${event.image || 'images/logo-cropped.png'}" alt="${event.name || 'Event'}">
-                <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
-            </div>
+         <div class="swiper-slide">
+            <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card" style="text-decoration:none;">
+                <div class="home-events__image">
+                    <img src="${event.image || 'images/logo-cropped.png'}" alt="${event.name || 'Event'}">
+                    <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
+                </div>
             <div class="home-events__info">
                 <h3 class="home-events__title">${event.name || "Untitled Event"}</h3>
                 <p class="home-events__meta"><i class="fa-solid fa-calendar-days"></i> ${dateStr}</p>
@@ -63,13 +64,15 @@ function renderGrid(container, events, btn) {
         return;
     }
 
-    container.innerHTML = events
-        .map((e, i) => cardHTML(e, i, COLLAPSED_LIMIT))
-        .join("");
-
-    // Button stays visible and clickable at all times — it just won't
-    // visually change anything when there are no "extra" cards to reveal.
+      container.innerHTML = `
+        <div class="swiper-wrapper">
+            ${events.map((e, i) => cardHTML(e, i, COLLAPSED_LIMIT)).join("")}
+        </div>
+        <div class="swiper-pagination"></div>
+    `;
 }
+
+initSwipers();
 
 async function fetchEvents() {
     if (cachedEvents) return cachedEvents;
@@ -114,6 +117,57 @@ async function loadSplitView() {
         console.error("Failed to load home events:", err);
         if (ongoingGrid) ongoingGrid.innerHTML = `<p class="home-events__empty">Unable to load events right now.</p>`;
         if (upcomingGrid) upcomingGrid.innerHTML = `<p class="home-events__empty">Unable to load events right now.</p>`;
+    }
+}
+
+window.addEventListener("resize", initSwipers);
+
+let ongoingSwiper = null;
+let upcomingSwiper = null;
+
+function initSwipers() {
+    const isMobile = window.matchMedia("(max-width: 900px)").matches;
+
+    if (isMobile) {
+        if (!ongoingSwiper && ongoingGrid) {
+            ongoingGrid.classList.add("swiper");
+            ongoingSwiper = new Swiper(ongoingGrid, {
+                effect: "coverflow",
+                grabCursor: true,
+                centeredSlides: true,
+                slidesPerView: "auto",
+                coverflowEffect: {
+                    rotate: 0,
+                    stretch: 0,
+                    depth: 100,
+                    modifier: 1.5,
+                    slideShadows: false
+                },
+                pagination: { el: ongoingGrid.querySelector(".swiper-pagination"), clickable: true },
+                loop: false
+            });
+        }
+        if (!upcomingSwiper && upcomingGrid) {
+            upcomingGrid.classList.add("swiper");
+            upcomingSwiper = new Swiper(upcomingGrid, {
+                effect: "coverflow",
+                grabCursor: true,
+                centeredSlides: true,
+                slidesPerView: "auto",
+                coverflowEffect: {
+                    rotate: 0,
+                    stretch: 0,
+                    depth: 100,
+                    modifier: 1.5,
+                    slideShadows: false
+                },
+                pagination: { el: upcomingGrid.querySelector(".swiper-pagination"), clickable: true },
+                loop: false
+            });
+        }
+    } else {
+        if (ongoingSwiper) { ongoingSwiper.destroy(true, true); ongoingSwiper = null; ongoingGrid.classList.remove("swiper"); }
+        if (upcomingSwiper) { upcomingSwiper.destroy(true, true); upcomingSwiper = null; upcomingGrid.classList.remove("swiper"); }
     }
 }
 

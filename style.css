@@ -4034,6 +4034,32 @@ body.dashboard-page .stat-card {
         grid-template-columns: 1fr;
     }
 }
+
+@media (max-width: 900px) {
+    .home-events__grid.swiper {
+        overflow: visible;
+        padding: 20px 0 36px;
+    }
+
+    .home-events__grid.swiper .swiper-slide {
+        width: 78%;
+        opacity: 0.5;
+        transition: opacity 0.3s ease;
+    }
+
+    .home-events__grid.swiper .swiper-slide-active {
+        opacity: 1;
+    }
+
+    .home-events__grid.swiper .swiper-pagination-bullet {
+        background: var(--blue-1, #3B6BFF);
+        opacity: 0.4;
+    }
+
+    .home-events__grid.swiper .swiper-pagination-bullet-active {
+        opacity: 1;
+    }
+}
 /* ============================================================
    EMBEDDED EVENT DETAILS CARD (dashboard/sidebar layout)
    Redesigned to match the self-contained rounded "ticket card"
