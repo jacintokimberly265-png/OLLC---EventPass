@@ -4483,6 +4483,53 @@ body.dashboard-page .dashboard__container {
     overflow-x: hidden;
 }
 
+/* Desktop: the mobile-first cap above (max-width: 520px) was never lifted
+   for real desktop viewports, so the card was rendering at phone width
+   even on a wide browser window. This restores the wider desktop layout
+   without touching the mobile-first base rules above. */
+@media (min-width: 900px) {
+    body.event-details-embedded .immersive-hero--embedded {
+        padding: 48px 5% 72px;
+    }
+
+    body.event-details-embedded .immersive-hero--embedded .container {
+        max-width: 1140px;
+        gap: 24px;
+    }
+
+    .event-hero {
+        aspect-ratio: 3 / 2;
+        border-radius: 28px;
+    }
+
+    .event-hero__body {
+        padding: 36px 44px 40px;
+    }
+
+    .event-hero__title-row h1 {
+        font-size: clamp(1.8rem, 3vw, 2.6rem);
+    }
+
+    .event-hero__desc {
+        font-size: 1rem;
+        max-width: 640px;
+    }
+
+    .meta-row--vertical {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .event-hero .btn-register {
+        width: auto;
+        min-width: 240px;
+        padding: 15px 28px;
+    }
+}
+
+
+
 /* ============================================================
    DASHBOARD TOPBAR: align profile block (avatar, name, chevron)
    to the top-right corner of the main content area instead of
