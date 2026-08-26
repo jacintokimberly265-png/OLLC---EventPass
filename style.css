@@ -3312,25 +3312,6 @@ body.event-details-page .nav-back {
     font-size: 14px;
 }
 
-.footer__links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px;
-    justify-content: flex-end;
-}
-
-.footer__links a {
-    color: #ffffff;
-    text-decoration: none;
-    font-size: 14px;
-    opacity: 0.95;
-    transition: opacity 0.3s ease;
-}
-
-.footer__links a:hover {
-    text-decoration: underline;
-}
 
 /* Tablet and below: stack copyright above links, center both */
 @media screen and (max-width: 768px) {
@@ -3343,11 +3324,6 @@ body.event-details-page .nav-back {
         flex-direction: column;
         gap: 14px;
     }
-
-    .footer__links {
-        justify-content: center;
-        width: 100%;
-    }
 }
 
 /* Small phones: tighten spacing and let links wrap onto two lines cleanly */
@@ -3358,14 +3334,6 @@ body.event-details-page .nav-back {
 
     .footer__container {
         gap: 10px;
-        font-size: 13px;
-    }
-
-    .footer__links {
-        gap: 12px 18px;
-    }
-
-    .footer__links a {
         font-size: 13px;
     }
 }
