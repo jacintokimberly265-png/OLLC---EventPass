@@ -1,3 +1,15 @@
+:root {
+  --bg: #0b0d14;
+  --panel: #12141c;
+  --panel-edge: #1c1f2a;
+  --ink: #f2f3f5;
+  --ink-dim: #9298a8;
+  --accent: #0072ff;
+  --paid: #22c55e;
+  --line: #262a37;
+}
+
+
 /* --- Global Reset --- */
 * {
     box-sizing: border-box;
@@ -5084,4 +5096,207 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
     .eyebrow .dot { animation: none; }
+}
+
+/*------------------Payment Success Page------------------*/
+
+/* ==================== PAYMENT SUCCESS PAGE ==================== */
+body.payment-success-page {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(0,114,255,0.10), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(34,197,94,0.08), transparent 45%);
+  font-family: 'Inter', sans-serif;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+/* ---------- Loading state ---------- */
+#loadingState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(255,255,255,0.12);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loadingState h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  margin: 0;
+}
+#loadingState p {
+  color: var(--ink-dim);
+  margin: 0;
+  font-size: 14px;
+  max-width: 320px;
+}
+
+/* ---------- Timeout / not found state ---------- */
+#timeoutState { display: none; flex-direction: column; align-items: center; gap: 14px; text-align: center; max-width: 380px; }
+#timeoutState i { font-size: 32px; color: #f59e0b; }
+#timeoutState h1 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; margin: 0; }
+#timeoutState p { color: var(--ink-dim); font-size: 14px; line-height: 1.5; margin: 0; }
+#timeoutState .actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+/* ---------- Ticket receipt ---------- */
+#ticketState { display: none; flex-direction: column; align-items: center; gap: 20px; }
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(34,197,94,0.12);
+  border: 1px solid rgba(34,197,94,0.4);
+  color: var(--paid);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.ticket {
+  width: 100%;
+  max-width: 400px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6);
+}
+
+.ticket__header {
+  padding: 26px 26px 20px;
+  border-bottom: 1px dashed var(--line);
+  position: relative;
+}
+.ticket__eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 8px;
+}
+.ticket__event {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 14px;
+  line-height: 1.25;
+}
+.ticket__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+.ticket__meta span i { width: 16px; margin-right: 8px; color: var(--accent); }
+
+/* Perforation notches */
+.ticket__header::before,
+.ticket__header::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  width: 20px;
+  height: 20px;
+  background: var(--bg);
+  border-radius: 50%;
+}
+.ticket__header::before { left: -10px; }
+.ticket__header::after { right: -10px; }
+
+.ticket__body {
+  padding: 22px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+}
+.row .label { color: var(--ink-dim); }
+.row .value {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  text-align: right;
+}
+.row.total .value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--paid);
+}
+
+.ticket-id-block {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ticket-id-block .label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin: 0 0 4px;
+}
+.ticket-id-block .id {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  word-break: break-all;
+}
+.ticket-id-block i { font-size: 22px; color: var(--ink-dim); }
+
+.actions-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+}
+.btn {
+  flex: 1;
+  text-align: center;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.btn:hover { opacity: 0.92; }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; border-top-color: var(--accent); }
 }
