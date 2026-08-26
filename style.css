@@ -4926,8 +4926,7 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     --font-mono: 'JetBrains Mono', monospace;
 }
 
-
-html, body {
+  body.scanner-page {
     margin: 0;
     padding: 0;
     min-height: 100%;
