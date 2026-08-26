@@ -266,6 +266,7 @@ onAuthStateChanged(auth, async (user) => {
     if (nameLabel) nameLabel.textContent = displayName;
 
     initSeasonCapacityWidget();
+    initTopbarNotifications();
 
     postsBody.innerHTML = `
       <tr class="empty-row">

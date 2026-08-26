@@ -1,5 +1,6 @@
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
@@ -16,6 +17,7 @@ import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-
 
 protectAdminPage((userData) => {
   initAdminDashboard(userData);
+  initTopbarNotifications();
 });
 
 const STATUS_META = {

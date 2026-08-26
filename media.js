@@ -428,6 +428,7 @@ onAuthStateChanged(auth, async (user) => {
     if (nameLabel) nameLabel.textContent = user.displayName || user.email || "Admin";
 
     initSeasonCapacityWidget();
+    initTopbarNotifications();
 
     mediaGrid.innerHTML = `
       <div class="empty-state" style="grid-column:1/-1;">

@@ -1,6 +1,7 @@
-import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
     db,
     collection,
@@ -30,6 +31,7 @@ const PALETTE = ['#2a5ba0', '#1fa971', '#8b5fbf', '#e0503c', '#d9a441', '#6b7a8d
 protectAdminPage((userData) => {
     initSeasonCapacityWidget();
     loadComments();
+    initTopbarNotifications();
 });
 
 async function loadComments() {

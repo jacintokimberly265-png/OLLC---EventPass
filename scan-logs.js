@@ -1,5 +1,7 @@
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   db,
   collection,
@@ -13,6 +15,7 @@ import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-
 
 protectAdminPage((userData) => {
   initScanLogsPage(userData);
+  initTopbarNotifications();
 });
 
 const PAGE_SIZE = 25;

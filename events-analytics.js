@@ -1,6 +1,7 @@
-import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
 import { Chart, registerables } from "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/+esm";
 Chart.register(...registerables);
@@ -8,6 +9,7 @@ Chart.register(...registerables);
 protectAdminPage(() => {
   initSeasonCapacityWidget();
   initAnalytics();
+  initTopbarNotifications();
 });
 
 // SCHEMA NOTES (confirmed from your actual Firestore data):

@@ -651,6 +651,7 @@ toggleArchivedBtn.addEventListener("click", () => {
 // admin panel.
 protectAdminPage(async () => {
   initSeasonCapacityWidget();
+  initTopbarNotifications();
   await loadEvents();
   await loadUsersMap();
   await loadPeople();

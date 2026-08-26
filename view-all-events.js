@@ -1,6 +1,7 @@
-import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
     db,
     collection,
@@ -20,6 +21,7 @@ let activeStatus = 'all';
 protectAdminPage((userData) => {
     initSeasonCapacityWidget();
     loadEvents();
+    initTopbarNotifications();
 });
 
 async function loadEvents() {

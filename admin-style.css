@@ -2295,8 +2295,10 @@ body.reg-page {
   white-space: nowrap;
 }
 
-/* topbar-notifications.css
-   
+ /* topbar-notifications.css
+   Styles for the dynamic bell + messages icons in every admin page's
+   topbar. Link this after admin-style.css. */
+
 .topbar__notif-wrap {
   position: relative;
 }

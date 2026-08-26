@@ -258,6 +258,7 @@ pagesBody.innerHTML = `
 
 protectAdminPage(() => {
   initSeasonCapacityWidget();
+  initTopbarNotifications();
 
   pagesBody.innerHTML = `
     <tr class="empty-row">

@@ -139,8 +139,34 @@
         <div class="topbar__sub">Support requests from students and staff.</div>
       </div>
       <div class="topbar__actions">
-        <button class="icon-btn" title="Notifications"><i class="fa-regular fa-bell"></i></button>
-        <a href="messages.html" class="icon-btn" title="Messages"><i class="fa-regular fa-envelope"></i></a>
+      <div class="topbar__notif-wrap">
+  <button class="icon-btn" id="notificationsBtn" title="Notifications">
+    <i class="fa-regular fa-bell"></i>
+    <span class="icon-btn__badge" id="notificationsBadge">0</span>
+  </button>
+  <div class="topbar-dropdown" id="notificationsDropdown">
+    <div class="topbar-dropdown__head">Notifications</div>
+    <div class="topbar-dropdown__list" id="notificationsList">
+      <p class="empty-row">No new notifications.</p>
+    </div>
+  </div>
+</div>
+
+<div class="topbar__notif-wrap">
+  <button class="icon-btn" id="messagesBtn" title="Messages">
+    <i class="fa-regular fa-envelope"></i>
+    <span class="icon-btn__badge" id="messagesBadge">0</span>
+  </button>
+  <div class="topbar-dropdown" id="messagesDropdown">
+    <div class="topbar-dropdown__head">
+      Messages
+      <a href="messages.html" class="topbar-dropdown__viewall">View All</a>
+    </div>
+    <div class="topbar-dropdown__list" id="messagesList">
+      <p class="empty-row">No open messages.</p>
+    </div>
+  </div>
+</div>
       </div>
     </div>
 

@@ -1,6 +1,7 @@
-import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   auth,
   db,
@@ -17,6 +18,7 @@ import {
 protectAdminPage(() => {
   initSeasonCapacityWidget();
   initRegistrations();
+  initTopbarNotifications();
 });
 
 const STATUS_META = {
