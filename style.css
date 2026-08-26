@@ -4537,7 +4537,7 @@ body.dashboard-page .dashboard__container {
         top: 0;
         left: 0;
         z-index: 2;
-        width: 34%;
+        width: 280px;
         max-width: none;
         height: 100%;
         background: rgba(5, 7, 15, 0.94);
@@ -4547,6 +4547,7 @@ body.dashboard-page .dashboard__container {
 
     .event-hero__title-row h1 {
         font-size: clamp(1.8rem, 3vw, 2.3rem);
+        overflow-wrap: anywhere;
     }
 
     .event-hero__title-row {
@@ -4555,6 +4556,7 @@ body.dashboard-page .dashboard__container {
 
     .event-hero__desc {
         font-size: 1rem;
+        overflow-wrap: anywhere;
     }
 
     .meta-row--vertical {
@@ -4571,7 +4573,7 @@ body.dashboard-page .dashboard__container {
     }
 
     .meta-row--vertical span:first-child {
-        width: max-content;
+        width: 100%;
         max-width: none;
         white-space: nowrap;
     }
