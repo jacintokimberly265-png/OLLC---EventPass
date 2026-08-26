@@ -89,7 +89,7 @@ function render() {
       (f) => `
     <div class="media-card ${selected.has(f.id) ? "selected" : ""}" data-id="${f.id}">
       <div class="media-check" data-select="${f.id}">${selected.has(f.id) ? '<i class="fa-solid fa-check"></i>' : ""}</div>
-      <div class="media-thumb" style="background:${f.color}"><i class="fa-solid ${f.icon}"></i></div>
+      <div class="media-thumb" style="${f.type === "image" && f.secureUrl ? `background-image:url('${f.secureUrl}');background-size:cover;background-position:center;` : `background:${f.color}`}">${f.type === "image" && f.secureUrl ? "" : `<i class="fa-solid ${f.icon}"></i>`}</div>
       <div class="media-info">
         <div class="media-name">${f.name}</div>
         <div class="media-meta">${formatSize(f.size)} &middot; ${formatDate(f.date)}</div>
@@ -107,7 +107,7 @@ function render() {
       <td><input type="checkbox" ${selected.has(f.id) ? "checked" : ""} data-select="${f.id}"></td>
       <td>
         <div class="list-name-cell">
-          <div class="list-thumb" style="background:${f.color}"><i class="fa-solid ${f.icon}"></i></div>
+          <div class="list-thumb" style="${f.type === "image" && f.secureUrl ? `background-image:url('${f.secureUrl}');background-size:cover;background-position:center;` : `background:${f.color}`}">${f.type === "image" && f.secureUrl ? "" : `<i class="fa-solid ${f.icon}"></i>`}</div>
           <span style="font-weight:600;">${f.name}</span>
         </div>
       </td>
@@ -189,12 +189,18 @@ async function deleteFiles(ids) {
 }
 
 // Filters & search
+// NOTE: the filter chips (All/Images/Documents/Videos) are <span
+// class="tag-chip"> elements, not <button>s — the actual <button>s
+// inside #filterTabs belong to the nested .view-toggle (grid/list).
+// Querying "button" here would miss the chips entirely and instead
+// wire this click behavior onto the view-toggle buttons by mistake
+// (which don't have data-filter, silently breaking filtering).
 document
   .getElementById("filterTabs")
-  .querySelectorAll("button")
+  .querySelectorAll(".tag-chip")
   .forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#filterTabs button").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll("#filterTabs .tag-chip").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       activeFilter = btn.dataset.filter;
       render();
@@ -343,8 +349,14 @@ function openDetail(id) {
   if (!f) return;
   detailFileId = id;
   document.getElementById("modalFileName").textContent = f.name;
-  document.getElementById("modalPreview").style.background = f.color;
-  document.getElementById("modalPreview").innerHTML = `<i class="fa-solid ${f.icon}"></i>`;
+  const modalPreview = document.getElementById("modalPreview");
+  if (f.type === "image" && f.secureUrl) {
+    modalPreview.style.background = `url('${f.secureUrl}') center/cover no-repeat`;
+    modalPreview.innerHTML = "";
+  } else {
+    modalPreview.style.background = f.color;
+    modalPreview.innerHTML = `<i class="fa-solid ${f.icon}"></i>`;
+  }
   document.getElementById("modalBody").innerHTML = `
     <div class="row"><span>Type</span><span style="text-transform:capitalize;">${f.type}</span></div>
     <div class="row"><span>Size</span><span>${formatSize(f.size)}</span></div>

@@ -106,12 +106,18 @@
 
     <!-- Restores the sidebar's scroll position before this section paints —
          see admin-theme.js for why this has to be inline here rather than
-         run from that file. -->
+         run from that file. Key must match what sidebar-scroll.js actually
+         writes to ("admin_sidebar_scroll") — this used to read the old,
+         deprecated "ollc_admin_sidebar_scroll" key, which admin-theme.js
+         always clears before this script runs, so the saved-position
+         branch below was silently dead code and this page always fell
+         back to "scroll active link into view" instead of the real
+         remembered position. -->
     <script>
       (function () {
-        var s = document.querySelector(".sidebar__scroll");
+        var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
         if (!s) return;
-        var saved = sessionStorage.getItem("ollc_admin_sidebar_scroll");
+        var saved = sessionStorage.getItem("admin_sidebar_scroll");
         if (saved !== null) {
           s.scrollTop = parseInt(saved, 10) || 0;
         } else {
