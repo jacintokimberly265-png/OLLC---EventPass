@@ -1,25 +1,11 @@
-// home-events.js
-// Loads "Ongoing" and "Upcoming" events on the public homepage (index.html).
-// Each section has its own "View all Events" toggle that expands/collapses
-// that section's grid in place (accordion-style) rather than navigating
-// to another page.
-//
-// Matches the schema used in browse-events.js:
-//   collection: "events"
-//   fields: name, image, status ("active" | "upcoming" | ...), eventDate (Timestamp),
-//           description, price, venue
-//
-// This runs on the public homepage (no login required), so unlike
-// browse-events.js there's no onAuthStateChanged/auth gate here.
-
-import { db } from "./firebase-config.js";
 import {
+    db,
     collection,
     query,
     where,
     orderBy,
     getDocs
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+} from "./firebase-config.js";
 
 const ongoingGrid = document.getElementById("ongoingEventsGrid");
 const upcomingGrid = document.getElementById("upcomingEventsGrid");
