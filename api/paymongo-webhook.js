@@ -1,42 +1,3 @@
-// api/paymongo-webhook.js
-//
-// Vercel serverless function — receives PayMongo webhook events and, once a
-// GCash payment for a ticket has actually succeeded, creates the ticket
-// document in Firestore. This is the ONLY place tickets get created, which
-// is what stops someone from getting a free ticket just by calling
-// create-payment.js without paying.
-//
-// Also handles refunds: when PayMongo confirms a refund succeeded, the
-// matching ticket (found by paymentId) is flipped to status: 'void' so it
-// stops counting toward revenue in events-analytics.js (which already
-// excludes 'void' tickets via isVoided()) and stops being usable for
-// check-in at the door.
-//
-// Configure this endpoint's URL (https://<your-site>/api/paymongo-webhook)
-// in the PayMongo Dashboard -> Webhooks -> Create Webhook, subscribed to at
-// least "payment.paid" and "payment.refunded", and copy the secret key
-// PayMongo shows you into the PAYMONGO_WEBHOOK_SECRET env var on Vercel.
-//
-// Also requires (already in use by scan-ticket.js, reused here so QR codes
-// generated at purchase time verify correctly at the door):
-//   TICKET_SECRET_KEY   — HMAC signing secret for QR payloads
-//   CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET
-//
-// Data model (matches scan-ticket.js / staff-scanner.html exactly):
-//   events/{eventId}/tickets/{ticketCode}  -> {
-//     ticketCode, eventId, uid,
-//     eventName, event_name,        // camelCase for my-tickets.html, snake_case for scan-ticket.js
-//     attendeeName, attendee_name,
-//     eventDate, venue, qrImageUrl, amount, currency, paymentId,
-//     status: 'issued' | 'used' | 'void',
-//     scanned_at, scanned_by,       // set by scan-ticket.js at check-in, not here
-//     createdAt,
-//     refundedAt, refundId,         // set here, only present if this ticket was refunded
-//   }
-//
-// QR payload format (unchanged from the existing scanner):
-//   ticketCode|eventId|hmacSignature
-//   where hmacSignature = HMAC-SHA256(TICKET_SECRET_KEY, `${ticketCode}|${eventId}`)
 
 const crypto = require('crypto');
 const QRCode = require('qrcode');
@@ -163,6 +124,20 @@ async function generateAndUploadQr(ticketCode, eventId) {
                 public_id: ticketCode,
                 overwrite: true,
                 resource_type: 'image',
+                // Pin lossless PNG delivery. Without this, Cloudinary's
+                // automatic quality/format optimization (q_auto/f_auto,
+                // enabled by default on most accounts) will re-encode this
+                // as a heavily-compressed WebP/AVIF. That's fine for photos
+                // but destroys a QR code: the dense black/white grid is
+                // exactly the kind of high-frequency content lossy codecs
+                // wreck first, which is why scanned tickets were coming
+                // back as unrecognizable static instead of a real QR.
+                format: 'png',
+                quality: 100,
+                // Belt-and-suspenders: explicitly opt this asset out of any
+                // account-level auto-optimization / eager transformations
+                // that could otherwise still apply at delivery time.
+                transformation: [{ quality: 100, fetch_format: 'png' }],
             },
             (err, result) => {
                 if (err) reject(err);
