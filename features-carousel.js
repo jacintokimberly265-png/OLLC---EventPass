@@ -12,29 +12,48 @@
     var cards = Array.prototype.slice.call(track.children);
     if (cards.length === 0) return;
 
-    // Build one dot per card
+    // Returns how far the track can actually scroll. On viewports where
+    // more than one card fits (tablet/desktop), this is LESS than
+    // (cards.length - 1) * cardStep, so dot position/click targets must be
+    // based on this real range — not a fixed per-card step — or the last
+    // dot(s) become unreachable and clicking them stalls before the final
+    // card reaches the start edge.
+    function maxScroll() {
+        return track.scrollWidth - track.clientWidth;
+    }
+
+    // Build one dot per card. Clicking a dot scrolls to that dot's
+    // proportional position within the real scrollable range, so the last
+    // dot always lands at true max scroll (last card fully in view) instead
+    // of stopping short.
     cards.forEach(function (_, i) {
         var dot = document.createElement('button');
         dot.type = 'button';
         dot.className = 'features__dot';
         dot.setAttribute('aria-label', 'Go to feature ' + (i + 1));
         dot.addEventListener('click', function () {
-            cards[i].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+            var max = maxScroll();
+            var target = (max <= 0 || cards.length === 1)
+                ? 0
+                : (i / (cards.length - 1)) * max;
+            track.scrollTo({ left: target, behavior: 'smooth' });
         });
         dotsWrap.appendChild(dot);
     });
     var dots = Array.prototype.slice.call(dotsWrap.children);
 
-    function cardStep() {
-        // card width + the track's gap (20px)
-        return cards[0].getBoundingClientRect().width + 20;
-    }
-
     function updateUI() {
-        // Highlight the dot for whichever card is closest to the left edge
-        var activeIndex = Math.round(track.scrollLeft / cardStep());
+        var max = maxScroll();
+        var activeIndex;
+        if (max <= 0 || cards.length === 1) {
+            activeIndex = 0;
+        } else {
+            // Map current scroll position proportionally across all dots,
+            // rather than assuming one card-width = one dot step.
+            activeIndex = Math.round((track.scrollLeft / max) * (cards.length - 1));
+        }
         dots.forEach(function (dot, i) {
-            dot.classList.toggle('is-active', i === Math.min(activeIndex, dots.length - 1));
+            dot.classList.toggle('is-active', i === activeIndex);
         });
     }
 
