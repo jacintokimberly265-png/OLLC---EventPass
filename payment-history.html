@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment History - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/images/logo-cropped.png">
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+</head>
+<body class="dashboard-page">
+
+<!-- Mobile-only topbar with hamburger toggle -->
+<div class="mobile-topbar">
+    <button class="sidebar__toggle" id="sidebarToggle" aria-label="Open menu">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+    <span class="mobile-topbar__logo-icon">
+        <img src="images/logo-cropped.png" class="mobile-topbar__logo-img" alt="OLLC EventPass logo">
+    </span>
+    <span class="mobile-topbar__logo">OLLC EventPass</span>
+</div>
+
+<!-- Overlay shown behind the sidebar on mobile when it's open -->
+<div class="sidebar__overlay" id="sidebarOverlay"></div>
+
+<div class="dashboard__container">
+    <aside class="sidebar" id="sidebar">
+        <a href="user-dashboard.html" class="sidebar__logo">
+            <div class="sidebar__logo-icon">
+                <img src="images/logo-cropped.png" alt="OLLC EventPass Logo" class="sidebar__logo-img">
+            </div>
+            <span class="sidebar__logo-title">OLLC EventPass</span>
+        </a>
+        <nav class="sidebar__nav">
+            <a href="user-dashboard.html"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
+            <a href="payment-history.html" class="active"><i class="fa-solid fa-receipt"></i> Payment History</a>
+            <a href="browse-events.html"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
+        </nav>
+
+        <div class="sidebar__footer">
+            <div class="sidebar__profile-block">
+                <div class="sidebar__profile-avatar-main" id="sidebarMainAvatar">?</div>
+                <div class="sidebar__profile-text">
+                    <div class="who" id="sidebarMainName">Loading...</div>
+                    <div class="role" id="sidebarMainSection">Student</div>
+                </div>
+            </div>
+            <a href="profile-edit.html" class="sidebar__myprofile-btn">My Profile</a>
+        </div>
+    </aside>
+
+    <main class="dashboard__content">
+        <section class="payhist payhist--embedded">
+            <div class="page-topbar">
+                <h1>Payment History</h1>
+                <div class="dashboard__topbar-right">
+                    <div class="notif-wrap" style="position: relative;">
+                        <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
+                            <i class="fa-solid fa-bell"></i>
+                            <span class="notif-badge" id="notifBadge" style="display:none;"></span>
+                        </button>
+
+                        <div id="notifDropdown" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:280px; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #e5e5e5; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; text-align:left;">
+                            <div style="padding:10px 14px; font-weight:600; font-size:13px; border-bottom:1px solid #eee;">
+                                Notifications
+                            </div>
+                            <div id="notifList">
+                                <div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">
+                                    Loading…
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="ollie-chatbot.html" id="ollie-bubble" class="ollie-toggle-btn" title="Chat with Ollie" aria-label="Chat with Ollie">
+                        <span class="ollie-bubble-icon">
+                            <img src="/images/ollie-bot-icon.png" alt="" class="ollie-bubble-icon__img">
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick totals — total paid, count of payments -->
+            <div class="payhist__summary" id="payhistSummary" style="display:none;">
+                <div class="payhist__summary-card">
+                    <p class="label">Total Paid</p>
+                    <p class="value" id="summaryTotalPaid">₱0.00</p>
+                </div>
+                <div class="payhist__summary-card">
+                    <p class="label">Payments</p>
+                    <p class="value" id="summaryCount">0</p>
+                </div>
+            </div>
+
+            <div class="payhist__list" id="payhistList">
+                <p class="payhist__empty" id="payhistLoading">Loading your payment history…</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="script.js"></script>
+
+<!-- Firebase SDK is initialized once in firebase-config.js — do not
+     import the SDK directly here. See payment-history.js. -->
+<script type="module" src="payment-history.js"></script>
+</body>
+</html>
