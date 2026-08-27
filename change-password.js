@@ -1,17 +1,11 @@
- import { auth, db } from './firebase-config.js';
-    import {
-        onAuthStateChanged,
-        signOut
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import {
-        doc,
-        getDoc,
-        collection,
-        query,
-        where,
-        orderBy,
-        getDocs
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import {
+    auth,
+    onAuthStateChanged,
+    signOut,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    updatePassword
+} from './firebase-config.js';
 
 const form = document.getElementById('changePasswordForm');
 const currentPasswordInput = document.getElementById('currentPassword');
