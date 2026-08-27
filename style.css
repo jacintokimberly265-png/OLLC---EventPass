@@ -4063,6 +4063,13 @@ body.dashboard-page .stat-card {
         opacity: 1;
     }
 }
+
+@media (min-width: 600px) and (max-width: 900px) {
+    .home-events__grid.swiper .swiper-slide {
+        width: 60%;
+    }
+}
+
  /* Desktop (non-swiper): unwrap the Swiper markup so cards go back
    to being direct grid items, exactly like before Swiper was added. */
 .home-events__grid:not(.swiper) .swiper-wrapper,
