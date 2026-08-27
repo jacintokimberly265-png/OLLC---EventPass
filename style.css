@@ -3592,7 +3592,6 @@ body.dashboard-page .stat-card {
   body.dashboard-page .sidebar {
         background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
         border-right: none;
-        box-shadow: 4px 0 24px rgba(59, 107, 255, 0.4);
     }
 
     body.dashboard-page .sidebar__logo {
