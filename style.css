@@ -330,6 +330,7 @@ body.dashboard-page .sidebar {
     overflow-y: auto; /* only kicks in if sidebar content itself gets too tall */
     background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
     padding: 28px 20px;
+    box-shadow: 4px 0 24px rgba(59, 107, 255, 0.35);
 }
 
 body.dashboard-page .sidebar__logo {
@@ -3587,15 +3588,11 @@ body.dashboard-page .stat-card {
     }
 }
 
-@media screen and (max-width: 400px) {
-    body.dashboard-page .stat-card {
-        flex: 1 1 100%;
-    }
-}
 
- body.dashboard-page .sidebar {
-        background: #ffffff;
-        border-right: 1px solid rgba(0, 0, 0, 0.08);
+  body.dashboard-page .sidebar {
+        background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
+        border-right: none;
+        box-shadow: 4px 0 24px rgba(59, 107, 255, 0.4);
     }
 
     body.dashboard-page .sidebar__logo {
@@ -3630,6 +3627,11 @@ body.dashboard-page .stat-card {
         color: #1a1a2e;
     }
 
+@media screen and (max-width: 400px) {
+    body.dashboard-page .stat-card {
+        flex: 1 1 100%;
+    }
+}
 
 /* ==================== FEATURES CAROUSEL (dashboard home) ==================== */
 .features {
