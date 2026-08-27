@@ -48,14 +48,12 @@ onAuthStateChanged(auth, async (user) => {
 
   // Populate name + avatar
   document.getElementById('username').textContent = currentUser.name || 'User';
-  document.getElementById('sidebarName').textContent = currentUser.name || 'User';
 
-  const avatarEl = document.getElementById('sidebarAvatar');
   const mainAvatarEl = document.getElementById('sidebarMainAvatar');
   const mainNameEl = document.getElementById('sidebarMainName');
   const mainSectionEl = document.getElementById('sidebarMainSection');
 
-  [avatarEl, mainAvatarEl].forEach((el) => {
+  [mainAvatarEl].forEach((el) => {
     if (!el) return;
     if (currentUser.avatar) {
       el.style.backgroundImage = `url('${currentUser.avatar}')`;
