@@ -3444,7 +3444,7 @@ body.event-details-page .nav-back {
         width: 100%;
         height: 60px;
         padding: 0 16px;
-        background: linear-gradient(135deg, #001f3f 0%, #0a3f86 45%, #0056d6 100%);
+        background:  #ffffff;
         z-index: 1100;
         box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     }
@@ -3452,14 +3452,14 @@ body.event-details-page .nav-back {
     .sidebar__toggle {
         background: none;
         border: none;
-        color: #ffffff;
+        color:  #000000;
         font-size: 22px;
         padding: 4px 8px;
         cursor: pointer;
     }
 
     .mobile-topbar__logo {
-        color: #ffffff;
+        color:#000000; 
         font-weight: 700;
         font-size: 16px;
     }
@@ -4688,13 +4688,13 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     border: 1px solid rgba(255, 255, 255, 0.14);
     outline: none;
     background: rgba(255, 255, 255, 0.06);
-    color: #ffffff;
+    color: #000000;
     font-size: 0.85rem;
     transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard__search-input::placeholder {
-    color: rgba(255, 255, 255, 0.5);
+    color: rgba(0, 0, 0, 0.45);
 }
 
 .dashboard__search-input:focus {
