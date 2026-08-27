@@ -3459,10 +3459,31 @@ body.event-details-page .nav-back {
     }
 
     .mobile-topbar__logo {
-        color:#000000; 
+        color: #0c1374; 
         font-weight: 700;
         font-size: 16px;
     }
+
+    .mobile-topbar__logo-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 3px;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.mobile-topbar__logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
 
     /* --- Dashboard container becomes a column, room made for topbar --- */
     body.dashboard-page {
