@@ -41,7 +41,7 @@
 <div class="sidebar__overlay" id="sidebarOverlay"></div>
 
 <div class="dashboard__container">
-    <aside class="sidebar" id="sidebar">
+       <aside class="sidebar" id="sidebar">
         <a href="user-dashboard.html" class="sidebar__logo">
             <div class="sidebar__logo-icon">
                 <img src="images/logo-cropped.png" alt="OLLC EventPass Logo" class="sidebar__logo-img">
@@ -53,6 +53,17 @@
             <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
             <a href="browse-events.html" class="active"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
         </nav>
+
+        <div class="sidebar__footer">
+            <div class="sidebar__profile-block">
+                <div class="sidebar__profile-avatar-main" id="sidebarMainAvatar">?</div>
+                <div class="sidebar__profile-text">
+                    <div class="who" id="sidebarMainName">Loading...</div>
+                    <div class="role" id="sidebarMainSection">Student</div>
+                </div>
+            </div>
+            <a href="profile-edit.html" class="sidebar__myprofile-btn">My Profile</a>
+        </div>
     </aside>
 
     <main class="dashboard__content">

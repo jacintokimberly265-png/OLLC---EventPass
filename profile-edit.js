@@ -16,8 +16,6 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 // ---- DOM refs ----
-const sidebarAvatar = document.getElementById('sidebarAvatar');
-const sidebarName = document.getElementById('sidebarName');
 const profileAvatar = document.getElementById('profileAvatar');
 const avatarCameraIcon = document.getElementById('avatarCameraIcon');
 const avatarInput = document.getElementById('avatarInput');
@@ -61,10 +59,9 @@ async function loadProfile() {
     const email = currentUserData.email || currentUser.email || '';
     const avatar = currentUserData.avatar || '';
 
+
     setAvatarDisplay(profileAvatar, name, avatar);
     if (avatarCameraIcon) avatarCameraIcon.style.display = avatar ? 'none' : 'flex';
-    setAvatarDisplay(sidebarAvatar, name, avatar);
-    sidebarName.textContent = name || email || 'User';
 
     profileNameHeading.textContent = name || 'No name set';
     profileEmailText.textContent = email;
@@ -145,7 +142,6 @@ avatarInput.addEventListener('change', async () => {
         currentUserData.avatar = base64;
 
         setAvatarDisplay(profileAvatar, currentUserData.name, base64);
-        setAvatarDisplay(sidebarAvatar, currentUserData.name, base64);
         if (avatarCameraIcon) avatarCameraIcon.style.display = 'none';
     } catch (err) {
         console.error("Avatar upload failed:", err);
@@ -197,7 +193,6 @@ profileForm.addEventListener('submit', async (e) => {
         currentUserData = { ...currentUserData, name, email, phone, location, two_factor: twoFactor, email_notifications: emailNotifications };
         profileNameHeading.textContent = name;
         profileEmailText.textContent = email;
-        sidebarName.textContent = name;
 
         flashSuccess.style.display = 'flex';
         setTimeout(() => {
@@ -252,78 +247,3 @@ deleteAccountBtn.addEventListener('click', async () => {
         }
     }
 });
-
-// ---- Sidebar profile chevron dropdown ----
-(function () {
-    var trigger = document.getElementById('sidebarProfileTrigger');
-    var dropdown = document.getElementById('sidebarProfileDropdown');
-    var profile = document.getElementById('sidebarProfile');
-    if (!trigger || !dropdown || !profile) return;
-
-    trigger.addEventListener('click', function (e) {
-        e.stopPropagation();
-
-        // Mobile: skip the dropdown entirely, go straight to Edit Profile
-        if (window.innerWidth <= 768) {
-            window.location.href = 'profile-edit.html';
-            return;
-        }
-
-        var isOpen = profile.classList.toggle('open');
-        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
-
-    document.addEventListener('click', function (e) {
-        if (!profile.contains(e.target)) {
-            profile.classList.remove('open');
-            trigger.setAttribute('aria-expanded', 'false');
-        }
-    });
-})();
-
-// ---- Detect location ----
-(function () {
-    var btn = document.getElementById('detectLocationBtn');
-    var input = document.getElementById('locationInput');
-    if (!btn || !input) return;
-
-    btn.addEventListener('click', function () {
-        if (!navigator.geolocation) {
-            alert('Geolocation is not supported by your browser.');
-            return;
-        }
-
-        btn.disabled = true;
-        var originalIcon = btn.innerHTML;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-
-        navigator.geolocation.getCurrentPosition(function (position) {
-            var lat = position.coords.latitude;
-            var lon = position.coords.longitude;
-
-            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
-                .then(function (res) { return res.json(); })
-                .then(function (data) {
-                    var addr = data.address || {};
-                    var city = addr.city || addr.town || addr.municipality || addr.village || '';
-                    var region = addr.state || addr.province || '';
-                    var country = addr.country || '';
-                    var parts = [city, region, country].filter(Boolean);
-                    input.value = parts.length ? parts.join(', ') : (lat.toFixed(4) + ', ' + lon.toFixed(4));
-                })
-                .catch(function () {
-                    input.value = lat.toFixed(4) + ', ' + lon.toFixed(4);
-                })
-                .finally(function () {
-                    btn.disabled = false;
-                    btn.innerHTML = originalIcon;
-                });
-        }, function (error) {
-            btn.disabled = false;
-            btn.innerHTML = originalIcon;
-            var msg = 'Unable to detect location.';
-            if (error.code === error.PERMISSION_DENIED) msg = 'Location permission was denied.';
-            alert(msg);
-        });
-    });
-})();

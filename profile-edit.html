@@ -1,218 +1,170 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Profile - OLLC EventPass</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/png" href="/images/logo-cropped.png">
-    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-</head>
-<body class="dashboard-page">
+<body class="profile-page">
 
-<div class="mobile-topbar">
-    <button class="sidebar__toggle" id="sidebarToggle" aria-label="Open menu">
-        <i class="fa-solid fa-bars"></i>
-    </button>
-    <span class="mobile-topbar__logo">OLLC EventPass</span>
-</div>
+<main class="profile">
+    <div class="profile__container">
 
-<div class="sidebar__overlay" id="sidebarOverlay"></div>
+        <div class="profile__card">
 
-<div class="dashboard__container">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__header">
-            <div class="sidebar__profile" id="sidebarProfile">
-                <button class="sidebar__profile-trigger" id="sidebarProfileTrigger" aria-haspopup="true" aria-expanded="false" onclick="if(window.innerWidth<=768){window.location.href='profile-edit.html';}">
-                    <div class="sidebar__profile-avatar" id="sidebarAvatar">U</div>
-                    <span class="sidebar__profile-name" id="sidebarName">User</span>
-                    <i class="fa-solid fa-chevron-down sidebar__profile-chevron"></i>
-                </button>
-                <div class="sidebar__profile-dropdown" id="sidebarProfileDropdown">
-                    <a href="profile-edit.html"><i class="fa-solid fa-pen"></i> <span class="edit-profile-label">Edit Profile</span></a>
+            <!-- Header: identity + stats row -->
+            <div class="profile__identity" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 24px;">
+
+                <div class="profile__identity-top-actions" style="display: flex; width: 100%; justify-content: flex-start; align-items: center; margin-bottom: 15px; color: var(--text-faint); font-size: 14px;">
+                    <a href="user-dashboard.html" style="cursor: pointer; color: var(--text-faint); text-decoration: none;"><i class="fa-solid fa-chevron-left"></i> Back</a>
                 </div>
-            </div>
-            <button class="sidebar__close" id="sidebarClose" aria-label="Close menu">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-        <nav class="sidebar__nav">
-            <a href="user-dashboard.html"><i class="fa-solid fa-house"></i> Home</a>
-            <a href="my-tickets.html"><i class="fa-solid fa-ticket"></i> My Tickets</a>
-            <a href="browse-events.html"><i class="fa-solid fa-calendar-days"></i> Browse Events</a>
-        </nav>
-    </aside>
 
-    <main class="dashboard__content">
-        <section class="profile profile--embedded">
-            <div class="profile__container">
+                <div class="profile__identity-left" style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                    <label for="avatarInput" class="profile__avatar-wrapper" style="margin: 0 auto; cursor: pointer;">
+                        <div class="profile__avatar" id="profileAvatar">U</div>
+                        <span class="profile__avatar-camera" id="avatarCameraIcon">
+                            <i class="fa-solid fa-camera"></i>
+                        </span>
+                    </label>
+                    <input type="file" id="avatarInput" accept="image/*" style="display:none;">
 
-                <div class="profile__card">
-
-                    <!-- Header: identity + stats row -->
-                    <div class="profile__identity" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 24px;">
-
-                        <div class="profile__identity-top-actions" style="display: flex; width: 100%; justify-content: flex-start; align-items: center; margin-bottom: 15px; color: var(--text-faint); font-size: 14px;">
-                            <a href="user-dashboard.html" style="cursor: pointer; color: var(--text-faint); text-decoration: none;"><i class="fa-solid fa-chevron-left"></i> Back</a>
-                        </div>
-
-                        <div class="profile__identity-left" style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
-                            <label for="avatarInput" class="profile__avatar-wrapper" style="margin: 0 auto; cursor: pointer;">
-                                <div class="profile__avatar" id="profileAvatar">U</div>
-                                <span class="profile__avatar-camera" id="avatarCameraIcon">
-                                    <i class="fa-solid fa-camera"></i>
-                                </span>
-                            </label>
-                            <input type="file" id="avatarInput" accept="image/*" style="display:none;">
-
-                            <div class="profile__name">
-                                <h2 style="margin: 4px 0 2px;" id="profileNameHeading">Loading…</h2>
-                                <p style="margin: 0; font-size: 13px; color: var(--text-faint);" id="profileEmailText"></p>
-                            </div>
-                        </div>
-
-                        <!-- Stats row -->
-                        <div class="profile__stats">
-                            <a href="my-tickets.html" class="profile__stat">
-                                <span class="profile__stat-number" id="statTotalTickets">0</span>
-                                <span class="profile__stat-label">Tickets</span>
-                            </a>
-                            <div class="profile__stat-divider"></div>
-                            <div class="profile__stat">
-                                <span class="profile__stat-number" id="statUpcoming">0</span>
-                                <span class="profile__stat-label">Upcoming</span>
-                            </div>
-                            <div class="profile__stat-divider"></div>
-                            <div class="profile__stat">
-                                <span class="profile__stat-number" id="statAttended">0</span>
-                                <span class="profile__stat-label">Attended</span>
-                            </div>
-                        </div>
-
+                    <div class="profile__name">
+                        <h2 style="margin: 4px 0 2px;" id="profileNameHeading">Loading…</h2>
+                        <p style="margin: 0; font-size: 13px; color: var(--text-faint);" id="profileEmailText"></p>
                     </div>
-                    <!-- End .profile__identity -->
+                </div>
 
-                    <!-- Single real form starts here -->
-                    <form id="profileForm">
+                <!-- Stats row -->
+                <div class="profile__stats">
+                    <a href="my-tickets.html" class="profile__stat">
+                        <span class="profile__stat-number" id="statTotalTickets">0</span>
+                        <span class="profile__stat-label">Tickets</span>
+                    </a>
+                    <div class="profile__stat-divider"></div>
+                    <div class="profile__stat">
+                        <span class="profile__stat-number" id="statUpcoming">0</span>
+                        <span class="profile__stat-label">Upcoming</span>
+                    </div>
+                    <div class="profile__stat-divider"></div>
+                    <div class="profile__stat">
+                        <span class="profile__stat-number" id="statAttended">0</span>
+                        <span class="profile__stat-label">Attended</span>
+                    </div>
+                </div>
 
-                        <div class="profile__body">
+            </div>
+            <!-- End .profile__identity -->
 
-                            <div class="profile__flash profile__flash--success" id="flashSuccess" style="display:none;">
-                                <i class="fa-solid fa-circle-check"></i> Profile updated successfully.
+            <!-- Single real form starts here -->
+            <form id="profileForm">
+
+                <div class="profile__body">
+
+                    <div class="profile__flash profile__flash--success" id="flashSuccess" style="display:none;">
+                        <i class="fa-solid fa-circle-check"></i> Profile updated successfully.
+                    </div>
+                    <div class="profile__flash profile__flash--error" id="flashError" style="display:none;">
+                        <i class="fa-solid fa-circle-exclamation"></i> <span id="flashErrorText"></span>
+                    </div>
+
+                    <!-- Personal Info Section -->
+                    <div class="profile__section">
+                        <h3 class="profile__section-title">Personal Info</h3>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-user"></i>
+                                <span class="info-row__label">Full Name</span>
                             </div>
-                            <div class="profile__flash profile__flash--error" id="flashError" style="display:none;">
-                                <i class="fa-solid fa-circle-exclamation"></i> <span id="flashErrorText"></span>
+                            <input type="text" name="name" id="nameInput" class="info-row__input" placeholder="Your name" required>
+                        </label>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-envelope"></i>
+                                <span class="info-row__label">Email</span>
                             </div>
+                            <input type="email" name="email" id="emailInput" class="info-row__input" placeholder="you@example.com" required>
+                        </label>
 
-                            <!-- Personal Info Section -->
-                            <div class="profile__section">
-                                <h3 class="profile__section-title">Personal Info</h3>
-
-                                <label class="info-row info-row--field">
-                                    <div class="info-row__left">
-                                        <i class="fa-solid fa-user"></i>
-                                        <span class="info-row__label">Full Name</span>
-                                    </div>
-                                    <input type="text" name="name" id="nameInput" class="info-row__input" placeholder="Your name" required>
-                                </label>
-
-                                <label class="info-row info-row--field">
-                                    <div class="info-row__left">
-                                        <i class="fa-solid fa-envelope"></i>
-                                        <span class="info-row__label">Email</span>
-                                    </div>
-                                    <input type="email" name="email" id="emailInput" class="info-row__input" placeholder="you@example.com" required>
-                                </label>
-
-                                <label class="info-row info-row--field">
-                                    <div class="info-row__left">
-                                        <i class="fa-solid fa-phone"></i>
-                                        <span class="info-row__label">Phone</span>
-                                    </div>
-                                    <input type="tel" name="phone" id="phoneInput" class="info-row__input" placeholder="Not set">
-                                </label>
-
-                                <label class="info-row info-row--field">
-                                    <div class="info-row__left">
-                                        <i class="fa-solid fa-location-dot"></i>
-                                        <span class="info-row__label">Location</span>
-                                    </div>
-                                    <input type="text" name="location" id="locationInput" class="info-row__input" placeholder="Not set">
-                                    <button type="button" id="detectLocationBtn" class="location-detect-btn" title="Use current location">
-                                        <i class="fa-solid fa-location-crosshairs"></i>
-                                    </button>
-                                </label>
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-phone"></i>
+                                <span class="info-row__label">Phone</span>
                             </div>
+                            <input type="tel" name="phone" id="phoneInput" class="info-row__input" placeholder="Not set">
+                        </label>
 
-                            <!-- Security & Sign-in Section -->
-                            <div class="profile__section">
-                                <h3 class="profile__section-title">Security & Sign-in</h3>
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-location-dot"></i>
+                                <span class="info-row__label">Location</span>
+                            </div>
+                            <input type="text" name="location" id="locationInput" class="info-row__input" placeholder="Not set">
+                            <button type="button" id="detectLocationBtn" class="location-detect-btn" title="Use current location">
+                                <i class="fa-solid fa-location-crosshairs"></i>
+                            </button>
+                        </label>
+                    </div>
 
-                                <a href="change-password.html" class="account-row" style="text-decoration:none; color:inherit;">
-                                    <div class="account-row__left">
-                                        <i class="fa-solid fa-lock"></i>
-                                        <div class="account-row__text">
-                                            <div class="account-row__title">Password</div>
-                                        </div>
-                                    </div>
-                                </a>
-                                <div class="account-row">
-                                    <div class="account-row__left">
-                                        <i class="fa-solid fa-fingerprint"></i>
-                                        <div class="account-row__text">
-                                            <div class="account-row__title">Two-factor authentication</div>
-                                        </div>
-                                    </div>
-                                    <label class="toggle-wrap">
-                                        <input type="checkbox" name="two_factor" id="twoFactorInput" class="toggle-input">
-                                        <span class="toggle" aria-hidden="true"></span>
-                                    </label>
+                    <!-- Security & Sign-in Section -->
+                    <div class="profile__section">
+                        <h3 class="profile__section-title">Security & Sign-in</h3>
+
+                        <a href="change-password.html" class="account-row" style="text-decoration:none; color:inherit;">
+                            <div class="account-row__left">
+                                <i class="fa-solid fa-lock"></i>
+                                <div class="account-row__text">
+                                    <div class="account-row__title">Password</div>
                                 </div>
                             </div>
-
-                            <!-- Preferences Section -->
-                            <div class="profile__section">
-                                <h3 class="profile__section-title">Preferences</h3>
-
-                                <div class="account-row">
-                                    <div class="account-row__left">
-                                        <i class="fa-solid fa-envelope-open-text"></i>
-                                        <div class="account-row__text">
-                                            <div class="account-row__title">Email notifications</div>
-                                        </div>
-                                    </div>
-                                    <label class="toggle-wrap">
-                                        <input type="checkbox" name="email_notifications" id="emailNotifInput" class="toggle-input">
-                                        <span class="toggle" aria-hidden="true"></span>
-                                    </label>
+                        </a>
+                        <div class="account-row">
+                            <div class="account-row__left">
+                                <i class="fa-solid fa-fingerprint"></i>
+                                <div class="account-row__text">
+                                    <div class="account-row__title">Two-factor authentication</div>
                                 </div>
                             </div>
-
-                            <div style="display: flex; gap: 8px; margin-top: 4px;">
-                                <button type="button" id="logoutBtn" class="account-row__btn" style="flex: 1;">
-                                    <i class="fa-solid fa-right-from-bracket"></i> Logout
-                                </button>
-                                <button type="submit" id="saveBtn" class="account-row__btn account-row__btn--primary" style="flex: 1;">
-                                    <i class="fa-solid fa-floppy-disk"></i> Save
-                                </button>
-                                <button type="button" id="deleteAccountBtn" class="account-row__btn account-row__btn--danger" style="flex: 1;">
-                                    <i class="fa-solid fa-trash-can"></i> Delete account
-                                </button>
-                            </div>
-
+                            <label class="toggle-wrap">
+                                <input type="checkbox" name="two_factor" id="twoFactorInput" class="toggle-input">
+                                <span class="toggle" aria-hidden="true"></span>
+                            </label>
                         </div>
-                        <!-- End .profile__body -->
-                    </form>
+                    </div>
+
+                    <!-- Preferences Section -->
+                    <div class="profile__section">
+                        <h3 class="profile__section-title">Preferences</h3>
+
+                        <div class="account-row">
+                            <div class="account-row__left">
+                                <i class="fa-solid fa-envelope-open-text"></i>
+                                <div class="account-row__text">
+                                    <div class="account-row__title">Email notifications</div>
+                                </div>
+                            </div>
+                            <label class="toggle-wrap">
+                                <input type="checkbox" name="email_notifications" id="emailNotifInput" class="toggle-input">
+                                <span class="toggle" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; margin-top: 4px;">
+                        <button type="button" id="logoutBtn" class="account-row__btn" style="flex: 1;">
+                            <i class="fa-solid fa-right-from-bracket"></i> Logout
+                        </button>
+                        <button type="submit" id="saveBtn" class="account-row__btn account-row__btn--primary" style="flex: 1;">
+                            <i class="fa-solid fa-floppy-disk"></i> Save
+                        </button>
+                        <button type="button" id="deleteAccountBtn" class="account-row__btn account-row__btn--danger" style="flex: 1;">
+                            <i class="fa-solid fa-trash-can"></i> Delete account
+                        </button>
+                    </div>
 
                 </div>
-                <!-- End .profile__card -->
-            </div>
+                <!-- End .profile__body -->
+            </form>
 
-        </section>
-    </main>
-</div>
+        </div>
+        <!-- End .profile__card -->
+    </div>
+</main>
 
 <script src="script.js"></script>
 <script type="module" src="profile-edit.js"></script>
 </body>
-</html>

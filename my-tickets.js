@@ -2,6 +2,8 @@ import {
     auth,
     db,
     onAuthStateChanged,
+    doc,
+    getDoc,
     collectionGroup,
     query,
     where,
@@ -12,12 +14,6 @@ import {
 // This file reuses your shared firebase-config.js (same as
 // browse-events.js) instead of re-initializing Firebase with placeholder
 // config values. SDK version 11.0.2 to match your other pages.
-//
-// NOTE: sidebar profile loading (avatar/name) was removed from this file —
-// the profile block no longer exists in my-tickets.html's sidebar markup
-// (logo-only sidebar now). If that ever comes back, re-add a
-// loadUserProfile() call here, or better, use a shared sidebar-profile.js
-// module so the logic isn't duplicated per page.
 
 const ticketContainer = document.getElementById('ticketContainer');
 
@@ -28,8 +24,36 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
+    loadSidebarProfile(user);
     loadTickets(user);
 });
+
+async function loadSidebarProfile(user) {
+    try {
+        const userRef = doc(db, "users", user.uid);
+        const snap = await getDoc(userRef);
+        const data = snap.exists() ? snap.data() : {};
+
+        const avatarEl = document.getElementById('sidebarMainAvatar');
+        const nameEl = document.getElementById('sidebarMainName');
+        const sectionEl = document.getElementById('sidebarMainSection');
+
+        if (avatarEl) {
+            if (data.avatar) {
+                avatarEl.style.backgroundImage = `url('${data.avatar}')`;
+                avatarEl.style.backgroundSize = 'cover';
+                avatarEl.style.backgroundPosition = 'center';
+                avatarEl.textContent = '';
+            } else {
+                avatarEl.textContent = (data.name || 'U').charAt(0).toUpperCase();
+            }
+        }
+        if (nameEl) nameEl.textContent = data.name || 'User';
+        if (sectionEl) sectionEl.textContent = data.course || 'Student';
+    } catch (err) {
+        console.error("Failed to load sidebar profile:", err);
+    }
+}
 
 async function loadTickets(user) {
     try {

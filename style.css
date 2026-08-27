@@ -3587,12 +3587,12 @@ body.dashboard-page .stat-card {
         width: 100%;
     }
 
-  body.dashboard-page .sidebar {
+   body.dashboard-page .sidebar {
         background: linear-gradient(180deg, #050a30 0%, #000c66 100%);
-        -right: 1px solid #ffffff;
-        
+        border-right: 1px solid #ffffff;
     }
 }
+
 
 @media screen and (max-width: 400px) {
     body.dashboard-page .stat-card {
@@ -4527,6 +4527,86 @@ body.event-details-embedded .immersive-hero--embedded .nav-back:hover {
     color: #ffffff;
     line-height: 1.2;
     white-space: nowrap;
+}
+body.dashboard-page .sidebar {
+    display: flex;
+    flex-direction: column;
+}
+
+body.dashboard-page .sidebar__footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+body.dashboard-page .sidebar__profile-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    margin-bottom: 12px;
+}
+
+body.dashboard-page .sidebar__profile-avatar-main {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b6bff, #6c4cf1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
+}
+
+body.dashboard-page .sidebar__profile-avatar-main img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+body.dashboard-page .sidebar__profile-text {
+    overflow: hidden;
+}
+
+body.dashboard-page .sidebar__profile-text .who {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.dashboard-page .sidebar__profile-text .role {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 11.5px;
+    margin-top: 1px;
+}
+
+body.dashboard-page .sidebar__myprofile-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    background: transparent;
+    border: 1px dashed rgba(255, 136, 171, 0.35);
+    color: #ff88ab;
+    padding: 9px 12px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+body.dashboard-page .sidebar__myprofile-btn:hover {
+    background: rgba(227, 11, 92, 0.12);
+    border-color: rgba(255, 136, 171, 0.6);
 }
 
 body.dashboard-page .sidebar {

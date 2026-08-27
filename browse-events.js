@@ -2,6 +2,8 @@ import {
     auth,
     db,
     onAuthStateChanged,
+    doc,
+    getDoc,
     collection,
     query,
     where,
@@ -9,16 +11,6 @@ import {
     getDocs
 } from './firebase-config.js';
 
-// NOTE: sidebar profile loading (avatar/name) was removed from this file —
-// the profile block no longer exists in browse-events.html's sidebar
-// markup (logo-only sidebar now). If that ever comes back, use a shared
-// sidebar-profile.js module rather than duplicating this fetch per page.
-
-// Guards loadScriptJs() so script.js is only ever injected once, even if
-// onAuthStateChanged fires more than once (e.g. a token refresh). Without
-// this, a second fire would append another <script src="script.js">, and
-// script.js would run twice against the DOM — same class of bug as
-// leaving a static <script src="script.js"> tag in browse-events.html.
 let scriptJsLoaded = false;
 
 onAuthStateChanged(auth, async (user) => {
@@ -28,10 +20,39 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
+    await loadSidebarProfile(user);
+
     // Load events, THEN load script.js so it renders against real data
     await loadEvents();
     loadScriptJs();
 });
+
+async function loadSidebarProfile(user) {
+    try {
+        const userRef = doc(db, "users", user.uid);
+        const snap = await getDoc(userRef);
+        const data = snap.exists() ? snap.data() : {};
+
+        const avatarEl = document.getElementById('sidebarMainAvatar');
+        const nameEl = document.getElementById('sidebarMainName');
+        const sectionEl = document.getElementById('sidebarMainSection');
+
+        if (avatarEl) {
+            if (data.avatar) {
+                avatarEl.style.backgroundImage = `url('${data.avatar}')`;
+                avatarEl.style.backgroundSize = 'cover';
+                avatarEl.style.backgroundPosition = 'center';
+                avatarEl.textContent = '';
+            } else {
+                avatarEl.textContent = (data.name || 'U').charAt(0).toUpperCase();
+            }
+        }
+        if (nameEl) nameEl.textContent = data.name || 'User';
+        if (sectionEl) sectionEl.textContent = data.course || 'Student';
+    } catch (err) {
+        console.error("Failed to load sidebar profile:", err);
+    }
+}
 
 async function loadEvents() {
     try {

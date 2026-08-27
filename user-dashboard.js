@@ -51,14 +51,25 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById('sidebarName').textContent = currentUser.name || 'User';
 
   const avatarEl = document.getElementById('sidebarAvatar');
-  if (currentUser.avatar) {
-    avatarEl.style.backgroundImage = `url('${currentUser.avatar}')`;
-    avatarEl.style.backgroundSize = 'cover';
-    avatarEl.style.backgroundPosition = 'center';
-    avatarEl.textContent = '';
-  } else {
-    avatarEl.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
-  }
+  const mainAvatarEl = document.getElementById('sidebarMainAvatar');
+  const mainNameEl = document.getElementById('sidebarMainName');
+  const mainSectionEl = document.getElementById('sidebarMainSection');
+
+  [avatarEl, mainAvatarEl].forEach((el) => {
+    if (!el) return;
+    if (currentUser.avatar) {
+      el.style.backgroundImage = `url('${currentUser.avatar}')`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = '';
+      el.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
+    }
+  });
+
+  if (mainNameEl) mainNameEl.textContent = currentUser.name || 'User';
+  if (mainSectionEl) mainSectionEl.textContent = currentUser.course || 'Student';
 
   // Load tickets — tickets live in the "tickets" subcollection under each
   // event doc (events/{eventId}/tickets), keyed by uid, so we use
