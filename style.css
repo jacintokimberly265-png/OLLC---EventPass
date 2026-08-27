@@ -5452,6 +5452,29 @@ body.dashboard-page .dashboard__topbar {
     .eyebrow .dot { animation: none; }
 }
 
+/* ---- Full-height fix: remove the white gap above the scanner ----
+   The scanner markup is a <div id="scannerPage" class="scanner-page">
+   sitting inside a plain <body> that never receives a page-specific
+   class, so the global "body { padding-top: 80px }" navbar reservation
+   (and the body's default light background) was showing through as a
+   white strip above the dark scanner card on mobile, tablet, and
+   desktop. Target the wrapper directly so this works regardless of
+   which class ends up on <body>. */
+body:has(#scannerPage),
+body:has(.scanner-page) {
+    padding-top: 0;
+    margin: 0;
+    background: #0a0d1c;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.scanner-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+}
+
 
 /* ==================== PAYMENT SUCCESS PAGE ==================== */
 body.payment-success-page {
