@@ -8,6 +8,73 @@
     <link rel="icon" type="image/png" href="/images/logo-cropped.png">
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <style>
+        /* Scoped styles for the announcements feed (news-feed.js).
+           Kept inline here rather than added to style.css so this piece
+           can be dropped in without touching the shared stylesheet —
+           move these into style.css whenever convenient. */
+        .news-feed { margin: 32px 0; }
+        .news-feed__header { margin-bottom: 16px; }
+        .news-feed__header h2 { margin: 0; font-size: 1.25rem; }
+        .news-feed__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .news-feed__card {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .news-feed__card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .news-feed__badge {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #eef1f6;
+            color: #445;
+            white-space: nowrap;
+        }
+        .news-feed__date { font-size: 12px; color: var(--text-faint, #8a8a8a); white-space: nowrap; }
+        .news-feed__title { margin: 0; font-size: 1rem; line-height: 1.35; }
+        .news-feed__excerpt {
+            margin: 0;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .news-feed__author {
+            margin-top: auto;
+            font-size: 12px;
+            color: var(--text-faint, #8a8a8a);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .news-feed__empty {
+            grid-column: 1 / -1;
+            font-size: 13px;
+            color: var(--text-faint, #8a8a8a);
+        }
+    </style>
 </head>
 <body class="dashboard-page">
 
@@ -157,6 +224,15 @@
             </div>
         </section>
 
+        <section class="news-feed" id="news-feed-section">
+            <div class="news-feed__header">
+                <h2>Latest Announcements</h2>
+            </div>
+            <div class="news-feed__grid" id="newsFeedGrid">
+                <p class="news-feed__empty">Loading announcements...</p>
+            </div>
+        </section>
+
         <section class="recent-tickets">
             <h2>Your Upcoming Tickets</h2>
             <div id="ticketsContainer">
@@ -170,6 +246,7 @@
 <script type="module" src="user-dashboard.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script type="module" src="home-events.js"></script>
+<script type="module" src="posts-feed.js"></script>
 <script src="features-carousel.js"></script>
 </body>
 </html>
