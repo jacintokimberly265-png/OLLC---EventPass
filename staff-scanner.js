@@ -1,6 +1,7 @@
 import { auth, db, onAuthStateChanged, signOut, doc, getDoc } from "./firebase-config.js";
 
 const SCAN_ENDPOINT = "https://ollc-eventpass.vercel.app/api/scan-ticket";
+const SCAN_COOLDOWN_MS = 4000; // how long the receipt stays up / camera stays paused after a scan
 
 const authGate    = document.getElementById("authGate");
 const scannerPage = document.getElementById("scannerPage");
@@ -45,24 +46,92 @@ document.getElementById("logoutBtn").addEventListener("click", () => {
 });
 
 // ---------------------------------------------------------------
-// Scan result UI
+// Scan result / receipt UI
+//
+// A scan now goes through three states:
+//   1. "Verifying…"      — brief, while the request is in flight
+//   2. Receipt shown      — success / already-scanned / error, with a
+//                            visible countdown, and the camera is paused
+//                            so it can't immediately re-trigger on the
+//                            same ticket still sitting in frame
+//   3. Cooldown ends      — receipt clears, camera resumes, ready to scan
+//
+// Tapping "Scan Next Ticket" (or the countdown reaching 0) ends the
+// cooldown early/on schedule either way.
 // ---------------------------------------------------------------
-const resultBox = document.getElementById("result");
-let isProcessing = false;
-let clearTimer = null;
+const resultBox   = document.getElementById("result");
+const nextScanBtn = document.getElementById("nextScanBtn");
+
+let isProcessing   = false; // true from the moment a code is decoded until the cooldown ends
+let isCameraActive = false; // true once the live camera feed is actually running
+let cooldownTimer  = null;
+let cooldownEndsAt = 0;
 let html5QrCode = null;
 
-function showResult(success, message, sub) {
-    if (clearTimer) clearTimeout(clearTimer);
-
-    resultBox.className = success ? "success" : "error";
-    resultBox.innerHTML = `${message}${sub ? `<div class="sub">${sub}</div>` : ""}`;
-
-    clearTimer = setTimeout(() => {
-        resultBox.className = "";
-        resultBox.innerHTML = "";
-    }, 3000);
+function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
 }
+
+// The QR payload is "ticketCode|eventId|hmacSignature" — pull just the
+// ticket code out for display, even if the payload turns out malformed.
+function extractTicketCode(rawPayload) {
+    const ticketCode = String(rawPayload || "").split("|")[0].trim();
+    return ticketCode || "—";
+}
+
+function showVerifying() {
+    resultBox.className = "verifying";
+    resultBox.innerHTML = `<div class="scan-receipt__title">Verifying ticket…</div>`;
+    nextScanBtn.style.display = "none";
+}
+
+// kind: "success" | "warning" | "error"
+function renderReceipt(kind, icon, title, lines) {
+    resultBox.className = kind;
+    resultBox.innerHTML = `
+        <div class="scan-receipt__icon">${icon}</div>
+        <div class="scan-receipt__title">${escapeHtml(title)}</div>
+        ${lines.filter(Boolean).map((l) => `<div class="scan-receipt__line">${escapeHtml(l)}</div>`).join("")}
+        <div class="scan-receipt__countdown">Next scan in <span id="cooldownSeconds">${Math.ceil(SCAN_COOLDOWN_MS / 1000)}</span>s</div>
+    `;
+    nextScanBtn.style.display = "block";
+}
+
+function clearReceipt() {
+    resultBox.className = "";
+    resultBox.innerHTML = "";
+    nextScanBtn.style.display = "none";
+}
+
+function startCooldown() {
+    if (cooldownTimer) clearInterval(cooldownTimer);
+    cooldownEndsAt = Date.now() + SCAN_COOLDOWN_MS;
+
+    cooldownTimer = setInterval(() => {
+        const remainingMs = cooldownEndsAt - Date.now();
+        const countdownEl = document.getElementById("cooldownSeconds");
+        if (countdownEl) countdownEl.textContent = Math.max(0, Math.ceil(remainingMs / 1000));
+
+        if (remainingMs <= 0) endCooldown();
+    }, 250);
+}
+
+function endCooldown() {
+    if (cooldownTimer) {
+        clearInterval(cooldownTimer);
+        cooldownTimer = null;
+    }
+    clearReceipt();
+    isProcessing = false;
+
+    if (isCameraActive && html5QrCode) {
+        try { html5QrCode.resume(); } catch (err) { /* not paused / already stopped */ }
+    }
+}
+
+nextScanBtn.addEventListener("click", endCooldown);
 
 // ---------------------------------------------------------------
 // Ticket validation — POSTs to the Vercel serverless function, which
@@ -90,26 +159,52 @@ async function processScan(rawPayload) {
 }
 
 function onScanSuccess(decodedText) {
+    // Blocks re-entry both while the request is in flight AND for the
+    // whole cooldown/receipt window — not just a fixed 2s guess — so the
+    // same ticket sitting in frame can't re-trigger a fresh scan.
     if (isProcessing) return;
     isProcessing = true;
 
-    if (clearTimer) clearTimeout(clearTimer);
-    resultBox.className = "";
-    resultBox.innerHTML = "";
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+
+    // Freeze the camera on the frame that matched, so staff can see what
+    // was scanned and it can't immediately re-decode the same code.
+    if (isCameraActive && html5QrCode) {
+        try { html5QrCode.pause(true); } catch (err) { /* already paused/stopped */ }
+    }
+
+    showVerifying();
+
+    const ticketCode = extractTicketCode(decodedText);
 
     processScan(decodedText.trim())
         .then((data) => {
+            const scannedAtNow = new Date().toLocaleTimeString();
+
             if (data.status === "success") {
-                showResult(true, "✅ Admitted: " + data.attendee_name, data.event_name || "");
+                renderReceipt("success", "✅", "Admitted", [
+                    data.attendee_name,
+                    data.event_name,
+                    `Ticket ${ticketCode}`,
+                    `Scanned at ${scannedAtNow}`,
+                ]);
+            } else if (data.message === "Ticket already scanned") {
+                const scannedAtLabel = data.scanned_at ? new Date(data.scanned_at).toLocaleString() : "an earlier time";
+                renderReceipt("warning", "⚠️", "Ticket Already Scanned", [
+                    `Ticket ${ticketCode}`,
+                    `Previously scanned: ${scannedAtLabel}`,
+                ]);
             } else {
-                const scannedAtLabel = data.scanned_at ? new Date(data.scanned_at).toLocaleString() : null;
-                showResult(false, "❌ " + data.message, scannedAtLabel ? "Previously scanned at: " + scannedAtLabel : "");
+                renderReceipt("error", "❌", data.message || "Scan failed", [
+                    `Ticket ${ticketCode}`,
+                ]);
             }
-            setTimeout(() => { isProcessing = false; }, 2000);
+
+            startCooldown();
         })
         .catch(() => {
-            showResult(false, "❌ Network error, try again");
-            isProcessing = false;
+            renderReceipt("error", "❌", "Network error, try again", [`Ticket ${ticketCode}`]);
+            startCooldown();
         });
 }
 
@@ -205,31 +300,47 @@ startBtn.addEventListener("click", () => {
         cameraId,
         { fps: 10, qrbox: 250 },
         onScanSuccess
-    ).catch((err) => {
+    ).then(() => {
+        isCameraActive = true;
+    }).catch((err) => {
+        isCameraActive = false;
         readerEl.style.display = "none";
         stopBtn.style.display = "none";
         startScreen.style.display = "flex";
-        showResult(false, "❌ Could not start camera", String(err));
+        renderReceipt("error", "❌", "Could not start camera", [String(err)]);
     });
 });
+
+function resetScanState() {
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+    clearReceipt();
+    isProcessing = false;
+}
 
 stopBtn.addEventListener("click", () => {
     if (!html5QrCode) return;
 
     html5QrCode.stop().then(() => {
         html5QrCode.clear();
+        isCameraActive = false;
         readerEl.style.display = "none";
         stopBtn.style.display = "none";
         startScreen.style.display = "flex";
+        resetScanState();
     }).catch(() => {
+        isCameraActive = false;
         readerEl.style.display = "none";
         stopBtn.style.display = "none";
         startScreen.style.display = "flex";
+        resetScanState();
     });
 });
 
 // ---- Scan from an image file (fallback when camera isn't available) ----
-scanFileLink.addEventListener("click", () => fileInput.click());
+scanFileLink.addEventListener("click", () => {
+    if (isProcessing) return; // don't let a second file interrupt an active receipt/cooldown
+    fileInput.click();
+});
 
 fileInput.addEventListener("change", () => {
     const file = fileInput.files[0];

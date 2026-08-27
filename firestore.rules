@@ -15,6 +15,20 @@ service cloud.firestore {
       return isSignedIn() && getUserRole() == 'admin';
     }
 
+    // TICKETS — one-way status transition, "issued" -> "used"/"void".
+    // Once a ticket leaves "issued" it can never be flipped back (and
+    // therefore never re-admitted/re-scanned) through Firestore. This is
+    // a defense-in-depth backstop: the scan Cloud Function (scan-ticket.js)
+    // already enforces single-use inside a Firestore transaction using
+    // the Admin SDK, which bypasses these rules entirely — this guard
+    // instead protects against any *other* write path (Firebase console,
+    // a future admin tool, a bug in a Cloud Function) ever double-admitting
+    // a ticket or undoing a scan.
+    function ticketStatusTransitionValid(before, after) {
+      return before.status == after.status ||
+             (before.status == 'issued' && after.status in ['used', 'void']);
+    }
+
     // USERS
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
@@ -126,7 +140,9 @@ service cloud.firestore {
         allow list: if isAdmin() ||
           (isSignedIn() && resource.data.uid == request.auth.uid);
 
-        allow write: if isAdmin();
+        allow create: if isAdmin();
+        allow update: if isAdmin() && ticketStatusTransitionValid(resource.data, request.resource.data);
+        allow delete: if isAdmin();
       }
     }
 
@@ -148,7 +164,9 @@ service cloud.firestore {
       allow list: if isAdmin() ||
         (isSignedIn() && resource.data.uid == request.auth.uid);
 
-      allow write: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin() && ticketStatusTransitionValid(resource.data, request.resource.data);
+      allow delete: if isAdmin();
     }
 
     // SCAN LOGS

@@ -5361,25 +5361,42 @@ body.dashboard-page .dashboard__topbar {
 
 #result {
     margin-top: 20px;
-    padding: 16px 18px;
-    border-radius: 12px;
+    padding: 18px 20px;
+    border-radius: 14px;
     text-align: center;
     font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 17px;
     display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+#result.verifying,
+#result.success,
+#result.warning,
+#result.error {
+    display: flex;
+}
+#result.verifying {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--panel-edge);
+    color: var(--muted);
 }
 #result.success {
     background: var(--mint-dim);
     border: 1px solid var(--mint);
     color: var(--mint);
-    display: block;
+}
+/* Distinct amber "already scanned" warning — separate from a hard error
+   like an invalid/void ticket, so staff can tell the difference at a glance */
+#result.warning {
+    background: rgba(245, 185, 66, 0.14);
+    border: 1px solid #f5b942;
+    color: #f5b942;
 }
 #result.error {
     background: rgba(255,93,115,0.12);
     border: 1px solid var(--coral);
     color: var(--coral);
-    display: block;
 }
 #result .sub {
     font-family: var(--font-mono);
@@ -5388,6 +5405,50 @@ body.dashboard-page .dashboard__topbar {
     opacity: 0.85;
     margin-top: 6px;
 }
+
+.scan-receipt__icon {
+    font-size: 30px;
+    line-height: 1;
+    margin-bottom: 2px;
+}
+.scan-receipt__title {
+    font-weight: 700;
+    font-size: 17px;
+    color: inherit;
+}
+.scan-receipt__line {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text);
+    opacity: 0.92;
+}
+.scan-receipt__countdown {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255,255,255,0.14);
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+#nextScanBtn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: transparent;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 13px;
+    border: 1px solid var(--panel-edge);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    display: none;
+}
+#nextScanBtn:hover { border-color: var(--mint); color: var(--mint); }
 
 /* perforated tear line + barcode footer */
 .perforation {
