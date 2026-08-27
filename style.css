@@ -4811,6 +4811,52 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     box-shadow: 0 0 0 3px rgba(59, 107, 255, 0.18);
 }
 
+/* ==================== MOBILE FLOATING SEARCH BAR ====================
+   Sits on top of .dashboard__topbar's bottom border line, between the
+   welcome card and the stat cards. Desktop never sees this — the
+   original inline search bar in the topbar handles desktop. */
+.dashboard__mobile-search {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .dashboard__mobile-search {
+        display: flex;
+        align-items: center;
+        position: relative;
+        width: min(280px, 90%);
+        margin: -20px auto 32px;
+        background: #ffffff;
+        border-radius: 999px;
+        padding: 10px 16px 10px 40px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+        z-index: 10;
+    }
+
+    .dashboard__mobile-search-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #7a7a8c;
+        font-size: 0.85rem;
+        pointer-events: none;
+    }
+
+    .dashboard__search-input-mobile {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 16px; /* prevents mobile auto-zoom on focus */
+        color: #1a1a1a;
+    }
+
+    .dashboard__search-input-mobile::placeholder {
+        color: rgba(0, 0, 0, 0.45);
+    }
+}
+
 @media (max-width: 900px) {
     /* Keep the topbar as a single row — never wrap or reorder */
     body.dashboard-page .dashboard__topbar {
@@ -4857,32 +4903,8 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         z-index: 1150;
     }
 
-    /* Search collapses to icon-only, same slot, same order */
-    .dashboard__search-wrapper {
-        width: 34px;
-        height: 34px;
-        flex-shrink: 0;
-    }
-
-    .dashboard__search-input {
-        width: 34px;
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: transparent;
-        cursor: pointer;
-        font-size: 16px;
-    }
-
-    .dashboard__search-input::placeholder {
-        color: transparent;
-    }
-
-    .dashboard__search-icon {
-        left: 50%;
-        transform: translate(-50%, -50%);
-        pointer-events: none;
-        z-index: 2;
+     .dashboard__search-wrapper {
+        display: none;
     }
 
     .notif-wrap,
