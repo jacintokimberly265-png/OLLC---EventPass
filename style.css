@@ -4044,7 +4044,7 @@ body.dashboard-page .stat-card {
 }
 
     .home-events__grid.swiper .swiper-slide {
-        width: 78%;
+        width: 72%;
         opacity: 0.5;
         transition: opacity 0.3s ease;
     }

@@ -86,6 +86,7 @@ function initSwipers() {
                 grabCursor: true,
                 centeredSlides: true,
                 slidesPerView: "auto",
+                spaceBetween: 16,
                 coverflowEffect: {
                     rotate: 0,
                     stretch: 0,
@@ -104,6 +105,7 @@ function initSwipers() {
                 grabCursor: true,
                 centeredSlides: true,
                 slidesPerView: "auto",
+                spaceBetween: 16,
                 coverflowEffect: {
                     rotate: 0,
                     stretch: 0,
