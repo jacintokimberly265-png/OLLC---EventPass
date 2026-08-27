@@ -95,7 +95,14 @@ function initSwipers() {
                     slideShadows: false
                 },
                 pagination: { el: ongoingGrid.querySelector(".swiper-pagination"), clickable: true },
-                loop: false
+                loop: false,
+                // Tablet range (600–900px): pin the gap to 16px explicitly.
+                // Coverflow's perspective scaling shrinks inactive slides,
+                // which visually eats into spaceBetween at wider tablet
+                // widths — this keeps the gap consistent regardless.
+                breakpoints: {
+                    600: { spaceBetween: 16 }
+                }
             });
         }
         if (!upcomingSwiper && upcomingGrid && upcomingGrid.querySelector(".swiper-wrapper")) {
@@ -114,7 +121,10 @@ function initSwipers() {
                     slideShadows: false
                 },
                 pagination: { el: upcomingGrid.querySelector(".swiper-pagination"), clickable: true },
-                loop: false
+                loop: false,
+                breakpoints: {
+                    600: { spaceBetween: 16 }
+                }
             });
         }
     } else {
