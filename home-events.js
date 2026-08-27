@@ -46,7 +46,7 @@ function cardHTML(event) {
         <div class="swiper-slide">
             <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card" style="text-decoration:none;">
                 <div class="home-events__image">
-                    <img src="${event.image || 'images/logo-cropped.png'}" alt="${event.name || 'Event'}">
+                  <img src="${event.image || 'images/logo-cropped.png'}" alt="${event.name || 'Event'}" draggable="false">
                     <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
                 </div>
                 <div class="home-events__info">
