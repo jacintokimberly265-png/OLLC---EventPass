@@ -6183,7 +6183,7 @@ body.payment-success-page {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: #0d0d0d;
+    background: rgba(0, 0, 0, 0.35);
     border-radius: 8px;
     padding: 10px 16px;
     margin-bottom: 32px;
