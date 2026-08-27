@@ -2156,24 +2156,25 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 }
 
 .ollie-bubble-icon {
-    width: 1.4em;
-    height: 1.4em;
-    line-height: 1.4em;
-    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4f8cff 0%, #6c5ce7 100%);
+    box-shadow: 0 2px 8px rgba(76, 110, 245, 0.35);
+    transition: transform 0.15s ease;
 }
 
-.ollie-bubble-icon__bg {
-    color: #0d99ff;
-}
-
-.ollie-bubble-icon__robot {
-    color: #ffffff;
-    font-size: 0.5em;
-    top: 0.28em;
+.ollie-bubble-icon__img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    display: block;
 }
 
 #ollie-bubble:hover .ollie-bubble-icon { transform: scale(1.08); }
-.ollie-bubble-icon { transition: transform 0.15s ease; }
 
 #ollie-window {
     position: fixed;
