@@ -12,46 +12,59 @@
     var cards = Array.prototype.slice.call(track.children);
     if (cards.length === 0) return;
 
-    // Returns how far the track can actually scroll. On viewports where
-    // more than one card fits (tablet/desktop), this is LESS than
-    // (cards.length - 1) * cardStep, so dot position/click targets must be
-    // based on this real range — not a fixed per-card step — or the last
-    // dot(s) become unreachable and clicking them stalls before the final
-    // card reaches the start edge.
+    var dots = [];
+
+    // Distance of one real scroll step: one card's width + the track gap.
+    function cardStep() {
+        return cards[0].getBoundingClientRect().width + 20;
+    }
+
+    // How far the track can actually scroll.
     function maxScroll() {
         return track.scrollWidth - track.clientWidth;
     }
 
-    // Build one dot per card. Clicking a dot scrolls to that dot's
-    // proportional position within the real scrollable range, so the last
-    // dot always lands at true max scroll (last card fully in view) instead
-    // of stopping short.
-    cards.forEach(function (_, i) {
-        var dot = document.createElement('button');
-        dot.type = 'button';
-        dot.className = 'features__dot';
-        dot.setAttribute('aria-label', 'Go to feature ' + (i + 1));
-        dot.addEventListener('click', function () {
-            var max = maxScroll();
-            var target = (max <= 0 || cards.length === 1)
-                ? 0
-                : (i / (cards.length - 1)) * max;
-            track.scrollTo({ left: target, behavior: 'smooth' });
-        });
-        dotsWrap.appendChild(dot);
-    });
-    var dots = Array.prototype.slice.call(dotsWrap.children);
+    // How many distinct "pages" exist right now. This is NOT cards.length —
+    // when more than one card fits on screen (tablet/desktop), fewer scroll
+    // steps exist than there are cards, so dots must match steps, not cards,
+    // or one swipe (one card step) skips past multiple dots.
+    function stepCount() {
+        var max = maxScroll();
+        var step = cardStep();
+        if (max <= 0 || step <= 0) return 1;
+        return Math.round(max / step) + 1;
+    }
+
+    // Rebuild the dots to match the current step count. Called on resize
+    // too, since how many cards fit (and therefore how many steps exist)
+    // changes between mobile/tablet/desktop.
+    function rebuildDots() {
+        var count = stepCount();
+        if (dots.length === count) return; // already correct, avoid flicker
+
+        dotsWrap.innerHTML = '';
+        dots = [];
+        for (var i = 0; i < count; i++) {
+            (function (i) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'features__dot';
+                dot.setAttribute('aria-label', 'Go to feature ' + (i + 1));
+                dot.addEventListener('click', function () {
+                    var target = Math.min(i * cardStep(), maxScroll());
+                    track.scrollTo({ left: target, behavior: 'smooth' });
+                });
+                dotsWrap.appendChild(dot);
+                dots.push(dot);
+            })(i);
+        }
+    }
 
     function updateUI() {
-        var max = maxScroll();
-        var activeIndex;
-        if (max <= 0 || cards.length === 1) {
-            activeIndex = 0;
-        } else {
-            // Map current scroll position proportionally across all dots,
-            // rather than assuming one card-width = one dot step.
-            activeIndex = Math.round((track.scrollLeft / max) * (cards.length - 1));
-        }
+        rebuildDots();
+        var step = cardStep();
+        var activeIndex = step > 0 ? Math.round(track.scrollLeft / step) : 0;
+        activeIndex = Math.max(0, Math.min(activeIndex, dots.length - 1));
         dots.forEach(function (dot, i) {
             dot.classList.toggle('is-active', i === activeIndex);
         });
