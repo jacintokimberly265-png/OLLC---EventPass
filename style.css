@@ -3286,7 +3286,7 @@ body.event-details-page .nav-back {
 
 .ticket__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(140px, 180px);
+    grid-template-columns: 1fr; /* always stacked: details, then QR below — same as mobile, at every screen size */
     gap: 16px;
     align-items: center;
 }
@@ -3348,10 +3348,6 @@ body.event-details-page .nav-back {
            screens instead of enforcing the 340px desktop/tablet floor,
            which would otherwise cause horizontal overflow on phones. */
         grid-template-columns: minmax(0, 320px);
-    }
-
-    .ticket__grid {
-        grid-template-columns: 1fr;
     }
 
     .ticket__card {
