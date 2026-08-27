@@ -328,7 +328,7 @@ body.dashboard-page .sidebar {
     top: 0;
     height: 100vh;
     overflow-y: auto; /* only kicks in if sidebar content itself gets too tall */
-    background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
+    background: linear-gradient(180deg, #050a30 0%, #000c66 100%);
     padding: 28px 20px;
 }
 
@@ -3589,7 +3589,7 @@ body.dashboard-page .stat-card {
 
 
   body.dashboard-page .sidebar {
-        background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
+        background: linear-gradient(180deg, #050a30 0%, #000c66 100%);
         border-right: none;
     }
 
