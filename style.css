@@ -1001,6 +1001,7 @@ body.profile-page {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
+  background: var(--bg-top, #070B33); /* fallback fill — guarantees navy even if the flex chain below can't fully stretch on a given viewport */
   display: flex;
   flex-direction: column;
 }
@@ -1020,6 +1021,7 @@ body.profile-page {
   flex: 1;
   display: flex;
   flex-direction: column;
+  background: var(--bg-top, #070B33); /* fallback fill, same reasoning as .profile */
 }
 
 /* Target Single Container Card */
@@ -1037,6 +1039,7 @@ body.profile-page {
   flex-direction: column;
   flex: 1;
   width: 100%;
+  min-height: 100%; /* extra floor in addition to flex: 1, in case flex-basis alone falls short */
   position: relative;
   padding-top: 0;
 }
