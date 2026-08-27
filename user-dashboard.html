@@ -93,6 +93,13 @@
             </div>
         </div>
 
+        <!-- Floating mobile-only search bar: overlaps the topbar's bottom
+             border line instead of squeezing into the fixed header row -->
+        <div class="dashboard__mobile-search" id="mobileSearchBar">
+            <i class="fa-solid fa-magnifying-glass dashboard__mobile-search-icon"></i>
+            <input type="text" id="dashboardSearchMobile" class="dashboard__search-input-mobile" placeholder="Search events..." autocomplete="off" name="event-search-query-mobile">
+        </div>
+
         <section class="stats">
             <div class="stat-card">
                 <h3 id="activeTicketsCount">0</h3>
@@ -197,11 +204,7 @@
 <script src="features-carousel.js"></script>
 <script>
     (function () {
-        var searchInput = document.getElementById('dashboardSearch');
-        if (!searchInput) return;
-
-        function goToBrowseEvents() {
-            var term = searchInput.value.trim();
+        function goToBrowseEvents(term) {
             var url = 'browse-events.html';
             if (term) {
                 url += '?search=' + encodeURIComponent(term);
@@ -209,11 +212,25 @@
             window.location.href = url;
         }
 
-        searchInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                goToBrowseEvents();
-            }
-        });
+        // Desktop search bar (in the topbar)
+        var searchInput = document.getElementById('dashboardSearch');
+        if (searchInput) {
+            searchInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    goToBrowseEvents(searchInput.value.trim());
+                }
+            });
+        }
+
+        // Mobile floating search bar (overlapping the divider line)
+        var searchInputMobile = document.getElementById('dashboardSearchMobile');
+        if (searchInputMobile) {
+            searchInputMobile.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    goToBrowseEvents(searchInputMobile.value.trim());
+                }
+            });
+        }
     })();
 
     (function () {
