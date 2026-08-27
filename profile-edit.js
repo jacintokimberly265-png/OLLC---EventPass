@@ -1,10 +1,9 @@
-import { auth, db } from './firebase-config.js';
 import {
+    auth,
+    db,
     onAuthStateChanged,
     signOut,
-    deleteUser
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import {
+    deleteUser,
     doc,
     getDoc,
     setDoc,
@@ -13,7 +12,7 @@ import {
     query,
     where,
     getDocs
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+} from './firebase-config.js';
 
 // ---- DOM refs ----
 const profileAvatar = document.getElementById('profileAvatar');
