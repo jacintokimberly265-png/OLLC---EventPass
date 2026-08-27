@@ -4890,6 +4890,17 @@ body.dashboard-page .dashboard__topbar {
     gap: 16px;
 }
 
+/* Hide notification bell + chatbot icon on My Tickets and Browse Events
+   for desktop/iPad Pro (>900px) only. Mobile is untouched — at
+   max-width:900px, .dashboard__topbar-right gets pinned into the fixed
+   mobile topbar by the rule below regardless of this. */
+@media (min-width: 901px) {
+    .mytickets .page-topbar .dashboard__topbar-right,
+    .events .page-topbar .dashboard__topbar-right {
+        display: none;
+    }
+}
+
 @media (max-width: 900px) {
     /* Keep the topbar as a single row — never wrap or reorder */
     body.dashboard-page .dashboard__topbar {
