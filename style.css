@@ -5725,11 +5725,47 @@ body.payment-success-page {
    Extracted from an inline <style> block that lived in the page head. */
 
 .payhist { max-width: 900px; }
+
+/* "Payment History" heading — was inheriting the default dark text
+   color, which is nearly invisible on .dashboard__content's navy
+   background. Gave it breathing room below before the summary cards. */
+.payhist--embedded .page-topbar {
+    margin-bottom: 28px;
+}
+.payhist--embedded .page-topbar h1 {
+    color: #ffffff;
+    font-size: 26px;
+    margin: 0;
+}
+
 .payhist__summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 16px;
     margin-bottom: 24px;
+}
+
+/* On narrow phones the container is too tight to fit two 160px
+   columns, so auto-fit collapses to one full-width column and the
+   cards balloon in size. Force the compact two-column layout (same
+   proportions as the tablet/desktop view) and scale text/padding
+   down to match. */
+@media (max-width: 600px) {
+    .payhist__summary {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+    .payhist__summary-card {
+        padding: 12px 14px;
+    }
+    .payhist__summary-card .label {
+        font-size: 10.5px;
+        margin-bottom: 4px;
+    }
+    .payhist__summary-card .value {
+        font-size: 16px;
+    }
 }
 .payhist__summary-card {
     background: #fff;
