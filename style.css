@@ -4871,6 +4871,7 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         background: transparent;
         color: transparent;
         cursor: pointer;
+        font-size: 16px;
     }
 
     .dashboard__search-input::placeholder {
