@@ -3472,9 +3472,10 @@ body.event-details-page .nav-back {
     }
 
     body.dashboard-page .dashboard__content {
-        height: auto;
-        overflow-y: visible;
-    }
+    height: auto;
+    overflow-y: visible;
+    padding-top: 76px;
+}
 
         body.dashboard-page .dashboard__container {
         height: auto;
