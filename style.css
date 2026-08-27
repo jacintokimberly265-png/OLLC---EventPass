@@ -2138,25 +2138,42 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
 
 /*----Ollie Chatbot---*/
 
+.ollie-toggle-btn {
+    background: none;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    position: relative;
+}
+
 #ollie-bubble {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: #2be6a4;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-    z-index: 9999;
-    font-size: 26px;
-    border: none;
-    transition: transform 0.15s ease;
 }
-#ollie-bubble:hover { transform: scale(1.05); }
+
+.ollie-bubble-icon {
+    width: 1.4em;
+    height: 1.4em;
+    line-height: 1.4em;
+    font-size: 18px;
+}
+
+.ollie-bubble-icon__bg {
+    color: #0d99ff;
+}
+
+.ollie-bubble-icon__robot {
+    color: #ffffff;
+    font-size: 0.5em;
+    top: 0.28em;
+}
+
+#ollie-bubble:hover .ollie-bubble-icon { transform: scale(1.08); }
+.ollie-bubble-icon { transition: transform 0.15s ease; }
 
 #ollie-window {
     position: fixed;
@@ -2189,6 +2206,10 @@ body.dashboard-page .profile__container { max-width: 1100px; padding: 0; margin:
     color: #f2f3fb;
     font-weight: 600;
     font-size: 14px;
+}
+#ollie-header .title .ollie-header-icon {
+    color: #2be6a4;
+    margin-right: 4px;
 }
 #ollie-header .close-btn {
     background: none;
@@ -4810,7 +4831,8 @@ body.dashboard-page .dashboard__topbar {
     }
 
     .notif-wrap,
-    .icon-toggle-btn {
+    .icon-toggle-btn,
+    .ollie-toggle-btn {
         flex-shrink: 0;
     }
 

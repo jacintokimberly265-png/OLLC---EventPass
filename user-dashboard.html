@@ -76,6 +76,12 @@
                         </div>
                     </div>
                 </div>
+                <button type="button" id="ollie-bubble" class="ollie-toggle-btn" title="Chat with Ollie" aria-label="Chat with Ollie">
+                    <span class="fa-stack ollie-bubble-icon">
+                        <i class="fa-solid fa-comment fa-stack-2x ollie-bubble-icon__bg"></i>
+                        <i class="fa-solid fa-robot fa-stack-1x ollie-bubble-icon__robot"></i>
+                    </span>
+                </button>
             </div>
         </div>
 
@@ -162,11 +168,10 @@
 </div>
 
 <!-- ==================== OLLIE CHAT WIDGET ==================== -->
-<button id="ollie-bubble" aria-label="Chat with Ollie">💬</button>
 
 <div id="ollie-window">
     <div id="ollie-header">
-        <span class="title">💬 Ollie — OLLC EventPass</span>
+        <span class="title"><i class="fa-solid fa-comment ollie-header-icon"></i> Ollie — OLLC EventPass</span>
         <button class="close-btn" id="ollie-close">✕</button>
     </div>
     <div id="ollie-messages"></div>
