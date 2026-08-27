@@ -330,7 +330,6 @@ body.dashboard-page .sidebar {
     overflow-y: auto; /* only kicks in if sidebar content itself gets too tall */
     background: linear-gradient(180deg, #1c1650 0%, #130d38 100%);
     padding: 28px 20px;
-    box-shadow: 4px 0 24px rgba(59, 107, 255, 0.35);
 }
 
 body.dashboard-page .sidebar__logo {
@@ -3599,7 +3598,7 @@ body.dashboard-page .stat-card {
     }
 
     body.dashboard-page .sidebar__logo-title {
-        color: #0c1374;
+        color: #ffffff;
     }
 
     body.dashboard-page .sidebar__nav a {
