@@ -117,7 +117,7 @@ function renderTicketCard(ticket) {
                 <p class="ticket__info">venue: ${escapeHtml(ticket.venue || "")}</p>
             </div>
             <div class="ticket__qr-block">
-                <img src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" width="500" height="500" loading="lazy" style="aspect-ratio: 1 / 1;">
+                <img class="ticket__qr-img" src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" loading="lazy">
                 <p class="ticket__qr-label">Scan at entry</p>
             </div>
         </div>
