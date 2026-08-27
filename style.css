@@ -2188,6 +2188,23 @@ body.ollie-page-body {
     padding-top: 0; /* this page has no fixed navbar, unlike the global body rule assumes */
 }
 
+/* Tablet and up: the card no longer fills the full width, so give the
+   leftover space on either side some soft brand-colored glow instead
+   of leaving it flat black. Colors match the existing send button
+   gradient (#4f8cff / #6c5ce7) and the user message bubble (#2be6a4).
+   Mobile is untouched — at phone widths there's no side space to fill. */
+@media (min-width: 768px) {
+    body.ollie-page-body {
+        background:
+            radial-gradient(circle at 12% 18%, rgba(79, 140, 255, 0.22), transparent 42%),
+            radial-gradient(circle at 88% 82%, rgba(108, 92, 231, 0.22), transparent 42%),
+            radial-gradient(circle at 90% 12%, rgba(43, 230, 164, 0.14), transparent 38%),
+            radial-gradient(circle at 10% 85%, rgba(79, 140, 255, 0.12), transparent 35%),
+            #0a0e1a;
+        background-attachment: fixed;
+    }
+}
+
 .ollie-page {
     max-width: 720px;
     margin: 0 auto;
