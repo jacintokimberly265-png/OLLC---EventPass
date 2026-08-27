@@ -2189,18 +2189,19 @@ body.ollie-page-body {
 }
 
 /* Tablet and up: the card no longer fills the full width, so give the
-   leftover space on either side some soft brand-colored glow instead
-   of leaving it flat black. Colors match the existing send button
-   gradient (#4f8cff / #6c5ce7) and the user message bubble (#2be6a4).
+   leftover space a decorative pattern instead of leaving it flat black.
+   Base color stays the same solid #0a0e1a used everywhere else on this
+   page — only a subtle repeating pattern of outlined rounded squares,
+   a thin dividing line, and a few dots is layered on top, tinted with
+   the site's existing blue/purple/mint accents (matches the send
+   button gradient #4f8cff/#6c5ce7 and the user bubble #2be6a4).
    Mobile is untouched — at phone widths there's no side space to fill. */
 @media (min-width: 768px) {
     body.ollie-page-body {
-        background:
-            radial-gradient(circle at 12% 18%, rgba(79, 140, 255, 0.22), transparent 42%),
-            radial-gradient(circle at 88% 82%, rgba(108, 92, 231, 0.22), transparent 42%),
-            radial-gradient(circle at 90% 12%, rgba(43, 230, 164, 0.14), transparent 38%),
-            radial-gradient(circle at 10% 85%, rgba(79, 140, 255, 0.12), transparent 35%),
-            #0a0e1a;
+        background-color: #0a0e1a;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Crect x='18' y='18' width='70' height='70' rx='14' fill='none' stroke='%234f8cff' stroke-opacity='0.16' stroke-width='1.5'/%3E%3Crect x='52' y='52' width='70' height='70' rx='14' fill='none' stroke='%236c5ce7' stroke-opacity='0.16' stroke-width='1.5'/%3E%3Crect x='132' y='14' width='42' height='42' rx='10' fill='none' stroke='%232be6a4' stroke-opacity='0.13' stroke-width='1.2'/%3E%3Cline x1='106' y1='0' x2='106' y2='220' stroke='%234f8cff' stroke-opacity='0.06' stroke-width='1'/%3E%3Ccircle cx='168' cy='150' r='1.4' fill='%236c5ce7' fill-opacity='0.3'/%3E%3Ccircle cx='180' cy='161' r='1.4' fill='%236c5ce7' fill-opacity='0.3'/%3E%3Ccircle cx='192' cy='172' r='1.4' fill='%236c5ce7' fill-opacity='0.3'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        background-size: 220px 220px;
         background-attachment: fixed;
     }
 }
