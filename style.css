@@ -4763,10 +4763,6 @@ body.dashboard-page .dashboard__topbar {
     gap: 20px;
 }
 
-
-body.dashboard-page .dashboard__topbar .sidebar__profile {
-    width: auto;
-}
 /* ============================================================
    DASHBOARD TOPBAR: compact search bar, styled after the
    index.html hero search but sized for the topbar row and
@@ -4924,10 +4920,6 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     .sidebar__profile-trigger {
         padding: 4px;
         gap: 0;
-    }
-
-    body.dashboard-page .dashboard__topbar .sidebar__profile-name {
-        display: none;
     }
 
     .sidebar__profile-avatar {
