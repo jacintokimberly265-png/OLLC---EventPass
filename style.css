@@ -3431,7 +3431,7 @@ body.event-details-page .nav-back {
     display: none;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 900px) {
 
     /* --- Mobile topbar (hamburger + logo), sits above everything --- */
     .mobile-topbar {
@@ -4696,7 +4696,7 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     box-shadow: 0 0 0 3px rgba(59, 107, 255, 0.18);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     /* Keep the topbar as a single row — never wrap or reorder */
     body.dashboard-page .dashboard__topbar {
         flex-wrap: nowrap;
@@ -4795,12 +4795,12 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         font-size: 13px;
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 900px) {
     body.dashboard-page .edit-profile-label {
         display: none;
     }
 }
-    @media (max-width: 768px) {
+    @media (max-width: 900px) {
     body.dashboard-page .sidebar__profile-chevron {
         display: none;
     }
