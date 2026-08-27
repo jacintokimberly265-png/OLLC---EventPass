@@ -3585,45 +3585,13 @@ body.dashboard-page .stat-card {
     body.dashboard-page .view-btn {
         width: 100%;
     }
-}
-
 
   body.dashboard-page .sidebar {
         background: linear-gradient(180deg, #050a30 0%, #000c66 100%);
         border-right: none;
+        box-shadow: 4px 0 24px rgba(59, 107, 255, 0.4);
     }
-
-    body.dashboard-page .sidebar__logo {
-        border-bottom-color: rgba(0, 0, 0, 0.1);
-    }
-
-    body.dashboard-page .sidebar__logo-title {
-        color: #ffffff;
-    }
-
-    body.dashboard-page .sidebar__nav a {
-        color: #1a1a2e;
-    }
-
-    body.dashboard-page .sidebar__nav a:hover {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-
-    body.dashboard-page .sidebar__profile-name {
-        color: #1a1a2e;
-    }
-
-    body.dashboard-page .sidebar__profile-chevron {
-        color: rgba(0, 0, 0, 0.5);
-    }
-
-    body.dashboard-page .sidebar__profile-trigger:hover {
-        background: rgba(0, 0, 0, 0.05);
-    }
-
-    body.dashboard-page .sidebar__close {
-        color: #1a1a2e;
-    }
+}
 
 @media screen and (max-width: 400px) {
     body.dashboard-page .stat-card {
