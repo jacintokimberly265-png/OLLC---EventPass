@@ -984,8 +984,24 @@ a{ color:inherit; text-decoration:none; }
 button{ font-family:inherit; cursor:pointer; }
 
 /* ==================== PROFILE PAGE ==================== */
+
+/* Navy background now fills the FULL viewport height (not just the
+   height of the card's content) on mobile, tablet, and desktop.
+   Using dvh as well as vh covers mobile browsers whose address bar
+   changes the visible viewport height. */
+body.profile-page {
+  background: var(--bg-top, #070B33);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 .profile { 
   padding: 40px 0 90px; 
+  box-sizing: border-box;
+  min-height: calc(100vh - 80px); /* 80px = fixed navbar space from body padding-top */
+  min-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
 }
 .profile__body {
   padding: 0 24px 28px;
@@ -998,6 +1014,10 @@ button{ font-family:inherit; cursor:pointer; }
   max-width: 1100px;
   margin: 0 auto;
   padding: 0 20px;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 @media (max-width: 600px) {
@@ -1008,7 +1028,9 @@ button{ font-family:inherit; cursor:pointer; }
 }
 
 /* Target Single Container Card */
-
+/* flex: 1 makes the card's own navy surface stretch to fill whatever
+   vertical space is left in .profile__container, instead of stopping
+   at its content height and exposing the page background beneath it. */
 .profile__card {
   background: var(--surface, #131a2e);
   border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
@@ -1017,6 +1039,7 @@ button{ font-family:inherit; cursor:pointer; }
   box-shadow: var(--shadow, 0 20px 50px rgba(0, 0, 0, 0.4));
   display: flex;
   flex-direction: column;
+  flex: 1;
   position: relative;
   padding-top: 0;
 }
