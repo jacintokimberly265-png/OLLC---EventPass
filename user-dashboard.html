@@ -52,6 +52,15 @@
     </aside>
 
     <main class="dashboard__content">
+        <a href="announcements.html" class="announce-ticker" id="announceTicker" aria-label="View all announcements">
+            <span class="announce-ticker__badge"><i class="fa-solid fa-bullhorn"></i></span>
+            <div class="announce-ticker__viewport">
+                <div class="announce-ticker__track" id="announceTickerTrack">
+                    <span class="announce-ticker__item">Loading announcements…</span>
+                </div>
+            </div>
+        </a>
+
         <div class="dashboard__topbar" id="home">
             <header class="dashboard__welcome">
                 <div class="dashboard__welcome-text">
@@ -94,6 +103,18 @@
             <div class="stat-card">
                 <h3 id="totalEventsCount">0</h3>
                 <p>Total Events</p>
+            </div>
+        </section>
+
+        <section class="news-feed" id="news-feed-section">
+            <div class="news-feed__header" style="display:flex; align-items:center; justify-content:space-between;">
+                <h2 style="color:#ffffff;">Latest Announcements</h2>
+                <a href="announcements.html" style="font-size:13px; font-weight:500; text-decoration:none; color:#ffd23f; display:flex; align-items:center; gap:6px;">
+                    View all <i class="fa-solid fa-arrow-right" style="font-size:11px;"></i>
+                </a>
+            </div>
+            <div class="news-feed__grid" id="newsFeedGrid">
+                <p class="news-feed__empty">Loading announcements...</p>
             </div>
         </section>
 
@@ -159,17 +180,6 @@
             </div>
         </section>
 
-        <section class="news-feed" id="news-feed-section">
-            <div class="news-feed__header" style="display:flex; align-items:center; justify-content:space-between;">
-                <h2>Latest Announcements</h2>
-                <a href="announcements.html" style="font-size:13px; font-weight:500; text-decoration:none; color:var(--text-accent, #14213d); display:flex; align-items:center; gap:6px;">
-                    View all <i class="fa-solid fa-arrow-right" style="font-size:11px;"></i>
-                </a>
-            </div>
-            <div class="news-feed__grid" id="newsFeedGrid">
-                <p class="news-feed__empty">Loading announcements...</p>
-            </div>
-        </section>
 
         <section class="recent-tickets">
             <h2>Your Upcoming Tickets</h2>
