@@ -4811,6 +4811,10 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     box-shadow: 0 0 0 3px rgba(59, 107, 255, 0.18);
 }
 
+.dashboard__search-wrapper {
+        display: none;
+    }
+
 /* ==================== MOBILE FLOATING SEARCH BAR ====================
    Sits on top of .dashboard__topbar's bottom border line, between the
    welcome card and the stat cards. Desktop never sees this — the
@@ -4819,7 +4823,7 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
     display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 600px) {
     .dashboard__mobile-search {
         display: flex;
         align-items: center;
@@ -4848,7 +4852,7 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         border: none;
         outline: none;
         background: transparent;
-        font-size: 16px; /* prevents mobile auto-zoom on focus */
+        font-size: 16px;
         color: #1a1a1a;
     }
 
@@ -4901,10 +4905,6 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         align-items: center;
         gap: 14px;
         z-index: 1150;
-    }
-
-     .dashboard__search-wrapper {
-        display: none;
     }
 
     .notif-wrap,
