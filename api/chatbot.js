@@ -41,8 +41,12 @@ if (!getApps().length) {
 const db = getFirestore();
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+// gemini-1.5-flash was fully shut down; gemini-2.5-flash has also started
+// throwing early 404s ahead of its official Oct 2026 retirement. Using
+// gemini-3.6-flash — the current stable, generally-available flash-tier
+// model — instead.
 const GEMINI_ENDPOINT =
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
