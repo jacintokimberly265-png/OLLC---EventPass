@@ -3230,11 +3230,15 @@ body.event-details-page .nav-back {
 }
 
 /* Container for Tickets */
+/* Grid + auto-fit + justify-content:center means the card(s) are always
+   centered as a group — 1 card on tablet, 2+ on wider desktop — instead
+   of sticking to the left edge with dead space on the right, which is
+   what happened with the old flex/justify-content:flex-start layout. */
 .ticket__container {
-    display: flex;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 420px));
+    justify-content: center;
     gap: 30px;
-    flex-wrap: wrap;
 }
 
 .ticket__card {
@@ -3242,9 +3246,7 @@ body.event-details-page .nav-back {
     color: #111727;
     padding: 20px;
     border-radius: 18px;
-    width: 28%;
-    min-width: 380px;
-    max-width: 420px;
+    width: 100%;
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.10);
     position: relative;
     overflow: hidden;
@@ -3341,6 +3343,13 @@ body.event-details-page .nav-back {
 
 
 @media (max-width: 760px) {
+    .ticket__container {
+        /* minmax(0, 320px) lets the single column shrink to fit narrow
+           screens instead of enforcing the 340px desktop/tablet floor,
+           which would otherwise cause horizontal overflow on phones. */
+        grid-template-columns: minmax(0, 320px);
+    }
+
     .ticket__grid {
         grid-template-columns: 1fr;
     }
