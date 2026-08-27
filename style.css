@@ -4054,6 +4054,13 @@ body.dashboard-page .stat-card {
         opacity: 1;
     }
 
+    /* Peeking (inactive) card's border was showing as a stray vertical
+       line at the edge of the visible sliver. Hide it until the card
+       becomes active. */
+    .home-events__grid.swiper .swiper-slide:not(.swiper-slide-active) .home-events__card {
+        border-color: transparent;
+    }
+
     .home-events__grid.swiper .swiper-pagination-bullet {
         background: var(--blue-1, #3B6BFF);
         opacity: 0.4;
