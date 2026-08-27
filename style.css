@@ -360,7 +360,7 @@ body.dashboard-page .sidebar__nav a.active {
 }
 
   body.dashboard-page .dashboard__content {
-    background: linear-gradient(160deg, #0d0a24 0%, #1a1440 50%, #0a1030 100%);
+    background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     flex-grow: 1;
     width: 100%;
     overflow-y: auto;
@@ -3571,6 +3571,44 @@ body.dashboard-page .stat-card {
         flex: 1 1 100%;
     }
 }
+
+ body.dashboard-page .sidebar {
+        background: #ffffff;
+        border-right: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    body.dashboard-page .sidebar__logo {
+        border-bottom-color: rgba(0, 0, 0, 0.1);
+    }
+
+    body.dashboard-page .sidebar__logo-title {
+        color: #0c1374;
+    }
+
+    body.dashboard-page .sidebar__nav a {
+        color: #1a1a2e;
+    }
+
+    body.dashboard-page .sidebar__nav a:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    body.dashboard-page .sidebar__profile-name {
+        color: #1a1a2e;
+    }
+
+    body.dashboard-page .sidebar__profile-chevron {
+        color: rgba(0, 0, 0, 0.5);
+    }
+
+    body.dashboard-page .sidebar__profile-trigger:hover {
+        background: rgba(0, 0, 0, 0.05);
+    }
+
+    body.dashboard-page .sidebar__close {
+        color: #1a1a2e;
+    }
+
 
 /* ==================== FEATURES CAROUSEL (dashboard home) ==================== */
 .features {
