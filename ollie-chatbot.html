@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ollie — OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/images/logo-cropped.png">
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+</head>
+<body class="ollie-page-body">
+
+<div class="ollie-page">
+    <header class="ollie-page__header">
+        <a href="user-dashboard.html" class="ollie-page__back" aria-label="Back to dashboard">
+            <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <div class="ollie-page__title">
+            <span class="ollie-bubble-icon ollie-page__title-icon">
+                <img src="/images/ollie-bot-icon.png" alt="" class="ollie-bubble-icon__img">
+            </span>
+            <span>Ollie — OLLC EventPass</span>
+        </div>
+    </header>
+
+    <div id="ollie-messages" class="ollie-page__messages"></div>
+
+    <div id="ollie-input-row" class="ollie-page__input-row">
+        <input type="text" id="ollie-input" placeholder="Ask Ollie anything...">
+        <button id="ollie-send">Send</button>
+    </div>
+</div>
+
+<script type="module" src="ollie-chat.js"></script>
+</body>
+</html>
