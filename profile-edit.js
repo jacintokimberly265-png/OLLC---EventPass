@@ -9,7 +9,7 @@ import {
     getDoc,
     setDoc,
     updateDoc,
-    collection,
+    collectionGroup,
     query,
     where,
     getDocs
@@ -89,8 +89,13 @@ function setAvatarDisplay(el, name, avatarUrl) {
 
 async function loadStats() {
     try {
-        const ticketsRef = collection(db, "tickets");
-        const q = query(ticketsRef, where("attendeeEmail", "==", currentUserData.email || currentUser.email));
+        // Tickets live in the "tickets" subcollection under each event doc
+        // (events/{eventId}/tickets), keyed by uid — same schema used by
+        // user-dashboard.js's loadTickets(). A top-level "tickets"
+        // collection matched by attendeeEmail doesn't exist in this schema,
+        // which is why these stats always showed 0 before.
+        const ticketsRef = collectionGroup(db, "tickets");
+        const q = query(ticketsRef, where("uid", "==", currentUser.uid));
         const snapshot = await getDocs(q);
 
         let total = 0, upcoming = 0, attended = 0;
@@ -101,7 +106,7 @@ async function loadStats() {
             total++;
             if (t.status === 'used') {
                 attended++;
-            } else if (t.status === 'issued' && t.eventDateTime && t.eventDateTime.toDate && t.eventDateTime.toDate() >= now) {
+            } else if (t.status === 'issued' && t.eventDate && t.eventDate.toDate && t.eventDate.toDate() >= now) {
                 upcoming++;
             }
         });
