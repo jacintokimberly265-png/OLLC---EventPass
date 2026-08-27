@@ -4815,13 +4815,16 @@ body.dashboard-page .dashboard__topbar .sidebar__profile {
         display: none;
     }
 
+    @media (max-width: 600px) {
+    .dashboard__search-wrapper {
+        display: none;
+    }
+}
+
 /* ==================== MOBILE FLOATING SEARCH BAR ====================
    Sits on top of .dashboard__topbar's bottom border line, between the
    welcome card and the stat cards. Desktop never sees this — the
    original inline search bar in the topbar handles desktop. */
-.dashboard__mobile-search {
-    display: none;
-}
 
 @media (max-width: 600px) {
     .dashboard__mobile-search {

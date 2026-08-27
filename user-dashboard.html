@@ -212,15 +212,6 @@
             window.location.href = url;
         }
 
-        // Desktop search bar (in the topbar)
-        var searchInput = document.getElementById('dashboardSearch');
-        if (searchInput) {
-            searchInput.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    goToBrowseEvents(searchInput.value.trim());
-                }
-            });
-        }
 
         // Mobile floating search bar (overlapping the divider line)
         var searchInputMobile = document.getElementById('dashboardSearchMobile');
