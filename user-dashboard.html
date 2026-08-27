@@ -59,10 +59,6 @@
                 </div>
             </header>
             <div class="dashboard__topbar-right">
-                <div class="dashboard__search-wrapper">
-                    <i class="fa-solid fa-magnifying-glass dashboard__search-icon"></i>
-                    <input type="text" id="dashboardSearch" class="dashboard__search-input" placeholder="Search events..." autocomplete="off" name="event-search-query">
-                </div>
                 <div class="notif-wrap" style="position: relative;">
                     <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
                         <i class="fa-solid fa-bell"></i>
@@ -81,13 +77,6 @@
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- Floating mobile-only search bar: overlaps the topbar's bottom
-             border line instead of squeezing into the fixed header row -->
-        <div class="dashboard__mobile-search" id="mobileSearchBar">
-            <i class="fa-solid fa-magnifying-glass dashboard__mobile-search-icon"></i>
-            <input type="text" id="dashboardSearchMobile" class="dashboard__search-input-mobile" placeholder="Search events..." autocomplete="off" name="event-search-query-mobile">
         </div>
 
         <section class="stats">
@@ -193,27 +182,6 @@
 <script type="module" src="home-events.js"></script>
 <script src="features-carousel.js"></script>
 <script>
-    (function () {
-        function goToBrowseEvents(term) {
-            var url = 'browse-events.html';
-            if (term) {
-                url += '?search=' + encodeURIComponent(term);
-            }
-            window.location.href = url;
-        }
-
-
-        // Mobile floating search bar (overlapping the divider line)
-        var searchInputMobile = document.getElementById('dashboardSearchMobile');
-        if (searchInputMobile) {
-            searchInputMobile.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    goToBrowseEvents(searchInputMobile.value.trim());
-                }
-            });
-        }
-    })();
-
     (function () {
         const CHATBOT_ENDPOINT = "https://ollc-eventpass.vercel.app/api/chatbot";
 

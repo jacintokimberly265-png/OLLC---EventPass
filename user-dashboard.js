@@ -20,7 +20,6 @@ const notifBell = document.getElementById('notifBell');
 const notifBadge = document.getElementById('notifBadge');
 const notifDropdown = document.getElementById('notifDropdown');
 const notifList = document.getElementById('notifList');
-const dashboardSearch = document.getElementById('dashboardSearch');
 
 let currentAuthUser = null;
 let currentUserData = null;
@@ -225,21 +224,4 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str || '';
   return div.innerHTML;
-}
-
-// NOTE: this is the single source of truth for the "Enter in search box ->
-// go to browse-events.html?search=..." behavior. user-dashboard.html also
-// has an inline <script> block that does the exact same thing on the same
-// #dashboardSearch element — remove that inline block so this listener
-// isn't attached twice. Right now both fire on every Enter keypress with
-// an identical resulting URL, so it's harmless today, but it's duplicate
-// logic that will silently drift out of sync if either copy is ever
-// edited without the other.
-if (dashboardSearch) {
-  dashboardSearch.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const term = dashboardSearch.value.trim();
-    const url = term ? `browse-events.html?search=${encodeURIComponent(term)}` : 'browse-events.html';
-    window.location.href = url;
-  });
 }
