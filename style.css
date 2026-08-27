@@ -2185,6 +2185,7 @@ html, body.ollie-page-body {
 body.ollie-page-body {
     background: #0a0e1a;
     font-family: 'Inter', sans-serif;
+    padding-top: 0; /* this page has no fixed navbar, unlike the global body rule assumes */
 }
 
 .ollie-page {
