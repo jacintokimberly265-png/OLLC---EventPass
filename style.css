@@ -993,13 +993,14 @@ body.profile-page {
   background: var(--bg-top, #070B33);
   min-height: 100vh;
   min-height: 100dvh;
+  padding-top: 0; /* override the global 80px navbar reserve — nothing sits above the card on this page */
 }
 
 .profile { 
-  padding: 40px 0 90px; 
+  padding: 0 0 90px; /* top padding removed so the card starts at the very top edge */
   box-sizing: border-box;
-  min-height: calc(100vh - 80px); /* 80px = fixed navbar space from body padding-top */
-  min-height: calc(100dvh - 80px);
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
