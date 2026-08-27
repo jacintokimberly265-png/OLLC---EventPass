@@ -34,6 +34,9 @@
     <button class="sidebar__toggle" id="sidebarToggle" aria-label="Open menu">
         <i class="fa-solid fa-bars"></i>
     </button>
+    <span class="mobile-topbar__logo-icon">
+        <img src="images/logo-cropped.png" class="mobile-topbar__logo-img" alt="OLLC EventPass logo">
+    </span>
     <span class="mobile-topbar__logo">OLLC EventPass</span>
 </div>
 
@@ -68,7 +71,33 @@
 
     <main class="dashboard__content">
         <section class="events events--embedded events--browse">
-           <h1 class="events__title">Explore Events</h1>
+           <div class="page-topbar">
+               <h1 class="events__title">Explore Events</h1>
+               <div class="dashboard__topbar-right">
+                   <div class="notif-wrap" style="position: relative;">
+                       <button type="button" id="notifBell" class="icon-toggle-btn" title="Notifications" aria-label="View notifications">
+                           <i class="fa-solid fa-bell"></i>
+                           <span class="notif-badge" id="notifBadge" style="display:none;"></span>
+                       </button>
+
+                       <div id="notifDropdown" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:280px; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #e5e5e5; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:50; text-align:left;">
+                           <div style="padding:10px 14px; font-weight:600; font-size:13px; border-bottom:1px solid #eee;">
+                               Notifications
+                           </div>
+                           <div id="notifList">
+                               <div style="padding:16px 14px; font-size:13px; color:var(--text-faint);">
+                                   Loading…
+                               </div>
+                           </div>
+                       </div>
+                   </div>
+                   <a href="ollie-chatbot.html" id="ollie-bubble" class="ollie-toggle-btn" title="Chat with Ollie" aria-label="Chat with Ollie">
+                       <span class="ollie-bubble-icon">
+                           <img src="/images/ollie-bot-icon.png" alt="" class="ollie-bubble-icon__img">
+                       </span>
+                   </a>
+               </div>
+           </div>
             <!-- Full view: image + name + description + Details button -->
             <div class="events__container" data-events-mount="full"></div>
         </section>

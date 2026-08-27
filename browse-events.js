@@ -10,6 +10,7 @@ import {
     orderBy,
     getDocs
 } from './firebase-config.js';
+import { initNotifications } from './notifications.js';
 
 let scriptJsLoaded = false;
 
@@ -20,7 +21,8 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
-    await loadSidebarProfile(user);
+    const userData = await loadSidebarProfile(user);
+    initNotifications(user, userData);
 
     // Load events, THEN load script.js so it renders against real data
     await loadEvents();
@@ -49,8 +51,11 @@ async function loadSidebarProfile(user) {
         }
         if (nameEl) nameEl.textContent = data.name || 'User';
         if (sectionEl) sectionEl.textContent = data.course || 'Student';
+
+        return data;
     } catch (err) {
         console.error("Failed to load sidebar profile:", err);
+        return {};
     }
 }
 

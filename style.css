@@ -4848,6 +4848,20 @@ body.dashboard-page .dashboard__topbar {
     gap: 20px;
 }
 
+/* Lightweight header row for pages that need a title with the
+   notification bell + chatbot icon on the right, without the purple
+   "Welcome back" banner styling that .dashboard__welcome carries.
+   Used on My Tickets and Browse Events to match the Dashboard's icons.
+   Note: .dashboard__topbar-right already gets pinned into the mobile
+   topbar via position:fixed at <=900px (see below), regardless of
+   this wrapper — this class only affects the desktop/tablet layout. */
+.page-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
 @media (max-width: 900px) {
     /* Keep the topbar as a single row — never wrap or reorder */
     body.dashboard-page .dashboard__topbar {

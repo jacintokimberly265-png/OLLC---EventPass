@@ -10,6 +10,7 @@ import {
     orderBy,
     getDocs
 } from './firebase-config.js';
+import { initNotifications } from './notifications.js';
 
 // This file reuses your shared firebase-config.js (same as
 // browse-events.js) instead of re-initializing Firebase with placeholder
@@ -24,8 +25,9 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
-    loadSidebarProfile(user);
+    const userData = await loadSidebarProfile(user);
     loadTickets(user);
+    initNotifications(user, userData);
 });
 
 async function loadSidebarProfile(user) {
@@ -50,8 +52,11 @@ async function loadSidebarProfile(user) {
         }
         if (nameEl) nameEl.textContent = data.name || 'User';
         if (sectionEl) sectionEl.textContent = data.course || 'Student';
+
+        return data;
     } catch (err) {
         console.error("Failed to load sidebar profile:", err);
+        return {};
     }
 }
 
