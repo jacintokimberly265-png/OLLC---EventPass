@@ -21,6 +21,9 @@ let cachedEvents = null; // avoid refetching every toggle click
 // anything, so the button did nothing but swap its own label).
 const COLLAPSED_LIMIT = 3;
 
+let ongoingSwiper = null;
+let upcomingSwiper = null;
+
 function formatDate(eventDate) {
     if (!eventDate) return "TBA";
     const date = eventDate?.toDate ? eventDate.toDate() : new Date(eventDate);
@@ -36,23 +39,23 @@ function statusLabel(status) {
     return status === "active" ? "Ongoing" : "Upcoming";
 }
 
-function cardHTML(event,) {
+function cardHTML(event) {
     const dateStr = formatDate(event.eventDate);
-    
 
     return `
-         <div class="swiper-slide">
+        <div class="swiper-slide">
             <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card" style="text-decoration:none;">
                 <div class="home-events__image">
                     <img src="${event.image || 'images/logo-cropped.png'}" alt="${event.name || 'Event'}">
                     <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
                 </div>
-            <div class="home-events__info">
-                <h3 class="home-events__title">${event.name || "Untitled Event"}</h3>
-                <p class="home-events__meta"><i class="fa-solid fa-calendar-days"></i> ${dateStr}</p>
-                <p class="home-events__meta"><i class="fa-solid fa-location-dot"></i> ${event.venue || event.location || "TBA"}</p>
-            </div>
-        </a>
+                <div class="home-events__info">
+                    <h3 class="home-events__title">${event.name || "Untitled Event"}</h3>
+                    <p class="home-events__meta"><i class="fa-solid fa-calendar-days"></i> ${dateStr}</p>
+                    <p class="home-events__meta"><i class="fa-solid fa-location-dot"></i> ${event.venue || event.location || "TBA"}</p>
+                </div>
+            </a>
+        </div>
     `;
 }
 
@@ -64,15 +67,61 @@ function renderGrid(container, events, btn) {
         return;
     }
 
-      container.innerHTML = `
+    container.innerHTML = `
         <div class="swiper-wrapper">
-            ${events.map((e, i) => cardHTML(e, i, COLLAPSED_LIMIT)).join("")}
+            ${events.map((e) => cardHTML(e)).join("")}
         </div>
         <div class="swiper-pagination"></div>
     `;
 }
 
-initSwipers();
+function initSwipers() {
+    const isMobile = window.matchMedia("(max-width: 900px)").matches;
+
+    if (isMobile) {
+        if (!ongoingSwiper && ongoingGrid && ongoingGrid.querySelector(".swiper-wrapper")) {
+            ongoingGrid.classList.add("swiper");
+            ongoingSwiper = new Swiper(ongoingGrid, {
+                effect: "coverflow",
+                grabCursor: true,
+                centeredSlides: true,
+                slidesPerView: "auto",
+                coverflowEffect: {
+                    rotate: 0,
+                    stretch: 0,
+                    depth: 100,
+                    modifier: 1.5,
+                    slideShadows: false
+                },
+                pagination: { el: ongoingGrid.querySelector(".swiper-pagination"), clickable: true },
+                loop: false
+            });
+        }
+        if (!upcomingSwiper && upcomingGrid && upcomingGrid.querySelector(".swiper-wrapper")) {
+            upcomingGrid.classList.add("swiper");
+            upcomingSwiper = new Swiper(upcomingGrid, {
+                effect: "coverflow",
+                grabCursor: true,
+                centeredSlides: true,
+                slidesPerView: "auto",
+                coverflowEffect: {
+                    rotate: 0,
+                    stretch: 0,
+                    depth: 100,
+                    modifier: 1.5,
+                    slideShadows: false
+                },
+                pagination: { el: upcomingGrid.querySelector(".swiper-pagination"), clickable: true },
+                loop: false
+            });
+        }
+    } else {
+        if (ongoingSwiper) { ongoingSwiper.destroy(true, true); ongoingSwiper = null; ongoingGrid.classList.remove("swiper"); }
+        if (upcomingSwiper) { upcomingSwiper.destroy(true, true); upcomingSwiper = null; upcomingGrid.classList.remove("swiper"); }
+    }
+}
+
+window.addEventListener("resize", initSwipers);
 
 async function fetchEvents() {
     if (cachedEvents) return cachedEvents;
@@ -113,61 +162,12 @@ async function loadSplitView() {
 
         renderGrid(ongoingGrid, ongoing, document.getElementById("ongoingViewAllBtn"));
         renderGrid(upcomingGrid, upcoming, document.getElementById("upcomingViewAllBtn"));
+
+        initSwipers();
     } catch (err) {
         console.error("Failed to load home events:", err);
         if (ongoingGrid) ongoingGrid.innerHTML = `<p class="home-events__empty">Unable to load events right now.</p>`;
         if (upcomingGrid) upcomingGrid.innerHTML = `<p class="home-events__empty">Unable to load events right now.</p>`;
-    }
-}
-
-window.addEventListener("resize", initSwipers);
-
-let ongoingSwiper = null;
-let upcomingSwiper = null;
-
-function initSwipers() {
-    const isMobile = window.matchMedia("(max-width: 900px)").matches;
-
-    if (isMobile) {
-        if (!ongoingSwiper && ongoingGrid) {
-            ongoingGrid.classList.add("swiper");
-            ongoingSwiper = new Swiper(ongoingGrid, {
-                effect: "coverflow",
-                grabCursor: true,
-                centeredSlides: true,
-                slidesPerView: "auto",
-                coverflowEffect: {
-                    rotate: 0,
-                    stretch: 0,
-                    depth: 100,
-                    modifier: 1.5,
-                    slideShadows: false
-                },
-                pagination: { el: ongoingGrid.querySelector(".swiper-pagination"), clickable: true },
-                loop: false
-            });
-        }
-        if (!upcomingSwiper && upcomingGrid) {
-            upcomingGrid.classList.add("swiper");
-            upcomingSwiper = new Swiper(upcomingGrid, {
-                effect: "coverflow",
-                grabCursor: true,
-                centeredSlides: true,
-                slidesPerView: "auto",
-                coverflowEffect: {
-                    rotate: 0,
-                    stretch: 0,
-                    depth: 100,
-                    modifier: 1.5,
-                    slideShadows: false
-                },
-                pagination: { el: upcomingGrid.querySelector(".swiper-pagination"), clickable: true },
-                loop: false
-            });
-        }
-    } else {
-        if (ongoingSwiper) { ongoingSwiper.destroy(true, true); ongoingSwiper = null; ongoingGrid.classList.remove("swiper"); }
-        if (upcomingSwiper) { upcomingSwiper.destroy(true, true); upcomingSwiper = null; upcomingGrid.classList.remove("swiper"); }
     }
 }
 

@@ -4016,11 +4016,7 @@ body.dashboard-page .stat-card {
 /* Mobile: both Ongoing and Upcoming Events collapsed views show only
    the first event. Desktop keeps the default COLLAPSED_LIMIT (3)
    behavior via the --extra class above. */
-@media (max-width: 900px) {
-    .home-events__grid--collapsed .home-events__card:nth-child(n + 2) {
-        display: none;
-    }
-}
+
 @media (max-width: 600px) {
     .home-events__subrow {
         flex-wrap: wrap;
@@ -4039,7 +4035,13 @@ body.dashboard-page .stat-card {
     .home-events__grid.swiper {
         overflow: visible;
         padding: 20px 0 36px;
+    }  
+
+    @media (max-width: 900px) {
+    .home-events__viewall {
+        display: none;
     }
+}
 
     .home-events__grid.swiper .swiper-slide {
         width: 78%;
@@ -4060,6 +4062,18 @@ body.dashboard-page .stat-card {
         opacity: 1;
     }
 }
+ /* Desktop (non-swiper): unwrap the Swiper markup so cards go back
+   to being direct grid items, exactly like before Swiper was added. */
+.home-events__grid:not(.swiper) .swiper-wrapper,
+.home-events__grid:not(.swiper) .swiper-slide {
+    display: contents;
+}
+
+.home-events__grid:not(.swiper) .swiper-pagination {
+    display: none;
+}
+
+
 /* ============================================================
    EMBEDDED EVENT DETAILS CARD (dashboard/sidebar layout)
    Redesigned to match the self-contained rounded "ticket card"
