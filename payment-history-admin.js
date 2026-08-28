@@ -124,7 +124,23 @@ function renderStats(payments) {
 // ---------------------------------------------------------------------------
 // TABLE — filter + search applied client-side against allPayments, same
 // pattern as admin-dashboard.js's events table.
+//
+// Filter chip semantics: "Paid" means any payment that actually went
+// through and wasn't refunded — that includes tickets already checked
+// in (status: 'used'), not just unscanned ones (status: 'issued').
+// "Used" further narrows that down to the checked-in subset. So a
+// checked-in ticket correctly shows under "All", "Paid", AND "Used" —
+// these tabs are lenses on the data, not mutually-exclusive buckets.
+// (Also normalized to lowercase/trimmed here as a defensive guard
+// against any stray casing/whitespace in the status field.)
 // ---------------------------------------------------------------------------
+function matchesFilter(payment, filter) {
+  const status = (payment.status || "issued").toLowerCase().trim();
+  if (filter === "all") return true;
+  if (filter === "issued") return status !== "void"; // "Paid" tab: anything not refunded
+  return status === filter; // "used" and "void" stay exact matches
+}
+
 function renderTable() {
   const tbody = document.getElementById("paymentsTableBody");
   if (!tbody) return;
@@ -132,7 +148,7 @@ function renderTable() {
   let filtered = allPayments;
 
   if (currentFilter !== "all") {
-    filtered = filtered.filter((p) => (p.status || "issued") === currentFilter);
+    filtered = filtered.filter((p) => matchesFilter(p, currentFilter));
   }
 
   if (currentSearch) {
@@ -226,7 +242,7 @@ function wireExport() {
     let rows = allPayments;
 
     if (currentFilter !== "all") {
-      rows = rows.filter((p) => (p.status || "issued") === currentFilter);
+      rows = rows.filter((p) => matchesFilter(p, currentFilter));
     }
     if (currentSearch) {
       const s = currentSearch.toLowerCase();
