@@ -172,6 +172,13 @@ module.exports = async (req, res) => {
             uid,
             attendeeName,
             attendeeEmail,
+            // scan-ticket.js's transaction success response reads
+            // ticket.attendee_name / ticket.event_name (snake_case) —
+            // without these mirrors that response field is always
+            // undefined. Same dual-field pattern paymongo-webhook.js
+            // already uses for cross-consumer compatibility.
+            attendee_name: attendeeName,
+            event_name: event.name || '',
             status: 'issued',           // 'issued' | 'used'
             signature,
             qrImageUrl,                  // <-- stored QR image, hosted on Cloudinary
