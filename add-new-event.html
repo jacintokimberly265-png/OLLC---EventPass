@@ -192,11 +192,10 @@
               <div class="field">
                 <label for="eventVenue">Venue</label>
                 <select id="eventVenue" name="venue" autocomplete="off" required>
-                  <option value="" disabled selected>Select a venue</option>
-                  <option value="Astrodome">Astrodome</option>
-                  <option value="OLLC Auditorium">OLLC Auditorium</option>
-                  <option value="Gymnasium">Gymnasium</option>
-                  <option value="Open Grounds">Open Grounds</option>
+                  <!-- Options are populated dynamically by add-new-event.js from
+                       the Firestore "venues" collection — add/manage venues on
+                       the Venues page. Do not hardcode options here. -->
+                  <option value="" disabled selected>Loading venues…</option>
                 </select>
                 <span class="field-error">Please select a venue.</span>
               </div>

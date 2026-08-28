@@ -5,6 +5,9 @@ import {
   db,
   onAuthStateChanged,
   collection,
+  query,
+  orderBy,
+  getDocs,
   doc,
   getDoc,
   addDoc,
@@ -101,6 +104,11 @@ onAuthStateChanged(auth, async (user) => {
     // while the rest of this page's stricter checks run.
     initSeasonCapacityWidget();
 
+    // Populate the Venue dropdown from Firestore now too. Awaited so that
+    // by the time loadExistingEvent() (edit mode) sets venueInput.value,
+    // the real <option> list already exists and the match succeeds.
+    await loadVenueOptions();
+
     const idTokenResult = await user.getIdTokenResult();
     const authTimeMs = idTokenResult.claims.auth_time
       ? idTokenResult.claims.auth_time * 1000
@@ -132,6 +140,46 @@ onAuthStateChanged(auth, async (user) => {
     showStatus('error', "Couldn't verify your admin access. Try refreshing the page.");
   }
 });
+
+// Populates the Venue <select> from the "venues" collection (managed on
+// the Venues page — Add Venue there, not here). Replaces the "Loading
+// venues…" placeholder option with a real disabled placeholder plus one
+// <option> per venue, alphabetical by name (matches venues.js ordering).
+async function loadVenueOptions() {
+  const previousValue = venueInput.value;
+  try {
+    const venuesRef = collection(db, 'venues');
+    const q = query(venuesRef, orderBy('name', 'asc'));
+    const snapshot = await getDocs(q);
+
+    venueInput.innerHTML = '';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.disabled = true;
+    placeholder.textContent = snapshot.empty ? 'No venues yet — add one on the Venues page' : 'Select a venue';
+    placeholder.selected = true;
+    venueInput.appendChild(placeholder);
+
+    snapshot.forEach((docSnap) => {
+      const v = docSnap.data();
+      const name = v.name || 'Untitled Venue';
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      venueInput.appendChild(opt);
+    });
+
+    // Restore whatever was selected (e.g. from loadExistingEvent, or if
+    // this ever gets called again) if that venue is still in the list.
+    if (previousValue && [...venueInput.options].some(o => o.value === previousValue)) {
+      venueInput.value = previousValue;
+    }
+  } catch (err) {
+    console.error('Failed to load venues:', err);
+    venueInput.innerHTML = '<option value="" disabled selected>Couldn\'t load venues — refresh the page</option>';
+  }
+}
 
 function setFormEnabled(enabled) {
   form.querySelectorAll('input, textarea, select, button').forEach(el => {
