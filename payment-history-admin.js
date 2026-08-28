@@ -51,7 +51,7 @@ protectAdminPage((userData) => {
 // closed classes which are for EVENT lifecycle, not payment status.
 const STATUS_META = {
   void: { label: "Refunded", badgeClass: "voided" },
-  used: { label: "Used", badgeClass: "used" },
+  used: { label: "Paid · Used", badgeClass: "used" },
   issued: { label: "Paid", badgeClass: "valid" },
 };
 
@@ -142,15 +142,20 @@ function matchesFilter(payment, filter) {
 
 // The STATUS column's label/color depends on which tab you're looking
 // at, not just the raw Firestore status:
-// - Under "All": show the literal status (Paid vs Used vs Refunded),
-//   so you can tell scanned and unscanned tickets apart.
-// - Under "Paid": every visible row is labeled "Paid" (green) even if
-//   it's actually been scanned — the Paid tab is about "did this
+// - Under "All": show the literal status — "Paid" for issued, the
+//   combined "Paid · Used" for checked-in tickets (so you can still
+//   tell they've been paid AND scanned), "Refunded" for void.
+// - Under "Paid": every visible row is labeled just "Paid" (green)
+//   even if it's actually been scanned — that tab is about "did this
 //   person pay", not "have they checked in yet".
-// - Under "Used"/"Refunded": every visible row already IS that status
-//   (that's what the filter matched on), so this is a no-op there.
+// - Under "Used": every visible row is labeled just "Used" — these
+//   rows are already known to be checked-in (that's what the filter
+//   matched on), so the combined label would be redundant here.
+// - Under "Refunded": literal status, which is trivially "Refunded"
+//   for every row shown there.
 function displayStatusFor(payment) {
   if (currentFilter === "issued") return STATUS_META.issued;
+  if (currentFilter === "used") return { label: "Used", badgeClass: "used" };
   return STATUS_META[payment.status] || STATUS_META.issued;
 }
 
