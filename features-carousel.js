@@ -111,26 +111,93 @@
     updateSpacer();
     updateUI();
 
-    // ---- Desktop: collapsible grid with a "View all" toggle ----
-    // CSS only applies this visually above 900px (see .features__track--
-    // collapsed .feature-card--extra in style.css) — on tablet/mobile the
-    // --extra class has no effect, so the carousel above still shows all
-    // cards via swipe regardless of this.
-    var COLLAPSED_LIMIT = 3;
-    var viewAllBtn = document.getElementById('featuresViewAllBtn');
+    // ---- Desktop/tablet: vertical slider scrubs the track horizontally ----
+    // Dragging the thumb up/down maps proportionally to scrollLeft, so
+    // "top of track" = start of the cards and "bottom of track" = end,
+    // regardless of how many cards are visible at once. CSS hides this
+    // control below 901px, where the dots + native swipe/scroll-snap
+    // above still apply — this only takes over once dots are hidden.
+    var vslider = document.getElementById('featuresVSlider');
+    var vthumb = document.getElementById('featuresVSliderThumb');
 
-    cards.forEach(function (card, i) {
-        if (i >= COLLAPSED_LIMIT) card.classList.add('feature-card--extra');
-    });
-    track.classList.add('features__track--collapsed');
+    if (vslider && vthumb) {
+        var vDragging = false;
 
-    if (viewAllBtn) {
-        viewAllBtn.addEventListener('click', function () {
-            track.classList.toggle('features__track--collapsed');
-            var collapsed = track.classList.contains('features__track--collapsed');
-            viewAllBtn.classList.toggle('is-open', !collapsed);
-            viewAllBtn.innerHTML = (collapsed ? 'View all' : 'Show less') +
-                ' <i class="fa-solid fa-chevron-down"></i>';
+        function maxThumbTravel() {
+            return vslider.clientHeight - vthumb.offsetHeight;
+        }
+
+        function maxTrackScroll() {
+            return Math.max(0, track.scrollWidth - track.clientWidth);
+        }
+
+        function clamp(n, min, max) {
+            return Math.max(min, Math.min(max, n));
+        }
+
+        function setThumbFromScroll() {
+            var maxScroll = maxTrackScroll();
+            var percent = maxScroll > 0 ? track.scrollLeft / maxScroll : 0;
+            var travel = maxThumbTravel();
+            vthumb.style.top = Math.max(0, percent * travel) + 'px';
+            vthumb.setAttribute('aria-valuenow', Math.round(percent * 100));
+        }
+
+        function setScrollFromThumbTop(top) {
+            var travel = maxThumbTravel();
+            var percent = travel > 0 ? top / travel : 0;
+            track.scrollLeft = percent * maxTrackScroll();
+        }
+
+        function pointerToThumbTop(e) {
+            var rect = vslider.getBoundingClientRect();
+            return clamp(e.clientY - rect.top - vthumb.offsetHeight / 2, 0, maxThumbTravel());
+        }
+
+        vthumb.addEventListener('pointerdown', function (e) {
+            vDragging = true;
+            vslider.classList.add('is-dragging');
+            vthumb.setPointerCapture(e.pointerId);
         });
+
+        vthumb.addEventListener('pointermove', function (e) {
+            if (!vDragging) return;
+            var top = pointerToThumbTop(e);
+            vthumb.style.top = top + 'px';
+            setScrollFromThumbTop(top);
+        });
+
+        function endVDrag() {
+            vDragging = false;
+            vslider.classList.remove('is-dragging');
+        }
+        vthumb.addEventListener('pointerup', endVDrag);
+        vthumb.addEventListener('pointercancel', endVDrag);
+
+        // Click/tap anywhere else on the track jumps the thumb there too.
+        vslider.addEventListener('pointerdown', function (e) {
+            if (e.target === vthumb) return;
+            var top = pointerToThumbTop(e);
+            vthumb.style.top = top + 'px';
+            setScrollFromThumbTop(top);
+        });
+
+        // Keyboard support for the slider role.
+        vthumb.addEventListener('keydown', function (e) {
+            var travel = maxThumbTravel();
+            var current = parseFloat(vthumb.style.top) || 0;
+            var step = travel > 0 ? travel / 10 : 0;
+            if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                setScrollFromThumbTop(clamp(current - step, 0, travel));
+                e.preventDefault();
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                setScrollFromThumbTop(clamp(current + step, 0, travel));
+                e.preventDefault();
+            }
+        });
+
+        track.addEventListener('scroll', setThumbFromScroll);
+        window.addEventListener('resize', setThumbFromScroll);
+        setThumbFromScroll();
     }
 })();

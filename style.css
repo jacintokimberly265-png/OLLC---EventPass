@@ -3875,6 +3875,82 @@ body.dashboard-page .stat-card {
     }
 }
 
+/* ---- Desktop/tablet: vertical slider replaces dots as the scroll
+   control. .features__body lays the card viewport and the slider side
+   by side; align-items:stretch (the flex default) makes the slider
+   match the viewport's height automatically. ---- */
+.features__body {
+    display: flex;
+    align-items: stretch;
+}
+
+.features__body .features__viewport {
+    flex: 1;
+    min-width: 0;
+}
+
+.features__vslider {
+    display: none; /* enabled at >900px below */
+}
+
+@media (min-width: 901px) {
+    /* Free continuous scrubbing via the thumb reads oddly with
+       scroll-snap fighting the assigned scrollLeft, so drop snapping
+       here — mobile/tablet swipe below 900px is unaffected. */
+    .features__track {
+        scroll-snap-type: none;
+    }
+
+    .features__dots {
+        display: none;
+    }
+
+    .features__vslider {
+        display: block;
+        position: relative;
+        flex: 0 0 24px;
+        width: 24px;
+        margin-left: 20px;
+        min-height: 160px;
+    }
+
+    .features__vslider-track {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        transform: translateX(-50%);
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 2px;
+    }
+
+    .features__vslider-thumb {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 22px;
+        height: 22px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: #6366f1;
+        box-shadow: 0 2px 8px rgba(99, 102, 241, 0.45);
+        cursor: grab;
+        touch-action: none;
+        transition: box-shadow 0.15s ease;
+    }
+
+    .features__vslider-thumb:hover {
+        box-shadow: 0 2px 12px rgba(99, 102, 241, 0.65);
+    }
+
+    .features__vslider-thumb:active,
+    .features__vslider.is-dragging .features__vslider-thumb {
+        cursor: grabbing;
+        box-shadow: 0 2px 14px rgba(99, 102, 241, 0.8);
+    }
+}
+
 /* ==================== MOBILE NAV MENU CLOSE BUTTON ==================== */
 
 /* Hidden on desktop — the close button only makes sense inside the mobile dropdown */
