@@ -46,8 +46,32 @@ function cardHTML(post) {
     `;
 }
 
+function tickerItemHTML(post) {
+    return `<span class="announce-ticker__item">${escapeHtml(post.title)}</span>`;
+}
+
+// The ticker (#announceTickerTrack) was markup-only before this — no
+// script ever populated it, so it sat on its "Loading announcements…"
+// placeholder forever. Reuses the same posts already fetched for the
+// grid instead of a second Firestore read. The item list is duplicated
+// once so a CSS marquee animation (already defined in style.css for
+// .announce-ticker__track) can loop seamlessly without a visible jump.
+function renderTicker(posts) {
+    const track = document.getElementById("announceTickerTrack");
+    if (!track) return;
+
+    if (posts.length === 0) {
+        track.innerHTML = `<span class="announce-ticker__item">No announcements yet.</span>`;
+        return;
+    }
+
+    const itemsHtml = posts.map(tickerItemHTML).join("");
+    track.innerHTML = itemsHtml + itemsHtml;
+}
+
 async function loadPosts() {
-    if (!grid) return;
+    const track = document.getElementById("announceTickerTrack");
+    if (!grid && !track) return;
 
     try {
         const postsRef = collection(db, "posts");
@@ -70,17 +94,19 @@ async function loadPosts() {
         );
 
         const snapshot = await getDocs(postsQuery);
+        const posts = snapshot.docs.map((docSnap) => docSnap.data());
 
-        if (snapshot.empty) {
-            grid.innerHTML = `<p class="news-feed__empty">No announcements yet — check back soon.</p>`;
-            return;
+        if (grid) {
+            grid.innerHTML = posts.length === 0
+                ? `<p class="news-feed__empty">No announcements yet — check back soon.</p>`
+                : posts.map(cardHTML).join("");
         }
 
-        const posts = snapshot.docs.map((docSnap) => docSnap.data());
-        grid.innerHTML = posts.map(cardHTML).join("");
+        renderTicker(posts);
     } catch (err) {
         console.error("Failed to load posts:", err);
-        grid.innerHTML = `<p class="news-feed__empty">Unable to load announcements right now.</p>`;
+        if (grid) grid.innerHTML = `<p class="news-feed__empty">Unable to load announcements right now.</p>`;
+        if (track) track.innerHTML = `<span class="announce-ticker__item">Unable to load announcements.</span>`;
     }
 }
 
