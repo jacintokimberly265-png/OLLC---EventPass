@@ -110,7 +110,14 @@ function renderVenues() {
         return;
     }
 
-    venueGrid.innerHTML = visible.map(v => `
+    // Build each card independently — if one venue's data is malformed
+    // (missing palette entry, bad field, etc.), it's skipped and logged
+    // instead of a single throw blanking the entire grid with a stale
+    // "no venues match" message.
+    const cardsHtml = [];
+    visible.forEach(v => {
+        try {
+            cardsHtml.push(`
         <div class="venue-card" data-id="${escapeHtml(v.id)}" data-name="${escapeHtml(v.name)}" data-status="${escapeHtml(v.status)}">
             <div class="venue-banner" style="background:linear-gradient(135deg,${v.palette.from},${v.palette.to});">
                 <span class="ico"><i class="fa-solid ${v.palette.icon}"></i></span>
@@ -138,7 +145,18 @@ function renderVenues() {
                 </div>
             </div>
         </div>
-    `).join('');
+    `);
+        } catch (err) {
+            console.error('Failed to render venue card:', v, err);
+        }
+    });
+
+    if (cardsHtml.length === 0) {
+        venueGrid.innerHTML = `<div class="venue-empty">Couldn't display these venues — check the console for details.</div>`;
+        return;
+    }
+
+    venueGrid.innerHTML = cardsHtml.join('');
 
     venueGrid.querySelectorAll('.venue-card').forEach(card => {
         const id = card.dataset.id;
