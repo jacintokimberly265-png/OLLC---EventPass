@@ -51,7 +51,7 @@ protectAdminPage((userData) => {
 // closed classes which are for EVENT lifecycle, not payment status.
 const STATUS_META = {
   void: { label: "Refunded", badgeClass: "voided" },
-  used: { label: "Paid · Used", badgeClass: "used" },
+  used: { label: "Used", badgeClass: "used" },
   issued: { label: "Paid", badgeClass: "valid" },
 };
 
@@ -125,18 +125,33 @@ function renderStats(payments) {
 // TABLE — filter + search applied client-side against allPayments, same
 // pattern as admin-dashboard.js's events table.
 //
-// Filter chip semantics: each tab is a strict, mutually-exclusive match
-// on the literal status field — "Paid" shows only unscanned tickets
-// (status: 'issued'), "Used" shows only checked-in ones (status:
-// 'used'), "Refunded" shows only voided ones (status: 'void'). A ticket
-// that's been checked in shows under "All" and "Used", but NOT "Paid".
-// (Normalized to lowercase/trimmed as a defensive guard against any
-// stray casing/whitespace in the status field.)
+// Filter chip semantics: "Paid" means any payment that actually went
+// through and hasn't been refunded — that includes tickets already
+// checked in (status: 'used'), not just unscanned ones (status:
+// 'issued'). "Used" narrows that down to just the checked-in subset.
+// "Refunded" is the void subset. (Normalized to lowercase/trimmed as a
+// defensive guard against any stray casing/whitespace in the status
+// field.)
 // ---------------------------------------------------------------------------
 function matchesFilter(payment, filter) {
   const status = (payment.status || "issued").toLowerCase().trim();
   if (filter === "all") return true;
-  return status === filter;
+  if (filter === "issued") return status !== "void"; // "Paid" tab: paid, whether scanned or not
+  return status === filter; // "used" and "void" stay exact matches
+}
+
+// The STATUS column's label/color depends on which tab you're looking
+// at, not just the raw Firestore status:
+// - Under "All": show the literal status (Paid vs Used vs Refunded),
+//   so you can tell scanned and unscanned tickets apart.
+// - Under "Paid": every visible row is labeled "Paid" (green) even if
+//   it's actually been scanned — the Paid tab is about "did this
+//   person pay", not "have they checked in yet".
+// - Under "Used"/"Refunded": every visible row already IS that status
+//   (that's what the filter matched on), so this is a no-op there.
+function displayStatusFor(payment) {
+  if (currentFilter === "issued") return STATUS_META.issued;
+  return STATUS_META[payment.status] || STATUS_META.issued;
 }
 
 function renderTable() {
@@ -180,7 +195,7 @@ function emptyStateMessage() {
   }
   switch (currentFilter) {
     case "issued":
-      return "No unscanned paid tickets right now — every paid ticket has either been checked in or refunded.";
+      return "No paid tickets right now.";
     case "used":
       return "No tickets have been checked in yet.";
     case "void":
@@ -191,7 +206,7 @@ function emptyStateMessage() {
 }
 
 function paymentRowHtml(payment) {
-  const meta = STATUS_META[payment.status] || STATUS_META.issued;
+  const meta = displayStatusFor(payment);
   const paidOn = payment.createdAt?.toDate ? payment.createdAt.toDate() : null;
   const paidOnLabel = paidOn
     ? paidOn.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
@@ -276,7 +291,7 @@ function wireExport() {
 
     rows.forEach((p) => {
       const paidOn = p.createdAt?.toDate ? p.createdAt.toDate().toISOString() : "";
-      const statusLabel = (STATUS_META[p.status] || STATUS_META.issued).label;
+      const statusLabel = displayStatusFor(p).label;
       const cells = [
         p.attendeeName || "",
         p.attendeeEmail || "",
