@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment History — OLLC EventPass Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="admin-style.css">
+<script src="admin-theme.js"></script>
+<link rel="icon" type="image/png" href="/images/logo-cropped.png">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__brand-icon" style="background:#ffffff;">
+        <img src="/images/logo-cropped.png" alt="OLLC Logo" style="width:32px; height:32px; object-fit:contain; border-radius:8px;">
+      </div>
+      <div class="sidebar__brand-text">
+        <div class="name">OLLC EventPass</div>
+        <div class="sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <div class="sidebar__pulse">
+      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-text">
+        <div class="t">Season Capacity</div>
+        <div class="d" id="seasonCapacityDetail">Loading…</div>
+      </div>
+    </div>
+
+    <div class="sidebar__scroll">
+      <div class="sidebar__label">Overview</div>
+      <div class="sidebar__menu">
+        <a href="admin-dashboard.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+        </a>
+        <a href="add-new-event.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+        </a>
+        <a href="view-all-events.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events
+        </a>
+      </div>
+
+      <div class="sidebar__label">Manage</div>
+      <div class="sidebar__menu">
+        <a href="registrations.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registration
+        </a>
+        <a href="venues.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="events-analytics.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+        </a>
+        <a href="tickets.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+        </a>
+        <a href="payment-history-admin.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-receipt"></i></span> Payment History
+        </a>
+        <a href="scan-logs.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-qrcode"></i></span> Scan Logs
+        </a>
+        <a href="messages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
+        </a>
+      </div>
+
+      <div class="sidebar__label">Add-Ons</div>
+      <div class="sidebar__menu">
+        <a href="calendar.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+        </a>
+        <a href="people-admin.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+        </a>
+      </div>
+
+      <div class="sidebar__label">Content & Media</div>
+      <div class="sidebar__menu">
+        <a href="posts.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-pen"></i></span> Posts
+        </a>
+        <a href="media.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+        <a href="pages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-file"></i></span> Pages
+        </a>
+        <a href="comments.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-comments"></i></span> Comments
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
+        </a>
+      </div>
+    </div>
+
+    <!-- Restores the sidebar's scroll position before this section paints —
+         see admin-dashboard.html for why this has to be inline here rather
+         than run from a shared file. -->
+    <script>
+  (function () {
+    var saved = sessionStorage.getItem("admin_sidebar_scroll");
+    if (saved === null) return;
+    var el = document.querySelector(".sidebar__scroll, .admin-sidebar");
+    if (el) el.scrollTop = parseInt(saved, 10) || 0;
+  })();
+</script>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__admin">
+        <div class="sidebar__admin-avatar"> </div>
+        <div class="sidebar__admin-info">
+          <div class="who" id="adminNameLabel">Admin</div>
+          <script>
+  (function () {
+    var cached = sessionStorage.getItem('adminDisplayName');
+    if (cached) document.getElementById('adminNameLabel').textContent = cached;
+  })();
+</script>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="sidebar__logout" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Payment History</h1>
+        <div class="topbar__sub">Every GCash payment across all events — receipts, refunds, and totals.</div>
+      </div>
+      <div class="topbar__actions">
+        <div class="topbar__notif-wrap">
+          <button class="icon-btn" id="notificationsBtn" title="Notifications">
+            <i class="fa-regular fa-bell"></i>
+            <span class="icon-btn__badge" id="notificationsBadge">0</span>
+          </button>
+          <div class="topbar-dropdown" id="notificationsDropdown">
+            <div class="topbar-dropdown__head">Notifications</div>
+            <div class="topbar-dropdown__list" id="notificationsList">
+              <p class="empty-row">No new notifications.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar__notif-wrap">
+          <button class="icon-btn" id="messagesBtn" title="Messages">
+            <i class="fa-regular fa-envelope"></i>
+            <span class="icon-btn__badge" id="messagesBadge">0</span>
+          </button>
+          <div class="topbar-dropdown" id="messagesDropdown">
+            <div class="topbar-dropdown__head">
+              Messages
+              <a href="messages.html" class="topbar-dropdown__viewall">View All</a>
+            </div>
+            <div class="topbar-dropdown__list" id="messagesList">
+              <p class="empty-row">No open messages.</p>
+            </div>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="exportCsvBtn"><i class="fa-solid fa-download"></i> Export CSV</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Stat cards -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-sack-dollar"></i></div>
+          </div>
+          <div class="num" id="statTotalRevenue">—</div>
+          <div class="label">Total Revenue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-receipt"></i></div>
+          </div>
+          <div class="num" id="statTransactionCount">—</div>
+          <div class="label">Transactions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-rotate-left"></i></div>
+          </div>
+          <div class="num" id="statRefundedAmount">—</div>
+          <div class="label">Refunded</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__top">
+            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-chart-simple"></i></div>
+          </div>
+          <div class="num" id="statAvgTransaction">—</div>
+          <div class="label">Avg. Transaction</div>
+        </div>
+      </div>
+
+      <!-- Payments table -->
+      <div class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>All Payments</h2>
+            <p>Every payment record, newest first</p>
+          </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="paymentSearchInput" placeholder="Search name, event, ticket, or ref...">
+          </div>
+        </div>
+        <div class="tag-filter" id="statusFilterContainer">
+          <span class="tag-chip active" data-filter="all">All</span>
+          <span class="tag-chip" data-filter="issued">Paid</span>
+          <span class="tag-chip" data-filter="used">Used</span>
+          <span class="tag-chip" data-filter="void">Refunded</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Attendee</th>
+              <th>Event</th>
+              <th>Amount</th>
+              <th>Reference</th>
+              <th>Status</th>
+              <th>Paid On</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsTableBody">
+            <tr class="empty-row"><td colspan="6">Loading payments…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script type="module" src="payment-history-admin.js"></script>
+
+</body>
+</html>

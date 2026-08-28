@@ -1,0 +1,300 @@
+// payment-history-admin.js
+//
+// Admin-wide payment history. Same underlying data model as
+// payment-history.js (attendee-facing): there's no separate "payments"
+// collection — every successful GCash payment is a ticket doc written
+// by paymongo-webhook.js at events/{eventId}/tickets/{ticketCode}, with
+// the payment fields (amount, currency, paymentId, status, createdAt)
+// living on that same document. A refund flips status to 'void' (see
+// paymongo-webhook.js's handleRefund) and sets refundedAt/refundId.
+//
+// The difference from the attendee page: this query is UNFILTERED by
+// uid — every ticket, from every student, across every event.
+//
+// FIRESTORE RULES: already support this. firestore.rules has, at the
+// top level:
+//   match /{path=**}/tickets/{ticketId} {
+//     allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+//     ...
+//   }
+// isAdmin() gets an unfiltered collection-group list, so no rules
+// changes were needed for this page.
+//
+// FIRESTORE INDEX: this query only does orderBy('createdAt','desc')
+// with no where() clause, so it does NOT need a new composite index —
+// the existing single-field index on createdAt (see
+// firestore.indexes.json's fieldOverrides) already covers it. Status
+// and search filtering below are done client-side against the already
+//-loaded snapshot, same pattern admin-dashboard.js uses for its events
+// table, specifically to avoid needing more composite indexes.
+
+import "./sidebar-scroll.js";
+import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
+import {
+  db,
+  collectionGroup,
+  query,
+  orderBy,
+  onSnapshot,
+} from "./firebase-config.js";
+
+protectAdminPage((userData) => {
+  initPaymentHistoryAdmin();
+  initTopbarNotifications();
+});
+
+// Same badge classes tickets.js uses for ticket status — .badge.valid/
+// .used/.voided are defined in admin-style.css specifically for this
+// issued/used/void tri-state, unlike .status-pill's status-live/draft/
+// closed classes which are for EVENT lifecycle, not payment status.
+const STATUS_META = {
+  void: { label: "Refunded", badgeClass: "voided" },
+  used: { label: "Paid · Used", badgeClass: "used" },
+  issued: { label: "Paid", badgeClass: "valid" },
+};
+
+let allPayments = [];
+let currentFilter = "all";
+let currentSearch = "";
+let unsubscribe = null;
+
+function initPaymentHistoryAdmin() {
+  watchAllPayments();
+  wireFilterTabs();
+  wireSearch();
+  wireExport();
+  initSeasonCapacityWidget();
+}
+
+// ---------------------------------------------------------------------------
+// LIVE QUERY — every ticket doc, every event, every user. Admin-only per
+// firestore.rules (see header comment).
+// ---------------------------------------------------------------------------
+function watchAllPayments() {
+  const ticketsRef = collectionGroup(db, "tickets");
+  const q = query(ticketsRef, orderBy("createdAt", "desc"));
+
+  if (unsubscribe) unsubscribe();
+
+  unsubscribe = onSnapshot(
+    q,
+    (snapshot) => {
+      allPayments = snapshot.docs.map((d) => d.data());
+      renderStats(allPayments);
+      renderTable();
+    },
+    (err) => {
+      console.error("Failed to load payment history:", err);
+      const tbody = document.getElementById("paymentsTableBody");
+      if (tbody) {
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="6">Couldn't load payment history. Please refresh.</td></tr>`;
+      }
+    }
+  );
+}
+
+// ---------------------------------------------------------------------------
+// STATS
+// ---------------------------------------------------------------------------
+function renderStats(payments) {
+  let totalRevenue = 0;
+  let refundedAmount = 0;
+
+  payments.forEach((p) => {
+    const amount = Number(p.amount || 0);
+    if (p.status === "void") {
+      refundedAmount += amount;
+    } else {
+      totalRevenue += amount;
+    }
+  });
+
+  const paidCount = payments.filter((p) => p.status !== "void").length;
+  const avg = paidCount > 0 ? totalRevenue / paidCount : 0;
+  const currency = payments[0]?.currency || "PHP";
+
+  setText("statTotalRevenue", formatCurrency(totalRevenue, currency));
+  setText("statTransactionCount", payments.length.toLocaleString());
+  setText("statRefundedAmount", formatCurrency(refundedAmount, currency));
+  setText("statAvgTransaction", formatCurrency(avg, currency));
+}
+
+// ---------------------------------------------------------------------------
+// TABLE — filter + search applied client-side against allPayments, same
+// pattern as admin-dashboard.js's events table.
+// ---------------------------------------------------------------------------
+function renderTable() {
+  const tbody = document.getElementById("paymentsTableBody");
+  if (!tbody) return;
+
+  let filtered = allPayments;
+
+  if (currentFilter !== "all") {
+    filtered = filtered.filter((p) => (p.status || "issued") === currentFilter);
+  }
+
+  if (currentSearch) {
+    const s = currentSearch.toLowerCase();
+    filtered = filtered.filter((p) =>
+      (p.attendeeName || "").toLowerCase().includes(s) ||
+      (p.attendeeEmail || "").toLowerCase().includes(s) ||
+      (p.eventName || "").toLowerCase().includes(s) ||
+      (p.ticketCode || "").toLowerCase().includes(s) ||
+      (p.paymentId || "").toLowerCase().includes(s)
+    );
+  }
+
+  if (filtered.length === 0) {
+    if (allPayments.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No payments yet — once an attendee pays via GCash, their receipt shows up here.</td></tr>`;
+    } else {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No payments match these filters.</td></tr>`;
+    }
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(paymentRowHtml).join("");
+}
+
+function paymentRowHtml(payment) {
+  const meta = STATUS_META[payment.status] || STATUS_META.issued;
+  const paidOn = payment.createdAt?.toDate ? payment.createdAt.toDate() : null;
+  const paidOnLabel = paidOn
+    ? paidOn.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
+    : "Processing…";
+
+  const refBits = [];
+  if (payment.ticketCode) refBits.push(`Ticket ${escapeHtml(payment.ticketCode)}`);
+  if (payment.paymentId) refBits.push(`Ref ${escapeHtml(payment.paymentId)}`);
+
+  return `
+    <tr>
+      <td>
+        <div class="event-cell">
+          <div>
+            <div class="title">${escapeHtml(payment.attendeeName || "Unknown")}</div>
+            <div class="venue">${escapeHtml(payment.attendeeEmail || "—")}</div>
+          </div>
+        </div>
+      </td>
+      <td>${escapeHtml(payment.eventName || "Event")}</td>
+      <td>${formatCurrency(payment.amount, payment.currency || "PHP")}</td>
+      <td style="font-size:12px; color:#666;">${refBits.length ? refBits.join(" &middot; ") : "—"}</td>
+      <td><span class="badge ${meta.badgeClass}"><span class="dot"></span>${meta.label}</span></td>
+      <td>${escapeHtml(paidOnLabel)}</td>
+    </tr>
+  `;
+}
+
+function wireFilterTabs() {
+  const container = document.getElementById("statusFilterContainer");
+  if (!container) return;
+
+  container.addEventListener("click", (e) => {
+    const chip = e.target.closest(".tag-chip");
+    if (!chip) return;
+
+    container.querySelectorAll(".tag-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+
+    currentFilter = chip.dataset.filter || "all";
+    renderTable();
+  });
+}
+
+function wireSearch() {
+  const input = document.getElementById("paymentSearchInput");
+  if (!input) return;
+
+  input.addEventListener("input", (e) => {
+    currentSearch = e.target.value.trim();
+    renderTable();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// CSV EXPORT — exports whatever is currently filtered/searched, not
+// necessarily the full unfiltered set, so what you see is what you get.
+// ---------------------------------------------------------------------------
+function wireExport() {
+  const btn = document.getElementById("exportCsvBtn");
+  if (!btn) return;
+
+  btn.addEventListener("click", () => {
+    let rows = allPayments;
+
+    if (currentFilter !== "all") {
+      rows = rows.filter((p) => (p.status || "issued") === currentFilter);
+    }
+    if (currentSearch) {
+      const s = currentSearch.toLowerCase();
+      rows = rows.filter((p) =>
+        (p.attendeeName || "").toLowerCase().includes(s) ||
+        (p.attendeeEmail || "").toLowerCase().includes(s) ||
+        (p.eventName || "").toLowerCase().includes(s) ||
+        (p.ticketCode || "").toLowerCase().includes(s) ||
+        (p.paymentId || "").toLowerCase().includes(s)
+      );
+    }
+
+    const header = ["Attendee", "Email", "Event", "Amount", "Currency", "Status", "Ticket Code", "Payment Ref", "Paid On"];
+    const lines = [header.join(",")];
+
+    rows.forEach((p) => {
+      const paidOn = p.createdAt?.toDate ? p.createdAt.toDate().toISOString() : "";
+      const statusLabel = (STATUS_META[p.status] || STATUS_META.issued).label;
+      const cells = [
+        p.attendeeName || "",
+        p.attendeeEmail || "",
+        p.eventName || "",
+        Number(p.amount || 0).toFixed(2),
+        p.currency || "PHP",
+        statusLabel,
+        p.ticketCode || "",
+        p.paymentId || "",
+        paidOn,
+      ].map(csvEscape);
+      lines.push(cells.join(","));
+    });
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `payment-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+}
+
+function csvEscape(value) {
+  const str = String(value ?? "");
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function formatCurrency(amount, currency) {
+  const value = Number(amount || 0);
+  const symbol = currency === "PHP" ? "₱" : `${currency || ""} `;
+  return `${symbol}${value.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
