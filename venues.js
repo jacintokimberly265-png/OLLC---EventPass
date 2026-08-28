@@ -3,6 +3,7 @@ import { protectAdminPage } from "./admin-guard.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
+    auth,
     db,
     collection,
     query,
@@ -58,6 +59,7 @@ async function loadVenues() {
                 capacity: v.capacity ?? 0,
                 status: v.status || 'available',
                 eventsHosted: v.eventsHosted ?? 0,
+                image: v.image || null,
                 palette: PALETTE[i % PALETTE.length]
             });
             i++;
@@ -119,10 +121,13 @@ function renderVenues() {
     const cardsHtml = [];
     visible.forEach(v => {
         try {
+            const bannerStyle = v.image
+                ? `background:#eee url('${v.image}') center/cover no-repeat;`
+                : `background:linear-gradient(135deg,${v.palette.from},${v.palette.to});`;
             cardsHtml.push(`
         <div class="venue-card" data-id="${escapeHtml(v.id)}" data-name="${escapeHtml(v.name)}" data-status="${escapeHtml(v.status)}">
-            <div class="venue-banner" style="background:linear-gradient(135deg,${v.palette.from},${v.palette.to});">
-                <span class="ico"><i class="fa-solid ${v.palette.icon}"></i></span>
+            <div class="venue-banner" style="${bannerStyle}">
+                ${v.image ? '' : `<span class="ico"><i class="fa-solid ${v.palette.icon}"></i></span>`}
                 <span class="venue-status ${escapeHtml(v.status)}"><span class="dot"></span>${statusLabel(v.status)}</span>
             </div>
             <div class="venue-body">
@@ -175,6 +180,46 @@ function renderVenues() {
     });
 }
 
+// Reads a File into a base64 data URI, e.g. "data:image/png;base64,..."
+function fileToDataUri(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the selected file'));
+        reader.readAsDataURL(file);
+    });
+}
+
+// Uploads a venue photo (if a new file was picked) via api/upload-image.js,
+// same endpoint add-new-event.js uses for event banners — it uploads to
+// Cloudinary server-side so the API secret never touches the browser.
+// If no new file was picked, keep whatever image URL was already on the
+// doc (relevant when editing).
+async function uploadVenueImageIfPresent(fileInput, existingImageUrl) {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return existingImageUrl;
+
+    const dataUri = await fileToDataUri(file);
+    const idToken = await auth.currentUser.getIdToken();
+
+    const res = await fetch('/api/upload-image', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ image: dataUri, filename: file.name }),
+    });
+
+    const result = await res.json();
+
+    if (!res.ok || result.status !== 'success') {
+        throw new Error(result.message || 'Image upload failed');
+    }
+
+    return result.url; // Cloudinary secure_url
+}
+
 // ---- Add / Edit modal ----
 function openVenueModal(existingVenue) {
     let overlay = document.getElementById('venueFormModal');
@@ -203,6 +248,14 @@ function openVenueModal(existingVenue) {
                     Venue Name
                     <input type="text" id="venueNameInput" required value="${escapeHtml(existingVenue?.name || '')}"
                            style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
+                </label>
+                <label style="font-size:12.5px; font-weight:600; color:#160f45;">
+                    Venue Photo <span style="font-weight:400; color:#9aa0b4;">(optional)</span>
+                    <div id="venueImagePreview" style="margin-top:6px; width:100%; height:120px; border-radius:8px;
+                                background-size:cover; background-position:center; background-color:#f4f4fa;
+                                border:1px solid #e7e8f2; ${existingVenue?.image ? `background-image:url('${existingVenue.image}');` : 'display:none;'}"></div>
+                    <input type="file" id="venueImageInput" accept="image/png, image/jpeg"
+                           style="margin-top:6px; width:100%; font-size:12.5px;">
                 </label>
                 <label style="font-size:12.5px; font-weight:600; color:#160f45;">
                     Address
@@ -243,19 +296,33 @@ function openVenueModal(existingVenue) {
     overlay.querySelector('#venueFormCancel').addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
 
+    overlay.querySelector('#venueImageInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const preview = document.getElementById('venueImagePreview');
+        preview.style.backgroundImage = `url('${URL.createObjectURL(file)}')`;
+        preview.style.display = 'block';
+    });
+
     overlay.querySelector('#venueForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const submitBtn = e.target.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
 
-        const payload = {
-            name: document.getElementById('venueNameInput').value.trim(),
-            address: document.getElementById('venueAddressInput').value.trim(),
-            capacity: Number(document.getElementById('venueCapacityInput').value),
-            status: document.getElementById('venueStatusInput').value,
-        };
-
         try {
+            const imageUrl = await uploadVenueImageIfPresent(
+                document.getElementById('venueImageInput'),
+                existingVenue?.image || null
+            );
+
+            const payload = {
+                name: document.getElementById('venueNameInput').value.trim(),
+                address: document.getElementById('venueAddressInput').value.trim(),
+                capacity: Number(document.getElementById('venueCapacityInput').value),
+                status: document.getElementById('venueStatusInput').value,
+            };
+            if (imageUrl) payload.image = imageUrl;
+
             if (isEdit) {
                 await updateDoc(doc(db, "venues", existingVenue.id), payload);
             } else {
@@ -269,7 +336,7 @@ function openVenueModal(existingVenue) {
             await loadVenues();
         } catch (err) {
             console.error("Failed to save venue:", err);
-            alert("Couldn't save this venue — please try again.");
+            alert(`Couldn't save this venue: ${err.message || 'please try again.'}`);
             submitBtn.disabled = false;
         }
     });
@@ -290,9 +357,11 @@ function openVenueViewModal(venue) {
     overlay.innerHTML = `
         <div style="background:#fff; border-radius:14px; overflow:hidden;
                     width:90%; max-width:420px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
-            <div style="height:110px; background:linear-gradient(135deg,${venue.palette.from},${venue.palette.to});
+            <div style="height:110px; ${venue.image
+                ? `background:#eee url('${venue.image}') center/cover no-repeat;`
+                : `background:linear-gradient(135deg,${venue.palette.from},${venue.palette.to});`}
                         display:flex; align-items:center; justify-content:center; position:relative;">
-                <i class="fa-solid ${venue.palette.icon}" style="font-size:32px; color:#fff;"></i>
+                ${venue.image ? '' : `<i class="fa-solid ${venue.palette.icon}" style="font-size:32px; color:#fff;"></i>`}
                 <button type="button" id="venueViewClose"
                         style="position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.35); border:none;
                                color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer;">
