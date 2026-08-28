@@ -71,6 +71,7 @@ function renderTicker(posts) {
 
 async function loadPosts() {
     const track = document.getElementById("announceTickerTrack");
+    const ticker = document.getElementById("announceTicker");
     if (!grid && !track) return;
 
     try {
@@ -107,6 +108,13 @@ async function loadPosts() {
         console.error("Failed to load posts:", err);
         if (grid) grid.innerHTML = `<p class="news-feed__empty">Unable to load announcements right now.</p>`;
         if (track) track.innerHTML = `<span class="announce-ticker__item">Unable to load announcements.</span>`;
+    } finally {
+        // The ticker's dark background is a "still loading" cue. Once the
+        // fetch has settled — whether it found posts, found none, or
+        // failed — mark it done so the CSS transition on .announce-ticker
+        // (see style.css) fades the tint out over ~1.8s instead of the
+        // background just vanishing the instant the DOM updates.
+        if (ticker) ticker.classList.add("announce-ticker--loaded");
     }
 }
 

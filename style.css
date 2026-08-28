@@ -5858,8 +5858,17 @@ body.payment-success-page {
    lived in the page head. */
 
 .news-feed { margin: 32px 0; }
-.news-feed__header { margin-bottom: 16px; }
-.news-feed__header h2 { margin: 0; font-size: 1.25rem; }
+.news-feed__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.news-feed__header h2 { margin: 0; font-size: 1.25rem; color: #ffffff; flex-shrink: 0; }
 .news-feed__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -6289,20 +6298,35 @@ body.payment-success-page {
 }
 
 /* --- Announcement ticker (posts-feed.js), used on user-dashboard.html --- */
-/* Marquee-style banner at the top of the dashboard scrolling through the
-   latest published post titles — a black bar with a bright accent color,
-   similar to an in-app news ticker. Clicking it goes to the full
-   announcements archive. */
+/* Marquee-style banner scrolling through the latest published post
+   titles, sitting inline beside the "Latest Announcements" heading — a
+   frosted-glass chip (translucent white + blur) over the dark dashboard
+   background. Clicking it goes to the full announcements archive.
+   The glass tint is a loading cue: posts-feed.js adds the --loaded
+   class once the fetch finishes, and it fades to fully transparent over
+   the transition below instead of disappearing abruptly. */
 .announce-ticker {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-radius: 8px;
-    padding: 10px 16px;
-    margin-bottom: 32px;
+    padding: 6px 14px;
     text-decoration: none;
     overflow: hidden;
+    flex: 1 1 260px;
+    min-width: 0;
+    max-width: 420px;
+    transition: background-color 1.8s ease, border-color 1.8s ease, backdrop-filter 1.8s ease;
+}
+.announce-ticker--loaded {
+    background-color: transparent;
+    border-color: transparent;
+    backdrop-filter: blur(0);
+    -webkit-backdrop-filter: blur(0);
 }
 .announce-ticker__badge {
     flex-shrink: 0;
@@ -6359,9 +6383,10 @@ body.payment-success-page {
 
 @media (max-width: 600px) {
     .announce-ticker {
-        padding: 8px 12px;
+        padding: 6px 12px;
         gap: 10px;
-        margin-bottom: 24px;
+        flex-basis: 100%;
+        max-width: 100%;
     }
     .announce-ticker__badge {
         width: 24px;
