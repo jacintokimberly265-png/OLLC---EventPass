@@ -5,6 +5,13 @@ import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs
 const form = document.getElementById('signupForm');
 const errorEl = document.getElementById('signupError');
 
+// Composes the display/attendance-record name, e.g. "Kimberly E. Jacinto".
+// Middle name is optional — if omitted, no initial is inserted.
+function buildFullName(firstName, middleName, surname) {
+  const middleInitial = middleName ? `${middleName.charAt(0).toUpperCase()}. ` : '';
+  return `${firstName} ${middleInitial}${surname}`.replace(/\s+/g, ' ').trim();
+}
+
 if (!form) {
   console.warn('signup.js: #signupForm not found on this page — skipping signup handler.');
 } else {
@@ -12,16 +19,20 @@ if (!form) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const name = document.getElementById('signupName').value.trim();
+    const firstName = document.getElementById('signupFirstName').value.trim();
+    const middleName = document.getElementById('signupMiddleName').value.trim();
+    const surname = document.getElementById('signupSurname').value.trim();
     const email = document.getElementById('signupEmail').value.trim();
     const password = document.getElementById('signupPassword').value;
     const confirmPassword = document.getElementById('signupConfirmPassword').value;
     const course = document.getElementById('signupCourse').value.trim();
+    const yearLevel = document.getElementById('signupYearLevel').value;
+    const section = document.getElementById('signupSection').value;
     const agreedToTerms = document.getElementById('terms').checked;
 
     errorEl.style.display = 'none';
 
-    if (!name || !email || !password || !confirmPassword || !course) {
+    if (!firstName || !surname || !email || !password || !confirmPassword || !course || !yearLevel || !section) {
       errorEl.textContent = "Please fill in all fields.";
       errorEl.style.display = 'block';
       return;
@@ -53,10 +64,17 @@ if (!form) {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      const name = buildFullName(firstName, middleName, surname);
+
       await setDoc(doc(db, "users", user.uid), {
         name,
+        firstName,
+        middleName,
+        surname,
         email,
         course,
+        yearLevel: Number(yearLevel),
+        section,
         role: "attendee",
         createdAt: serverTimestamp()
       });

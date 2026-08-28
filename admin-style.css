@@ -515,6 +515,39 @@ tbody tr:hover{background:#fafbff;}
 .status-closed::before{background:var(--ink-500);}
 
 .row-actions{display:flex; gap:8px;}
+
+/* ATTENDANCE PAGE — Course/Year/Section/Event filter row */
+.filter-bar {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:14px 22px;
+  border-bottom:1px solid var(--border);
+  align-items:center;
+}
+.filter-select {
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:9px 12px;
+  font-size:13px;
+  font-family:inherit;
+  background:var(--card);
+  color:inherit;
+  cursor:pointer;
+}
+.filter-bar .search-box { width:200px; }
+.filter-bar__spacer { flex:1; }
+
+.status-pill.status-onsite { background:#e3f9ef; color:#0a9d63; }
+.status-pill.status-onsite::before { background:#0a9d63; }
+.status-pill.status-checkedout { background:var(--surface); color:var(--ink-500); }
+.status-pill.status-checkedout::before { background:var(--ink-500); }
+
+.attendance-toggle-row {
+  padding:14px 22px;
+  border-bottom:1px solid var(--border);
+}
+
 .row-actions button{
   width:30px; height:30px;
   border-radius:8px;

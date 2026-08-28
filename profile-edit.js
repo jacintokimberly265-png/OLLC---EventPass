@@ -23,10 +23,15 @@ const profileEmailText = document.getElementById('profileEmailText');
 const statTotalTickets = document.getElementById('statTotalTickets');
 const statUpcoming = document.getElementById('statUpcoming');
 const statAttended = document.getElementById('statAttended');
-const nameInput = document.getElementById('nameInput');
+const firstNameInput = document.getElementById('firstNameInput');
+const middleNameInput = document.getElementById('middleNameInput');
+const surnameInput = document.getElementById('surnameInput');
 const emailInput = document.getElementById('emailInput');
 const phoneInput = document.getElementById('phoneInput');
 const locationInput = document.getElementById('locationInput');
+const courseInput = document.getElementById('courseInput');
+const yearLevelInput = document.getElementById('yearLevelInput');
+const sectionInput = document.getElementById('sectionInput');
 const twoFactorInput = document.getElementById('twoFactorInput');
 const emailNotifInput = document.getElementById('emailNotifInput');
 const profileForm = document.getElementById('profileForm');
@@ -38,6 +43,12 @@ const deleteAccountBtn = document.getElementById('deleteAccountBtn');
 
 let currentUser = null;
 let currentUserData = null;
+
+// Composes the display/attendance-record name, e.g. "Kimberly E. Jacinto".
+function buildFullName(firstName, middleName, surname) {
+    const middleInitial = middleName ? `${middleName.charAt(0).toUpperCase()}. ` : '';
+    return `${firstName} ${middleInitial}${surname}`.replace(/\s+/g, ' ').trim();
+}
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -65,10 +76,37 @@ async function loadProfile() {
     profileNameHeading.textContent = name || 'No name set';
     profileEmailText.textContent = email;
 
-    nameInput.value = name;
+    {
+        const firstName = currentUserData.firstName || '';
+        const middleName = currentUserData.middleName || '';
+        const surname = currentUserData.surname || '';
+
+        if (firstName || surname) {
+            firstNameInput.value = firstName;
+            middleNameInput.value = middleName;
+            surnameInput.value = surname;
+        } else if (currentUserData.name) {
+            // Legacy account: only the old single "name" string exists
+            // (from before First/Middle/Surname was split out). Best-effort
+            // split so the fields aren't blank — user should confirm/correct.
+            const parts = currentUserData.name.trim().split(/\s+/);
+            firstNameInput.value = parts[0] || '';
+            surnameInput.value = parts.length > 1 ? parts[parts.length - 1] : '';
+            middleNameInput.value = parts.length > 2 ? parts.slice(1, -1).join(' ').replace(/\.$/, '') : '';
+        }
+    }
+
     emailInput.value = email;
     phoneInput.value = currentUserData.phone || '';
     locationInput.value = currentUserData.location || '';
+
+    // Older accounts (created before yearLevel/section existed) may only
+    // have the old combined "course" string (e.g. "BSIT 3-A") with no
+    // structured yearLevel/section. Prefill what we can and let the user
+    // confirm/correct the rest — this doubles as a one-time backfill.
+    courseInput.value = currentUserData.course || '';
+    yearLevelInput.value = currentUserData.yearLevel ? String(currentUserData.yearLevel) : '1';
+    sectionInput.value = currentUserData.section || 'A';
     twoFactorInput.checked = currentUserData.two_factor !== false;
     emailNotifInput.checked = currentUserData.email_notifications !== false;
 }
@@ -167,25 +205,36 @@ profileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     hideFlashes();
 
-    const name = nameInput.value.trim();
+    const firstName = firstNameInput.value.trim();
+    const middleName = middleNameInput.value.trim();
+    const surname = surnameInput.value.trim();
+    const name = buildFullName(firstName, middleName, surname);
     const email = emailInput.value.trim();
     const phone = phoneInput.value.trim();
     const location = locationInput.value.trim();
+    const course = courseInput.value.trim();
+    const yearLevel = Number(yearLevelInput.value);
+    const section = sectionInput.value;
     const twoFactor = twoFactorInput.checked;
     const emailNotifications = emailNotifInput.checked;
 
-    if (!name || !email) {
-        showError("Name and email are required.");
+    if (!firstName || !surname || !email) {
+        showError("First name, surname, and email are required.");
         return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showError("Please enter a valid email address.");
         return;
     }
+    if (!course) {
+        showError("Course is required.");
+        return;
+    }
 
     try {
         await setDoc(doc(db, "users", currentUser.uid), {
-            name, email, phone, location,
+            name, firstName, middleName, surname, email, phone, location,
+            course, yearLevel, section,
             two_factor: twoFactor,
             email_notifications: emailNotifications
         }, { merge: true });
@@ -194,7 +243,7 @@ profileForm.addEventListener('submit', async (e) => {
         // If you need the sign-in email itself to change, that requires
         // Firebase Auth's updateEmail() with a recent login/reauth step.
 
-        currentUserData = { ...currentUserData, name, email, phone, location, two_factor: twoFactor, email_notifications: emailNotifications };
+        currentUserData = { ...currentUserData, name, firstName, middleName, surname, email, phone, location, course, yearLevel, section, two_factor: twoFactor, email_notifications: emailNotifications };
         profileNameHeading.textContent = name;
         profileEmailText.textContent = email;
 

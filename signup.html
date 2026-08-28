@@ -24,13 +24,49 @@
                     <p id="signupError" style="color:red; display:none;"></p>
 
                     <div class="signup__field">
-                        <input id="signupName" name="name" type="text" placeholder=" " autocomplete="name" required>
-                        <label for="signupName">Name</label>
+                        <input id="signupFirstName" name="firstName" type="text" placeholder=" " autocomplete="given-name" required>
+                        <label for="signupFirstName">First Name</label>
+                    </div>
+
+                    <div class="signup__field-row">
+                        <div class="signup__field" style="flex:1;">
+                            <input id="signupMiddleName" name="middleName" type="text" placeholder=" " autocomplete="additional-name">
+                            <label for="signupMiddleName">Middle Name</label>
+                        </div>
+
+                        <div class="signup__field" style="flex:1;">
+                            <input id="signupSurname" name="surname" type="text" placeholder=" " autocomplete="family-name" required>
+                            <label for="signupSurname">Surname</label>
+                        </div>
                     </div>
 
                       <div class="signup__field">
                         <input id="signupCourse" name="course" type="text" placeholder=" " autocomplete="off" required>
-                        <label for="signupCourse">Course &amp; Section (e.g. BSIT 3-A)</label>
+                        <label for="signupCourse">Course (e.g. BSIT)</label>
+                    </div>
+
+                    <div class="signup__field-row">
+                        <div class="signup__field" style="flex:1;">
+                            <select id="signupYearLevel" name="yearLevel" required>
+                                <option value="" disabled selected></option>
+                                <option value="1">Year 1</option>
+                                <option value="2">Year 2</option>
+                                <option value="3">Year 3</option>
+                                <option value="4">Year 4</option>
+                            </select>
+                            <label for="signupYearLevel">Year Level</label>
+                        </div>
+
+                        <div class="signup__field" style="flex:1;">
+                            <select id="signupSection" name="section" required>
+                                <option value="" disabled selected></option>
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                                <option value="C">Section C</option>
+                                <option value="D">Section D</option>
+                            </select>
+                            <label for="signupSection">Section</label>
+                        </div>
                     </div>
 
                     <div class="signup__field">

@@ -77,9 +77,25 @@
                         <label class="info-row info-row--field">
                             <div class="info-row__left">
                                 <i class="fa-solid fa-user"></i>
-                                <span class="info-row__label">Full Name</span>
+                                <span class="info-row__label">First Name</span>
                             </div>
-                            <input type="text" name="name" id="nameInput" class="info-row__input" placeholder="Your name" required>
+                            <input type="text" name="firstName" id="firstNameInput" class="info-row__input" placeholder="First name" required>
+                        </label>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-user"></i>
+                                <span class="info-row__label">Middle Name</span>
+                            </div>
+                            <input type="text" name="middleName" id="middleNameInput" class="info-row__input" placeholder="Not set">
+                        </label>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-user"></i>
+                                <span class="info-row__label">Surname</span>
+                            </div>
+                            <input type="text" name="surname" id="surnameInput" class="info-row__input" placeholder="Surname" required>
                         </label>
 
                         <label class="info-row info-row--field">
@@ -107,6 +123,45 @@
                             <button type="button" id="detectLocationBtn" class="location-detect-btn" title="Use current location">
                                 <i class="fa-solid fa-location-crosshairs"></i>
                             </button>
+                        </label>
+                    </div>
+
+                    <!-- Academic Info Section -->
+                    <div class="profile__section">
+                        <h3 class="profile__section-title">Academic Info</h3>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                                <span class="info-row__label">Course</span>
+                            </div>
+                            <input type="text" name="course" id="courseInput" class="info-row__input" placeholder="e.g. BSIT" required>
+                        </label>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-calendar-days"></i>
+                                <span class="info-row__label">Year Level</span>
+                            </div>
+                            <select name="yearLevel" id="yearLevelInput" class="info-row__input" required>
+                                <option value="1">Year 1</option>
+                                <option value="2">Year 2</option>
+                                <option value="3">Year 3</option>
+                                <option value="4">Year 4</option>
+                            </select>
+                        </label>
+
+                        <label class="info-row info-row--field">
+                            <div class="info-row__left">
+                                <i class="fa-solid fa-users"></i>
+                                <span class="info-row__label">Section</span>
+                            </div>
+                            <select name="section" id="sectionInput" class="info-row__input" required>
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                                <option value="C">Section C</option>
+                                <option value="D">Section D</option>
+                            </select>
                         </label>
                     </div>
 
