@@ -3821,20 +3821,6 @@ body.dashboard-page .stat-card {
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.09);
 }
 
-/* Bounce-in as a card scrolls into view (triggered by the vertical
-   slider drag, wheel, or swipe) — an elastic overshoot rather than a
-   flat slide, matching the reference "CSS Vertical Slider" reveal. */
-@keyframes featureCardBounce {
-    0%   { transform: translateY(16px); }
-    55%  { transform: translateY(-7px); }
-    80%  { transform: translateY(2px); }
-    100% { transform: translateY(0); }
-}
-
-.feature-card--bounce {
-    animation: featureCardBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
 .feature-card__icon {
     width: 44px;
     height: 44px;
@@ -3889,79 +3875,67 @@ body.dashboard-page .stat-card {
     }
 }
 
-/* ---- Desktop/tablet: vertical slider replaces dots as the scroll
-   control. .features__body lays the card viewport and the slider side
-   by side; align-items:stretch (the flex default) makes the slider
-   match the viewport's height automatically. ---- */
-.features__body {
-    display: flex;
-    align-items: stretch;
+/* "View all" toggle — desktop/tablet only, mirrors .home-events__viewall */
+.features__viewall {
+    display: none; /* shown at >900px below */
+    background: none;
+    border: none;
+    color: #f5f4ff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    font-family: inherit;
+    align-items: center;
+    gap: 8px;
+    margin: 14px auto 0;
+    transition: opacity 0.2s ease;
 }
 
-.features__body .features__viewport {
-    flex: 1;
-    min-width: 0;
+.features__viewall:hover {
+    opacity: 0.7;
 }
 
-.features__vslider {
-    display: none; /* enabled at >900px below */
+.features__viewall i {
+    font-size: 0.75rem;
+    transition: transform 0.25s ease;
 }
 
+.features__viewall.is-open i {
+    transform: rotate(180deg);
+}
+
+/* Desktop/tablet (>900px): swap the swipeable track for a static grid
+   with a collapsible "extra" row — same pattern as .home-events__grid
+   / .home-events__grid--collapsed / .home-events__card--extra. */
 @media (min-width: 901px) {
-    /* Free continuous scrubbing via the thumb reads oddly with
-       scroll-snap fighting the assigned scrollLeft, so drop snapping
-       here — mobile/tablet swipe below 900px is unaffected. */
     .features__track {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        overflow: visible;
+        cursor: default;
         scroll-snap-type: none;
+    }
+
+    .feature-card {
+        flex: unset;
+    }
+
+    .features__spacer {
+        display: none;
+    }
+
+    .features__track--collapsed .feature-card--extra {
+        display: none;
     }
 
     .features__dots {
         display: none;
     }
 
-    .features__vslider {
-        display: block;
-        position: relative;
-        flex: 0 0 24px;
-        width: 24px;
-        margin-left: 20px;
-        min-height: 160px;
-    }
-
-    .features__vslider-track {
-        position: absolute;
-        left: 50%;
-        top: 0;
-        bottom: 0;
-        width: 3px;
-        transform: translateX(-50%);
-        background: rgba(255, 255, 255, 0.15);
-        border-radius: 2px;
-    }
-
-    .features__vslider-thumb {
-        position: absolute;
-        left: 50%;
-        top: 0;
-        width: 22px;
-        height: 22px;
-        transform: translateX(-50%);
-        border-radius: 50%;
-        background: #6366f1;
-        box-shadow: 0 2px 8px rgba(99, 102, 241, 0.45);
-        cursor: grab;
-        touch-action: none;
-        transition: box-shadow 0.15s ease;
-    }
-
-    .features__vslider-thumb:hover {
-        box-shadow: 0 2px 12px rgba(99, 102, 241, 0.65);
-    }
-
-    .features__vslider-thumb:active,
-    .features__vslider.is-dragging .features__vslider-thumb {
-        cursor: grabbing;
-        box-shadow: 0 2px 14px rgba(99, 102, 241, 0.8);
+    .features__viewall {
+        display: inline-flex;
     }
 }
 

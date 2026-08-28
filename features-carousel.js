@@ -111,134 +111,26 @@
     updateSpacer();
     updateUI();
 
-    // ---- Bounce-in reveal ----
-    // Whenever a card scrolls into view (via the vertical slider, wheel,
-    // click-drag, or a swipe), it plays a little elastic overshoot rather
-    // than just appearing — matching the reference demo. The observer's
-    // first callback reports every card's *initial* state, which we skip
-    // so nothing bounces on page load; only actual reveals after that
-    // count.
-    if ('IntersectionObserver' in window) {
-        var firstIOCallback = true;
-        var io = new IntersectionObserver(function (entries) {
-            if (firstIOCallback) {
-                firstIOCallback = false;
-                return;
-            }
-            entries.forEach(function (entry) {
-                if (!entry.isIntersecting) return;
-                var card = entry.target;
-                card.classList.remove('feature-card--bounce');
-                void card.offsetWidth; // restart the animation even if it's still mid-play
-                card.classList.add('feature-card--bounce');
-            });
-        }, { root: track, threshold: 0.6 });
+    // ---- Desktop: collapsible grid with a "View all" toggle ----
+    // CSS only applies this visually above 900px (see .features__track--
+    // collapsed .feature-card--extra in style.css) — on tablet/mobile the
+    // --extra class has no effect, so the carousel above still shows all
+    // cards via swipe regardless of this.
+    var COLLAPSED_LIMIT = 3;
+    var viewAllBtn = document.getElementById('featuresViewAllBtn');
 
-        cards.forEach(function (card) { io.observe(card); });
+    cards.forEach(function (card, i) {
+        if (i >= COLLAPSED_LIMIT) card.classList.add('feature-card--extra');
+    });
+    track.classList.add('features__track--collapsed');
 
-        track.addEventListener('animationend', function (e) {
-            if (e.target.classList && e.target.classList.contains('feature-card--bounce')) {
-                e.target.classList.remove('feature-card--bounce');
-            }
+    if (viewAllBtn) {
+        viewAllBtn.addEventListener('click', function () {
+            track.classList.toggle('features__track--collapsed');
+            var collapsed = track.classList.contains('features__track--collapsed');
+            viewAllBtn.classList.toggle('is-open', !collapsed);
+            viewAllBtn.innerHTML = (collapsed ? 'View all' : 'Show less') +
+                ' <i class="fa-solid fa-chevron-down"></i>';
         });
-    }
-
-    // ---- Desktop/tablet: vertical slider scrubs the track horizontally ----
-    // Thumb near the BOTTOM of the track = start of the cards (Discover
-    // Events, Easy Registration, Smart Entry). Dragging the thumb UP
-    // reveals the end of the row (Payment Method, AI Features). So the
-    // thumb's vertical position is inverted relative to scrollLeft:
-    // top of track -> max scroll, bottom of track -> scrollLeft 0.
-    var vslider = document.getElementById('featuresVSlider');
-    var vthumb = document.getElementById('featuresVSliderThumb');
-
-    if (vslider && vthumb) {
-        var vDragging = false;
-
-        function maxThumbTravel() {
-            return Math.max(0, vslider.clientHeight - vthumb.offsetHeight);
-        }
-
-        function maxTrackScroll() {
-            return Math.max(0, track.scrollWidth - track.clientWidth);
-        }
-
-        function clamp(n, min, max) {
-            return Math.max(min, Math.min(max, n));
-        }
-
-        // scrollLeft -> thumb top (inverted: scrollLeft 0 => thumb at bottom)
-        function setThumbFromScroll() {
-            var maxScroll = maxTrackScroll();
-            var scrollPercent = maxScroll > 0 ? track.scrollLeft / maxScroll : 0;
-            var travel = maxThumbTravel();
-            var top = (1 - scrollPercent) * travel;
-            vthumb.style.top = top + 'px';
-            vthumb.setAttribute('aria-valuenow', Math.round(scrollPercent * 100));
-        }
-
-        // thumb top -> scrollLeft (inverted: top of track => max scroll)
-        function setScrollFromThumbTop(top) {
-            var travel = maxThumbTravel();
-            var thumbPercent = travel > 0 ? top / travel : 0;
-            var scrollPercent = 1 - thumbPercent;
-            track.scrollLeft = scrollPercent * maxTrackScroll();
-        }
-
-        function pointerToThumbTop(e) {
-            var rect = vslider.getBoundingClientRect();
-            return clamp(e.clientY - rect.top - vthumb.offsetHeight / 2, 0, maxThumbTravel());
-        }
-
-        vthumb.addEventListener('pointerdown', function (e) {
-            vDragging = true;
-            vslider.classList.add('is-dragging');
-            track.classList.add('is-dragging'); // scroll-behavior: auto, so it tracks the thumb 1:1 instead of easing
-            vthumb.setPointerCapture(e.pointerId);
-            e.preventDefault();
-        });
-
-        vthumb.addEventListener('pointermove', function (e) {
-            if (!vDragging) return;
-            var top = pointerToThumbTop(e);
-            vthumb.style.top = top + 'px';
-            setScrollFromThumbTop(top);
-        });
-
-        function endVDrag() {
-            vDragging = false;
-            vslider.classList.remove('is-dragging');
-            track.classList.remove('is-dragging');
-        }
-        vthumb.addEventListener('pointerup', endVDrag);
-        vthumb.addEventListener('pointercancel', endVDrag);
-
-        // Click/tap anywhere else on the track jumps the thumb there too.
-        vslider.addEventListener('pointerdown', function (e) {
-            if (e.target === vthumb) return;
-            var top = pointerToThumbTop(e);
-            vthumb.style.top = top + 'px';
-            setScrollFromThumbTop(top);
-        });
-
-        // Keyboard support: Up/Right reveals later cards, Down/Left earlier.
-        vthumb.addEventListener('keydown', function (e) {
-            var maxScroll = maxTrackScroll();
-            var scrollPercent = maxScroll > 0 ? track.scrollLeft / maxScroll : 0;
-            var stepPercent = 0.1;
-            if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
-                track.scrollLeft = clamp(scrollPercent + stepPercent, 0, 1) * maxScroll;
-                setThumbFromScroll();
-                e.preventDefault();
-            } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
-                track.scrollLeft = clamp(scrollPercent - stepPercent, 0, 1) * maxScroll;
-                setThumbFromScroll();
-                e.preventDefault();
-            }
-        });
-
-        track.addEventListener('scroll', setThumbFromScroll);
-        window.addEventListener('resize', setThumbFromScroll);
-        setThumbFromScroll();
     }
 })();
