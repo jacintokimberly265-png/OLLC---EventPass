@@ -48,7 +48,8 @@ async function loadVenues() {
         const snapshot = await getDocs(q);
 
         allVenues = [];
-        snapshot.forEach((docSnap, i) => {
+        let i = 0;
+        snapshot.forEach((docSnap) => {
             const v = docSnap.data();
             allVenues.push({
                 id: docSnap.id,
@@ -59,6 +60,7 @@ async function loadVenues() {
                 eventsHosted: v.eventsHosted ?? 0,
                 palette: PALETTE[i % PALETTE.length]
             });
+            i++;
         });
 
         renderStats();
@@ -204,12 +206,12 @@ function openVenueModal(existingVenue) {
                 </label>
                 <label style="font-size:12.5px; font-weight:600; color:#160f45;">
                     Address
-                    <input type="text" id="venueAddressInput" value="${escapeHtml(existingVenue?.address || '')}"
+                    <input type="text" id="venueAddressInput" required value="${escapeHtml(existingVenue?.address || '')}"
                            style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
                 </label>
                 <label style="font-size:12.5px; font-weight:600; color:#160f45;">
                     Capacity
-                    <input type="number" id="venueCapacityInput" min="0" value="${existingVenue?.capacity ?? ''}"
+                    <input type="number" id="venueCapacityInput" min="1" required value="${existingVenue?.capacity ?? ''}"
                            style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
                 </label>
                 <label style="font-size:12.5px; font-weight:600; color:#160f45;">
@@ -249,7 +251,7 @@ function openVenueModal(existingVenue) {
         const payload = {
             name: document.getElementById('venueNameInput').value.trim(),
             address: document.getElementById('venueAddressInput').value.trim(),
-            capacity: Number(document.getElementById('venueCapacityInput').value) || 0,
+            capacity: Number(document.getElementById('venueCapacityInput').value),
             status: document.getElementById('venueStatusInput').value,
         };
 
