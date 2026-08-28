@@ -111,12 +111,44 @@
     updateSpacer();
     updateUI();
 
+    // ---- Bounce-in reveal ----
+    // Whenever a card scrolls into view (via the vertical slider, wheel,
+    // click-drag, or a swipe), it plays a little elastic overshoot rather
+    // than just appearing — matching the reference demo. The observer's
+    // first callback reports every card's *initial* state, which we skip
+    // so nothing bounces on page load; only actual reveals after that
+    // count.
+    if ('IntersectionObserver' in window) {
+        var firstIOCallback = true;
+        var io = new IntersectionObserver(function (entries) {
+            if (firstIOCallback) {
+                firstIOCallback = false;
+                return;
+            }
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                var card = entry.target;
+                card.classList.remove('feature-card--bounce');
+                void card.offsetWidth; // restart the animation even if it's still mid-play
+                card.classList.add('feature-card--bounce');
+            });
+        }, { root: track, threshold: 0.6 });
+
+        cards.forEach(function (card) { io.observe(card); });
+
+        track.addEventListener('animationend', function (e) {
+            if (e.target.classList && e.target.classList.contains('feature-card--bounce')) {
+                e.target.classList.remove('feature-card--bounce');
+            }
+        });
+    }
+
     // ---- Desktop/tablet: vertical slider scrubs the track horizontally ----
-    // Dragging the thumb up/down maps proportionally to scrollLeft, so
-    // "top of track" = start of the cards and "bottom of track" = end,
-    // regardless of how many cards are visible at once. CSS hides this
-    // control below 901px, where the dots + native swipe/scroll-snap
-    // above still apply — this only takes over once dots are hidden.
+    // Thumb near the BOTTOM of the track = start of the cards (Discover
+    // Events, Easy Registration, Smart Entry). Dragging the thumb UP
+    // reveals the end of the row (Payment Method, AI Features). So the
+    // thumb's vertical position is inverted relative to scrollLeft:
+    // top of track -> max scroll, bottom of track -> scrollLeft 0.
     var vslider = document.getElementById('featuresVSlider');
     var vthumb = document.getElementById('featuresVSliderThumb');
 
@@ -124,7 +156,7 @@
         var vDragging = false;
 
         function maxThumbTravel() {
-            return vslider.clientHeight - vthumb.offsetHeight;
+            return Math.max(0, vslider.clientHeight - vthumb.offsetHeight);
         }
 
         function maxTrackScroll() {
@@ -135,18 +167,22 @@
             return Math.max(min, Math.min(max, n));
         }
 
+        // scrollLeft -> thumb top (inverted: scrollLeft 0 => thumb at bottom)
         function setThumbFromScroll() {
             var maxScroll = maxTrackScroll();
-            var percent = maxScroll > 0 ? track.scrollLeft / maxScroll : 0;
+            var scrollPercent = maxScroll > 0 ? track.scrollLeft / maxScroll : 0;
             var travel = maxThumbTravel();
-            vthumb.style.top = Math.max(0, percent * travel) + 'px';
-            vthumb.setAttribute('aria-valuenow', Math.round(percent * 100));
+            var top = (1 - scrollPercent) * travel;
+            vthumb.style.top = top + 'px';
+            vthumb.setAttribute('aria-valuenow', Math.round(scrollPercent * 100));
         }
 
+        // thumb top -> scrollLeft (inverted: top of track => max scroll)
         function setScrollFromThumbTop(top) {
             var travel = maxThumbTravel();
-            var percent = travel > 0 ? top / travel : 0;
-            track.scrollLeft = percent * maxTrackScroll();
+            var thumbPercent = travel > 0 ? top / travel : 0;
+            var scrollPercent = 1 - thumbPercent;
+            track.scrollLeft = scrollPercent * maxTrackScroll();
         }
 
         function pointerToThumbTop(e) {
@@ -157,7 +193,9 @@
         vthumb.addEventListener('pointerdown', function (e) {
             vDragging = true;
             vslider.classList.add('is-dragging');
+            track.classList.add('is-dragging'); // scroll-behavior: auto, so it tracks the thumb 1:1 instead of easing
             vthumb.setPointerCapture(e.pointerId);
+            e.preventDefault();
         });
 
         vthumb.addEventListener('pointermove', function (e) {
@@ -170,6 +208,7 @@
         function endVDrag() {
             vDragging = false;
             vslider.classList.remove('is-dragging');
+            track.classList.remove('is-dragging');
         }
         vthumb.addEventListener('pointerup', endVDrag);
         vthumb.addEventListener('pointercancel', endVDrag);
@@ -182,16 +221,18 @@
             setScrollFromThumbTop(top);
         });
 
-        // Keyboard support for the slider role.
+        // Keyboard support: Up/Right reveals later cards, Down/Left earlier.
         vthumb.addEventListener('keydown', function (e) {
-            var travel = maxThumbTravel();
-            var current = parseFloat(vthumb.style.top) || 0;
-            var step = travel > 0 ? travel / 10 : 0;
-            if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                setScrollFromThumbTop(clamp(current - step, 0, travel));
+            var maxScroll = maxTrackScroll();
+            var scrollPercent = maxScroll > 0 ? track.scrollLeft / maxScroll : 0;
+            var stepPercent = 0.1;
+            if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+                track.scrollLeft = clamp(scrollPercent + stepPercent, 0, 1) * maxScroll;
+                setThumbFromScroll();
                 e.preventDefault();
-            } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                setScrollFromThumbTop(clamp(current + step, 0, travel));
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+                track.scrollLeft = clamp(scrollPercent - stepPercent, 0, 1) * maxScroll;
+                setThumbFromScroll();
                 e.preventDefault();
             }
         });

@@ -3821,6 +3821,20 @@ body.dashboard-page .stat-card {
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.09);
 }
 
+/* Bounce-in as a card scrolls into view (triggered by the vertical
+   slider drag, wheel, or swipe) — an elastic overshoot rather than a
+   flat slide, matching the reference "CSS Vertical Slider" reveal. */
+@keyframes featureCardBounce {
+    0%   { transform: translateY(16px); }
+    55%  { transform: translateY(-7px); }
+    80%  { transform: translateY(2px); }
+    100% { transform: translateY(0); }
+}
+
+.feature-card--bounce {
+    animation: featureCardBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 .feature-card__icon {
     width: 44px;
     height: 44px;
