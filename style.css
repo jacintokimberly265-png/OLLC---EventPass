@@ -3875,13 +3875,16 @@ body.dashboard-page .stat-card {
     }
 }
 
-/* "View all" toggle — desktop/tablet only, mirrors .home-events__viewall */
+/* "View all" toggle — desktop/tablet only, lives in .features__header
+   (which is already display:flex; justify-content:space-between), so
+   it sits at the right edge next to the "Features" heading — same
+   placement as "View less" next to "Ongoing Events"/"Upcoming Events". */
 .features__viewall {
     display: none; /* shown at >900px below */
     background: none;
     border: none;
-    color: #f5f4ff;
-    font-size: 0.9rem;
+    color: #ffffff;
+    font-size: 1rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -3889,7 +3892,6 @@ body.dashboard-page .stat-card {
     font-family: inherit;
     align-items: center;
     gap: 8px;
-    margin: 14px auto 0;
     transition: opacity 0.2s ease;
 }
 
@@ -3898,7 +3900,7 @@ body.dashboard-page .stat-card {
 }
 
 .features__viewall i {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     transition: transform 0.25s ease;
 }
 
