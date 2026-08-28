@@ -125,20 +125,18 @@ function renderStats(payments) {
 // TABLE — filter + search applied client-side against allPayments, same
 // pattern as admin-dashboard.js's events table.
 //
-// Filter chip semantics: "Paid" means any payment that actually went
-// through and wasn't refunded — that includes tickets already checked
-// in (status: 'used'), not just unscanned ones (status: 'issued').
-// "Used" further narrows that down to the checked-in subset. So a
-// checked-in ticket correctly shows under "All", "Paid", AND "Used" —
-// these tabs are lenses on the data, not mutually-exclusive buckets.
-// (Also normalized to lowercase/trimmed here as a defensive guard
-// against any stray casing/whitespace in the status field.)
+// Filter chip semantics: each tab is a strict, mutually-exclusive match
+// on the literal status field — "Paid" shows only unscanned tickets
+// (status: 'issued'), "Used" shows only checked-in ones (status:
+// 'used'), "Refunded" shows only voided ones (status: 'void'). A ticket
+// that's been checked in shows under "All" and "Used", but NOT "Paid".
+// (Normalized to lowercase/trimmed as a defensive guard against any
+// stray casing/whitespace in the status field.)
 // ---------------------------------------------------------------------------
 function matchesFilter(payment, filter) {
   const status = (payment.status || "issued").toLowerCase().trim();
   if (filter === "all") return true;
-  if (filter === "issued") return status !== "void"; // "Paid" tab: anything not refunded
-  return status === filter; // "used" and "void" stay exact matches
+  return status === filter;
 }
 
 function renderTable() {
@@ -163,15 +161,33 @@ function renderTable() {
   }
 
   if (filtered.length === 0) {
-    if (allPayments.length === 0) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No payments yet — once an attendee pays via GCash, their receipt shows up here.</td></tr>`;
-    } else {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No payments match these filters.</td></tr>`;
-    }
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${emptyStateMessage()}</td></tr>`;
     return;
   }
 
   tbody.innerHTML = filtered.map(paymentRowHtml).join("");
+}
+
+// Per-tab empty message, so e.g. an empty "Refunded" tab reads as
+// "nothing to see here yet" rather than a generic "no matches" that
+// looks like something might be broken.
+function emptyStateMessage() {
+  if (allPayments.length === 0) {
+    return "No payments yet — once an attendee pays via GCash, their receipt shows up here.";
+  }
+  if (currentSearch) {
+    return "No payments match your search.";
+  }
+  switch (currentFilter) {
+    case "issued":
+      return "No unscanned paid tickets right now — every paid ticket has either been checked in or refunded.";
+    case "used":
+      return "No tickets have been checked in yet.";
+    case "void":
+      return "No refunds yet.";
+    default:
+      return "No payments match these filters.";
+  }
 }
 
 function paymentRowHtml(payment) {
