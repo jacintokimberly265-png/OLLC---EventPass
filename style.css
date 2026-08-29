@@ -6494,18 +6494,33 @@ body.payment-success-page {
 }
 
 @media (max-width: 600px) {
+    /* Keep heading + ticker on the same row as desktop (same placement),
+       just shrunk down so both fit a narrow screen instead of the
+       ticker wrapping onto its own full-width line below the heading. */
+    .news-feed__header {
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+    .news-feed__header h2 {
+        font-size: 1rem;
+    }
     .announce-ticker {
-        padding: 6px 12px;
-        gap: 10px;
-        flex-basis: 100%;
+        padding: 4px 8px;
+        gap: 6px;
+        flex: 0 1 auto;
+        flex-basis: auto;
         max-width: 100%;
     }
     .announce-ticker__badge {
-        width: 24px;
-        height: 24px;
-        font-size: 11px;
+        width: 20px;
+        height: 20px;
+        font-size: 9px;
     }
     .announce-ticker__item {
-        font-size: 12px;
+        font-size: 10px;
+    }
+    .announce-ticker__dot {
+        width: 7px;
+        height: 7px;
     }
 }
