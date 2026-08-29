@@ -3417,10 +3417,16 @@ body.event-details-page .nav-back {
 
 @media (max-width: 760px) {
     .ticket__container > p {
-        font-size: 14px;
+        font-size: 13px;
+        line-height: 1.6;
         flex-wrap: wrap;
-        row-gap: 4px;
-        min-height: 40vh;
+        align-content: center;
+        row-gap: 6px;
+        column-gap: 6px;
+        text-align: center;
+        min-height: 60vh;
+        padding: 0 24px;
+        margin: 0 auto;
     }
 
     .ticket__container {
