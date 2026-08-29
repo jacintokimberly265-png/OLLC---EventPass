@@ -5327,16 +5327,25 @@ body.dashboard-page .dashboard__topbar {
 }
 .scanner-page p.staff-name strong { color: var(--text); font-weight: 600; }
 
-/* ---- ticket stub wrapper ---- */
-.ticket {
+/* ---- ticket stub wrapper ----
+   Scoped to .scanner-page .ticket (not just .ticket) so this can't be
+   silently overridden by the unrelated payment-receipt .ticket rule
+   defined later in this file (~line 5725), which sets overflow:hidden
+   for its own purposes (clipping perforation notches) and was cascading
+   onto this page too since both rules shared the same bare class name
+   and appear in source order. overflow:visible is set explicitly here
+   so the receipt card (#result) can grow taller than the ticket's
+   initial height instead of being clipped. */
+.scanner-page .ticket {
     width: 100%;
     max-width: 420px;
     background: linear-gradient(180deg, var(--panel), #0f1226);
     border: 1px solid var(--panel-edge);
     border-radius: 20px;
     box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6);
+    overflow: visible;
 }
-.ticket-main { padding: 28px 26px 24px; }
+.scanner-page .ticket-main { padding: 28px 26px 24px; }
 
 /* html5-qrcode injects its own markup into #reader — reskin it */
 #reader {
