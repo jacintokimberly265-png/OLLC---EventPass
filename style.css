@@ -3301,6 +3301,19 @@ body.event-details-page .nav-back {
     gap: 30px;
 }
 
+/* "You have no tickets yet..." / "Loading your tickets..." render as a
+   plain <p> directly inside .ticket__container (no ticket cards), so
+   this only ever matches that message — never .ticket__card content. */
+.ticket__container > p {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50vh;
+    text-align: center;
+    width: 100%;
+}
+
 .ticket__card {
     background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%);
     color: #111727;
