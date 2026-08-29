@@ -43,7 +43,8 @@ async function loadComments() {
         const snapshot = await getDocs(q);
 
         comments = [];
-        snapshot.forEach((docSnap, i) => {
+        let i = 0;
+        snapshot.forEach((docSnap) => {
             const c = docSnap.data();
             comments.push({
                 id: docSnap.id,
@@ -55,6 +56,7 @@ async function loadComments() {
                 time: formatTime(c.createdAt),
                 color: PALETTE[i % PALETTE.length]
             });
+            i++;
         });
 
         updateCounts();
