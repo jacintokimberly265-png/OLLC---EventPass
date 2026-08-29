@@ -187,7 +187,14 @@ module.exports = async (req, res) => {
             createdAt: FieldValue.serverTimestamp(),
         };
 
-        const newTicketRef = await ticketsRef.add(ticketData);
+        // Doc ID must be the ticketCode itself, NOT an auto-generated ID —
+        // scan-ticket.js looks tickets up by
+        // db.collection('events').doc(eventId).collection('tickets').doc(ticketCode),
+        // so an auto-ID doc here would never be found at the door (404
+        // "Ticket not found" on every scan). Same pattern paymongo-webhook.js
+        // already uses for paid tickets.
+        const newTicketRef = ticketsRef.doc(ticketCode);
+        await newTicketRef.set(ticketData);
 
         res.status(200).json({
             status: 'ok',
