@@ -3416,6 +3416,13 @@ body.event-details-page .nav-back {
 
 
 @media (max-width: 760px) {
+    .ticket__container > p {
+        font-size: 14px;
+        flex-wrap: wrap;
+        row-gap: 4px;
+        min-height: 40vh;
+    }
+
     .ticket__container {
         /* minmax(0, 320px) lets the single column shrink to fit narrow
            screens instead of enforcing the 340px desktop/tablet floor,
