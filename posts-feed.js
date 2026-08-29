@@ -98,8 +98,13 @@ async function loadPosts() {
         const posts = snapshot.docs.map((docSnap) => docSnap.data());
 
         if (grid) {
+            // The empty state used to render "No announcements yet — check
+            // back soon." here, but that's now redundant: the ticker next
+            // to the "Latest Announcements" heading already says as much.
+            // Leave the grid blank in that case; still show a message if
+            // the fetch actually fails (see catch below).
             grid.innerHTML = posts.length === 0
-                ? `<p class="news-feed__empty">No announcements yet — check back soon.</p>`
+                ? ""
                 : posts.map(cardHTML).join("");
         }
 

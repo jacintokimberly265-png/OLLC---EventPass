@@ -5861,7 +5861,7 @@ body.payment-success-page {
 .news-feed__header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 16px;
     flex-wrap: wrap;
     margin-bottom: 16px;
@@ -6317,9 +6317,9 @@ body.payment-success-page {
     padding: 6px 14px;
     text-decoration: none;
     overflow: hidden;
-    flex: 1 1 260px;
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: 420px;
+    max-width: 100%;
     transition: background-color 1.8s ease, border-color 1.8s ease, backdrop-filter 1.8s ease;
 }
 .announce-ticker--loaded {
