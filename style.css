@@ -6301,12 +6301,12 @@ body.payment-success-page {
         min-width: 0;
     }
     .announcements__toolbar .select-box {
-        flex: 1 1 0;
+        flex: 0 0 100px;
     }
     .announcements__toolbar .select-box select {
         width: 100%;
         min-width: 0;
-        padding: 9px 26px 9px 10px;
+        padding: 9px 24px 9px 10px;
         font-size: 12.5px;
         color: #000000;
     }
