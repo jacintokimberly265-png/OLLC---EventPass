@@ -117,7 +117,7 @@ function renderTable() {
     btn.addEventListener("click", (e) => {
       const id = e.target.closest("tr").dataset.id;
       const p = pages.find((x) => x.id === id);
-      window.open("/" + p.slug, "_blank");
+      window.open("page.html?slug=" + encodeURIComponent(p.slug), "_blank");
     });
   });
 }

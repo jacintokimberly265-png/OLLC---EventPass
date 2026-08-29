@@ -179,7 +179,7 @@ service cloud.firestore {
     // future posts/news page); drafts and scheduled posts stay
     // admin-only. All writes go through the admin dashboard.
     function postsKnownFields() {
-      return ['title', 'excerpt', 'category', 'author', 'status', 'date', 'createdAt'];
+      return ['title', 'excerpt', 'content', 'category', 'author', 'status', 'date', 'pageId', 'createdAt'];
     }
 
     function postsIsValidShape(data) {
@@ -187,10 +187,12 @@ service cloud.firestore {
              data.keys().hasOnly(postsKnownFields()) &&
              data.title is string && data.title.size() > 0 &&
              data.excerpt is string &&
+             (!('content' in data) || data.content is string) &&
              data.category is string && data.category.size() > 0 &&
              data.author is string && data.author.size() > 0 &&
              data.status in ['draft', 'scheduled', 'published'] &&
-             data.date is string;
+             data.date is string &&
+             (!('pageId' in data) || data.pageId == null || (data.pageId is string && data.pageId.size() > 0));
     }
 
     function postsIsValidCreate(data) {
@@ -200,8 +202,7 @@ service cloud.firestore {
     function postsIsValidUpdate(before, after) {
       return postsIsValidShape(after) &&
              after.createdAt == before.createdAt &&
-             after.author == before.author &&
-             after.date == before.date;
+             after.author == before.author;
     }
 
     match /posts/{postId} {
@@ -292,17 +293,54 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // COMMENTS — moderated by admin only. Public commenting isn't wired
-    // up in the app yet, so writes are locked to admin for now; loosen
-    // "allow create" later if/when a public comment form is built.
+    // COMMENTS — a comment belongs to a post (postId). Any signed-in user
+    // can post one, but it always starts 'pending' and is tagged with
+    // their own uid (can't be spoofed as someone else) so it goes through
+    // admin moderation before anyone else can see it. Only admins can
+    // approve/mark spam/delete/reply.
+    function commentsKnownFields() {
+      return ['author', 'email', 'body', 'post', 'postId', 'status', 'uid', 'createdAt'];
+    }
+
+    function commentsIsValidShape(data) {
+      return data.keys().hasAll(['author', 'email', 'body', 'post', 'status', 'createdAt']) &&
+             data.keys().hasOnly(commentsKnownFields()) &&
+             data.author is string && data.author.size() > 0 &&
+             data.email is string &&
+             data.body is string && data.body.size() > 0 &&
+             data.post is string &&
+             data.status in ['pending', 'approved', 'spam'] &&
+             (!('postId' in data) || (data.postId is string && data.postId.size() > 0)) &&
+             (!('uid' in data) || data.uid is string);
+    }
+
+    function commentsIsValidPublicCreate(data) {
+      return commentsIsValidShape(data) &&
+             data.createdAt == request.time &&
+             data.status == 'pending' &&
+             'uid' in data && data.uid == request.auth.uid &&
+             'postId' in data;
+    }
+
     match /comments/{commentId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin();
+      // Public can read a comment once it's approved (to display under
+      // its post); admins can read everything for moderation.
+      allow read: if resource.data.status == 'approved' || isAdmin();
+
+      // Admins can create/edit freely (moderation, manual entries).
+      // Any other signed-in user can post their own comment, but only
+      // as a fresh 'pending' entry tagged with their own uid.
+      allow create: if isAdmin() ||
+        (isSignedIn() && commentsIsValidPublicCreate(request.resource.data));
+
       allow update, delete: if isAdmin();
 
       // REPLIES — admin's replies to a comment, subcollection per comment
       match /replies/{replyId} {
-        allow read: if isAdmin();
+        // Public can read replies on a comment they can already see
+        // (i.e. an approved one); admins can always read.
+        allow read: if isAdmin() ||
+          get(/databases/$(database)/documents/comments/$(commentId)).data.status == 'approved';
         allow create: if isAdmin();
         allow update, delete: if false; // append-only, same pattern as activityLogs
       }

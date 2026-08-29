@@ -6,6 +6,7 @@ import {
   onAuthStateChanged,
   signOut,
   getDoc,
+  getDocs,
   collection,
   onSnapshot,
   addDoc,
@@ -24,6 +25,21 @@ const postsCol = collection(db, "posts");
 
 // ---- Live state (populated from Firestore, no more hardcoded array) ----
 let posts = [];
+let pagesList = [];
+
+async function loadPageOptions() {
+  const select = document.getElementById("postPage");
+  if (!select) return;
+  try {
+    const snap = await getDocs(query(collection(db, "pages"), orderBy("title", "asc")));
+    pagesList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    select.innerHTML =
+      '<option value="">— No page (standalone) —</option>' +
+      pagesList.map((p) => `<option value="${p.id}">${p.title}</option>`).join("");
+  } catch (err) {
+    console.error("Failed to load pages for the post form:", err);
+  }
+}
 
 const postsBody = document.getElementById("postsBody");
 const searchInput = document.getElementById("searchInput");
@@ -153,9 +169,12 @@ function openModal(post) {
   editingId = post ? post.id : null;
   modalTitle.textContent = post ? "Edit post" : "New post";
   document.getElementById("postTitle").value = post ? post.title : "";
+  document.getElementById("postPage").value = post && post.pageId ? post.pageId : "";
   document.getElementById("postCategory").value = post ? post.category : "Announcement";
   document.getElementById("postStatus").value = post ? post.status : "draft";
+  document.getElementById("postDate").value = post ? post.date : new Date().toISOString().slice(0, 10);
   document.getElementById("postExcerpt").value = post ? post.excerpt : "";
+  document.getElementById("postContent").value = post ? (post.content || "") : "";
   modalOverlay.classList.add("show");
 }
 function closeModal() {
@@ -174,14 +193,21 @@ modalOverlay.addEventListener("click", (e) => {
 postForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const title = document.getElementById("postTitle").value.trim();
-  if (!title) return;
+  const date = document.getElementById("postDate").value;
+  if (!title || !date) return;
+
+  const content = document.getElementById("postContent").value.trim();
+  const pageId = document.getElementById("postPage").value || null;
 
   const data = {
     title,
+    pageId,
     category: document.getElementById("postCategory").value,
     status: document.getElementById("postStatus").value,
+    date,
     excerpt: document.getElementById("postExcerpt").value.trim(),
   };
+  if (content) data.content = content;
 
   const submitBtn = postForm.querySelector('[type="submit"]');
   if (submitBtn) submitBtn.disabled = true;
@@ -192,7 +218,6 @@ postForm.addEventListener("submit", async (e) => {
     } else {
       await addDoc(postsCol, {
         author: "Admin",
-        date: new Date().toISOString().slice(0, 10),
         createdAt: serverTimestamp(),
         ...data,
       });
@@ -268,6 +293,7 @@ onAuthStateChanged(auth, async (user) => {
 
     initSeasonCapacityWidget();
     initTopbarNotifications();
+    loadPageOptions();
 
     postsBody.innerHTML = `
       <tr class="empty-row">
