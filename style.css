@@ -5017,11 +5017,13 @@ body.dashboard-page .dashboard__topbar {
     gap: 16px;
     position: relative;
 }
-.page-topbar .dashboard__topbar-right {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
+@media (min-width: 901px) {
+    .page-topbar .dashboard__topbar-right {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+    }
 }
 
 /* Hide notification bell + chatbot icon on My Tickets, Browse Events,
@@ -5031,7 +5033,8 @@ body.dashboard-page .dashboard__topbar {
 @media (min-width: 901px) {
     .mytickets .page-topbar .dashboard__topbar-right,
     .events .page-topbar .dashboard__topbar-right,
-    .payhist .page-topbar .dashboard__topbar-right {
+    .payhist .page-topbar .dashboard__topbar-right,
+    .announcements .page-topbar .dashboard__topbar-right {
         display: none;
     }
 }
