@@ -6329,6 +6329,13 @@ body.payment-success-page {
         grid-template-columns: 1fr;
         gap: 12px;
     }
+    .announcements__grid--empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50vh;
+        text-align: center;
+    }
     .announcements__card {
         padding: 14px;
     }

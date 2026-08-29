@@ -77,6 +77,7 @@ function escapeHtml(str) {
 }
 
 async function loadAnnouncements() {
+  grid.classList.add('announcements__grid--empty');
   grid.innerHTML = `<p class="announcements__empty">Loading announcements...</p>`;
 
   try {
@@ -99,6 +100,7 @@ async function loadAnnouncements() {
     render();
   } catch (err) {
     console.error('Failed to load announcements:', err);
+    grid.classList.add('announcements__grid--empty');
     grid.innerHTML = `<p class="announcements__empty">Unable to load announcements right now.</p>`;
     loadMoreBtn.style.display = 'none';
   }
@@ -136,11 +138,13 @@ function render() {
   const list = filteredPosts();
 
   if (list.length === 0) {
+    grid.classList.add('announcements__grid--empty');
     grid.innerHTML = `<p class="announcements__empty">No announcements match your search or filter.</p>`;
     loadMoreBtn.style.display = 'none';
     return;
   }
 
+  grid.classList.remove('announcements__grid--empty');
   const visible = list.slice(0, visibleCount);
   grid.innerHTML = visible.map((p, i) => cardHTML(p, i)).join('');
 
