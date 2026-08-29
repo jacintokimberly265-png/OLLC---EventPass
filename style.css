@@ -6334,6 +6334,7 @@ body.payment-success-page {
     display: none;
 }
 .announce-ticker__badge {
+    position: relative;
     flex-shrink: 0;
     width: 28px;
     height: 28px;
@@ -6344,6 +6345,25 @@ body.payment-success-page {
     align-items: center;
     justify-content: center;
     font-size: 13px;
+}
+/* Red dot indicating an announcement exists — same treatment as the
+   notification bell's .notif-badge. Stays visible for as long as there
+   are announcements, independent of the ticker text's own loop/collapse
+   (see .announce-ticker--has-posts), since it's a persistent "there's
+   something here" signal, not part of the scrolling preview. */
+.announce-ticker__dot {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 9px;
+    height: 9px;
+    background: #ff3b3b;
+    border-radius: 50%;
+    border: 1.5px solid #050b3f;
+    display: none;
+}
+.announce-ticker__dot.is-visible {
+    display: block;
 }
 .announce-ticker__viewport {
     flex: 1;
