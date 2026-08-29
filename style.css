@@ -6301,13 +6301,13 @@ body.payment-success-page {
         min-width: 0;
     }
     .announcements__toolbar .select-box {
-        flex: 0 0 90px;
+        flex: 0 0 50px;
     }
     .announcements__toolbar .select-box select {
-        width: 100%;
+        width: 50%;
         min-width: 0;
         padding: 9px 24px 9px 10px;
-        font-size: 12.5px;
+        font-size: 12.0px;
         color: #000000;
     }
     .announcements__filters {
