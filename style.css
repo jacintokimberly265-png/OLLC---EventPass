@@ -3907,6 +3907,26 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     }
 }
 
+@media (max-width: 600px) {
+    .feature-card {
+        flex-basis: 160px;
+        padding: 14px;
+    }
+    .feature-card__icon {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+    .feature-card h3 {
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+    .feature-card p {
+        font-size: 11px;
+    }
+}
+
 /* "View all" toggle — desktop/tablet only, lives in .features__header
    (which is already display:flex; justify-content:space-between), so
    it sits at the right edge next to the "Features" heading — same
