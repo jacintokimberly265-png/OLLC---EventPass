@@ -3137,6 +3137,16 @@ body.ollie-page-body {
     text-decoration: underline;
 }
 
+/* Desktop/tablet only: make the curved shape taller/more dramatic */
+@media (min-width: 768px) {
+    .login__visual::before {
+        height: 600px; /* was 430px */
+    }
+
+    .signup__visual::before {
+        height: 560px; /* was 402px */
+    }
+}
 
 /* The Dark Background from your code */
 .immersive-hero {
