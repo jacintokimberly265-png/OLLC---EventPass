@@ -5145,7 +5145,7 @@ body.dashboard-page .dashboard__topbar {
 }
 .select-box i{
   position:absolute;
-  right: 13px;
+  right: 12px;
   top:50%;
   transform:translateY(-50%);
   pointer-events:none;
@@ -6303,6 +6303,9 @@ body.payment-success-page {
     .announcements__toolbar .select-box {
         flex: 0 0 85px;
         margin-right: auto;
+    }
+    .announcements__toolbar .select-box i {
+        right: 16px;
     }
     .announcements__toolbar .select-box select {
         width: 75%;
