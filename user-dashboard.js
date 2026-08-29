@@ -16,6 +16,43 @@ import { initNotifications } from './notifications.js';
 let currentAuthUser = null;
 let currentUserData = null;
 
+// ---- Sidebar profile (+ dashboard welcome name): paint instantly from
+// a cached copy so the page never shows the static "Loading.../Student"
+// placeholder or "Welcome back, User!" while the Firebase auth + user-doc
+// round trip is in flight. Shared cache key with the other dashboard
+// pages — see announcements.js / my-tickets.js / browse-events.js /
+// payment-history.js for the same pattern. ----
+const SIDEBAR_CACHE_KEY = 'ollc_sidebarProfile';
+const usernameEl = document.getElementById('username');
+const mainAvatarEl = document.getElementById('sidebarMainAvatar');
+const mainNameEl = document.getElementById('sidebarMainName');
+const mainSectionEl = document.getElementById('sidebarMainSection');
+
+function paintSidebar(data) {
+  if (!data) return;
+  if (usernameEl) usernameEl.textContent = data.name || 'User';
+  if (mainAvatarEl) {
+    if (data.avatar) {
+      mainAvatarEl.style.backgroundImage = `url('${data.avatar}')`;
+      mainAvatarEl.style.backgroundSize = 'cover';
+      mainAvatarEl.style.backgroundPosition = 'center';
+      mainAvatarEl.textContent = '';
+    } else {
+      mainAvatarEl.style.backgroundImage = '';
+      mainAvatarEl.textContent = (data.name || 'U').charAt(0).toUpperCase();
+    }
+  }
+  if (mainNameEl) mainNameEl.textContent = data.name || 'User';
+  if (mainSectionEl) mainSectionEl.textContent = data.course || 'Student';
+}
+
+try {
+  const cachedProfile = JSON.parse(sessionStorage.getItem(SIDEBAR_CACHE_KEY) || 'null');
+  paintSidebar(cachedProfile);
+} catch (_) {
+  /* corrupted cache — ignore, blank placeholder stays until real data loads */
+}
+
 // Wait to see if a user is logged in before doing anything
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
@@ -37,28 +74,16 @@ onAuthStateChanged(auth, async (user) => {
   currentAuthUser = user;
   currentUserData = currentUser;
 
-  // Populate name + avatar
-  document.getElementById('username').textContent = currentUser.name || 'User';
-
-  const mainAvatarEl = document.getElementById('sidebarMainAvatar');
-  const mainNameEl = document.getElementById('sidebarMainName');
-  const mainSectionEl = document.getElementById('sidebarMainSection');
-
-  [mainAvatarEl].forEach((el) => {
-    if (!el) return;
-    if (currentUser.avatar) {
-      el.style.backgroundImage = `url('${currentUser.avatar}')`;
-      el.style.backgroundSize = 'cover';
-      el.style.backgroundPosition = 'center';
-      el.textContent = '';
-    } else {
-      el.style.backgroundImage = '';
-      el.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
-    }
-  });
-
-  if (mainNameEl) mainNameEl.textContent = currentUser.name || 'User';
-  if (mainSectionEl) mainSectionEl.textContent = currentUser.course || 'Student';
+  paintSidebar(currentUser);
+  try {
+    sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
+      name: currentUser.name || 'User',
+      course: currentUser.course || 'Student',
+      avatar: currentUser.avatar || ''
+    }));
+  } catch (_) {
+    /* sessionStorage unavailable (e.g. private mode) — safe to skip caching */
+  }
 
   // Load tickets — tickets live in the "tickets" subcollection under each
   // event doc (events/{eventId}/tickets), keyed by uid, so we use

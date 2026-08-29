@@ -23,6 +23,40 @@ const searchInput = document.getElementById('announcementsSearch');
 const filterSelect = document.getElementById('announcementsFilter');
 const loadMoreBtn = document.getElementById('loadMoreBtn');
 
+// ---- Sidebar profile: paint instantly from a cached copy so the page
+// never shows the static "Loading.../Student" placeholder while the
+// Firebase auth + user-doc round trip is in flight. Same sessionStorage
+// pattern already used for the admin sidebar's display-name persistence. ----
+const SIDEBAR_CACHE_KEY = 'ollc_sidebarProfile';
+const mainAvatarEl = document.getElementById('sidebarMainAvatar');
+const mainNameEl = document.getElementById('sidebarMainName');
+const mainSectionEl = document.getElementById('sidebarMainSection');
+
+function paintSidebar(profile) {
+  if (!profile) return;
+  if (mainAvatarEl) {
+    if (profile.avatar) {
+      mainAvatarEl.style.backgroundImage = `url('${profile.avatar}')`;
+      mainAvatarEl.style.backgroundSize = 'cover';
+      mainAvatarEl.style.backgroundPosition = 'center';
+      mainAvatarEl.textContent = '';
+    } else {
+      mainAvatarEl.style.backgroundImage = '';
+      mainAvatarEl.textContent = (profile.name || 'U').charAt(0).toUpperCase();
+    }
+  }
+  if (mainNameEl) mainNameEl.textContent = profile.name || 'User';
+  if (mainSectionEl) mainSectionEl.textContent = profile.course || 'Student';
+}
+
+// Paint from cache synchronously, before Firebase even resolves.
+try {
+  const cached = JSON.parse(sessionStorage.getItem(SIDEBAR_CACHE_KEY) || 'null');
+  paintSidebar(cached);
+} catch (_) {
+  /* corrupted cache — ignore, static placeholder stays until real data loads */
+}
+
 // ---- Auth guard — same pattern as user-dashboard.js ----
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
@@ -40,23 +74,16 @@ onAuthStateChanged(auth, async (user) => {
 
   const currentUser = userDocSnap.data();
 
-  const mainAvatarEl = document.getElementById('sidebarMainAvatar');
-  const mainNameEl = document.getElementById('sidebarMainName');
-  const mainSectionEl = document.getElementById('sidebarMainSection');
-
-  if (mainAvatarEl) {
-    if (currentUser.avatar) {
-      mainAvatarEl.style.backgroundImage = `url('${currentUser.avatar}')`;
-      mainAvatarEl.style.backgroundSize = 'cover';
-      mainAvatarEl.style.backgroundPosition = 'center';
-      mainAvatarEl.textContent = '';
-    } else {
-      mainAvatarEl.style.backgroundImage = '';
-      mainAvatarEl.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
-    }
+  paintSidebar(currentUser);
+  try {
+    sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
+      name: currentUser.name || 'User',
+      course: currentUser.course || 'Student',
+      avatar: currentUser.avatar || ''
+    }));
+  } catch (_) {
+    /* sessionStorage unavailable (e.g. private mode) — safe to skip caching */
   }
-  if (mainNameEl) mainNameEl.textContent = currentUser.name || 'User';
-  if (mainSectionEl) mainSectionEl.textContent = currentUser.course || 'Student';
 
   initNotifications(user, currentUser);
 

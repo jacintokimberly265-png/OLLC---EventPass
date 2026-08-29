@@ -18,6 +18,40 @@ import { initNotifications } from './notifications.js';
 
 const ticketContainer = document.getElementById('ticketContainer');
 
+// ---- Sidebar profile: paint instantly from a cached copy so the page
+// never shows the static "Loading.../Student" placeholder while the
+// Firebase auth + user-doc round trip is in flight. Shared cache key
+// with the other dashboard pages — see announcements.js / browse-events.js
+// / payment-history.js / user-dashboard.js for the same pattern. ----
+const SIDEBAR_CACHE_KEY = 'ollc_sidebarProfile';
+const sidebarAvatarEl = document.getElementById('sidebarMainAvatar');
+const sidebarNameEl = document.getElementById('sidebarMainName');
+const sidebarSectionEl = document.getElementById('sidebarMainSection');
+
+function paintSidebar(data) {
+    if (!data) return;
+    if (sidebarAvatarEl) {
+        if (data.avatar) {
+            sidebarAvatarEl.style.backgroundImage = `url('${data.avatar}')`;
+            sidebarAvatarEl.style.backgroundSize = 'cover';
+            sidebarAvatarEl.style.backgroundPosition = 'center';
+            sidebarAvatarEl.textContent = '';
+        } else {
+            sidebarAvatarEl.style.backgroundImage = '';
+            sidebarAvatarEl.textContent = (data.name || 'U').charAt(0).toUpperCase();
+        }
+    }
+    if (sidebarNameEl) sidebarNameEl.textContent = data.name || 'User';
+    if (sidebarSectionEl) sidebarSectionEl.textContent = data.course || 'Student';
+}
+
+try {
+    const cachedProfile = JSON.parse(sessionStorage.getItem(SIDEBAR_CACHE_KEY) || 'null');
+    paintSidebar(cachedProfile);
+} catch (_) {
+    /* corrupted cache — ignore, blank placeholder stays until real data loads */
+}
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         // Not logged in — send back to login
@@ -36,22 +70,16 @@ async function loadSidebarProfile(user) {
         const snap = await getDoc(userRef);
         const data = snap.exists() ? snap.data() : {};
 
-        const avatarEl = document.getElementById('sidebarMainAvatar');
-        const nameEl = document.getElementById('sidebarMainName');
-        const sectionEl = document.getElementById('sidebarMainSection');
-
-        if (avatarEl) {
-            if (data.avatar) {
-                avatarEl.style.backgroundImage = `url('${data.avatar}')`;
-                avatarEl.style.backgroundSize = 'cover';
-                avatarEl.style.backgroundPosition = 'center';
-                avatarEl.textContent = '';
-            } else {
-                avatarEl.textContent = (data.name || 'U').charAt(0).toUpperCase();
-            }
+        paintSidebar(data);
+        try {
+            sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
+                name: data.name || 'User',
+                course: data.course || 'Student',
+                avatar: data.avatar || ''
+            }));
+        } catch (_) {
+            /* sessionStorage unavailable (e.g. private mode) — safe to skip caching */
         }
-        if (nameEl) nameEl.textContent = data.name || 'User';
-        if (sectionEl) sectionEl.textContent = data.course || 'Student';
 
         return data;
     } catch (err) {

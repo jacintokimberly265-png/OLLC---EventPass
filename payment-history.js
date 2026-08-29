@@ -45,6 +45,40 @@ const summaryCountEl = document.getElementById('summaryCount');
 
 let unsubscribe = null;
 
+// ---- Sidebar profile: paint instantly from a cached copy so the page
+// never shows the static "Loading.../Student" placeholder while the
+// Firebase auth + user-doc round trip is in flight. Shared cache key
+// with the other dashboard pages — see announcements.js / browse-events.js
+// / my-tickets.js / user-dashboard.js for the same pattern. ----
+const SIDEBAR_CACHE_KEY = 'ollc_sidebarProfile';
+const sidebarAvatarEl = document.getElementById('sidebarMainAvatar');
+const sidebarNameEl = document.getElementById('sidebarMainName');
+const sidebarSectionEl = document.getElementById('sidebarMainSection');
+
+function populateSidebar(currentUser) {
+  if (!currentUser) return;
+  if (sidebarAvatarEl) {
+    if (currentUser.avatar) {
+      sidebarAvatarEl.style.backgroundImage = `url('${currentUser.avatar}')`;
+      sidebarAvatarEl.style.backgroundSize = 'cover';
+      sidebarAvatarEl.style.backgroundPosition = 'center';
+      sidebarAvatarEl.textContent = '';
+    } else {
+      sidebarAvatarEl.style.backgroundImage = '';
+      sidebarAvatarEl.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
+    }
+  }
+  if (sidebarNameEl) sidebarNameEl.textContent = currentUser.name || 'User';
+  if (sidebarSectionEl) sidebarSectionEl.textContent = currentUser.course || 'Student';
+}
+
+try {
+  const cachedProfile = JSON.parse(sessionStorage.getItem(SIDEBAR_CACHE_KEY) || 'null');
+  populateSidebar(cachedProfile);
+} catch (_) {
+  /* corrupted cache — ignore, blank placeholder stays until real data loads */
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.href = 'login.html';
@@ -63,30 +97,19 @@ onAuthStateChanged(auth, async (user) => {
 
   const currentUser = userDocSnap.data();
   populateSidebar(currentUser);
+  try {
+    sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
+      name: currentUser.name || 'User',
+      course: currentUser.course || 'Student',
+      avatar: currentUser.avatar || ''
+    }));
+  } catch (_) {
+    /* sessionStorage unavailable (e.g. private mode) — safe to skip caching */
+  }
   initNotifications(user, currentUser);
 
   watchPaymentHistory(user.uid);
 });
-
-function populateSidebar(currentUser) {
-  const avatarEl = document.getElementById('sidebarMainAvatar');
-  const nameEl = document.getElementById('sidebarMainName');
-  const sectionEl = document.getElementById('sidebarMainSection');
-
-  if (avatarEl) {
-    if (currentUser.avatar) {
-      avatarEl.style.backgroundImage = `url('${currentUser.avatar}')`;
-      avatarEl.style.backgroundSize = 'cover';
-      avatarEl.style.backgroundPosition = 'center';
-      avatarEl.textContent = '';
-    } else {
-      avatarEl.style.backgroundImage = '';
-      avatarEl.textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
-    }
-  }
-  if (nameEl) nameEl.textContent = currentUser.name || 'User';
-  if (sectionEl) sectionEl.textContent = currentUser.course || 'Student';
-}
 
 function watchPaymentHistory(uid) {
   const ticketsRef = collectionGroup(db, 'tickets');
