@@ -5963,7 +5963,7 @@ body.payment-success-page {
 /* Styles for the payment history list (payment-history.html).
    Extracted from an inline <style> block that lived in the page head. */
 
-.payhist { max-width: 900px; }
+.payhist { max-width: 900px; margin: 0 auto; }
 
 /* "Payment History" heading — was inheriting the default dark text
    color, which is nearly invisible on .dashboard__content's navy
@@ -6086,6 +6086,10 @@ body.payment-success-page {
     color: var(--text-faint, #8a8a8a);
 }
 .payhist__empty, .payhist__error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50vh;
     font-size: 13px;
     color: var(--text-faint, #8a8a8a);
     padding: 24px 0;
