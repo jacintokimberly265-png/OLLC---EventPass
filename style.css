@@ -3417,15 +3417,15 @@ body.event-details-page .nav-back {
 
 @media (max-width: 760px) {
     .ticket__container > p {
-        font-size: 13px;
-        line-height: 1.6;
-        flex-wrap: wrap;
+        font-size: 11px;
+        line-height: 1.4;
+        flex-wrap: nowrap;
+        white-space: nowrap;
         align-content: center;
-        row-gap: 6px;
-        column-gap: 6px;
+        column-gap: 4px;
         text-align: center;
         min-height: 60vh;
-        padding: 0 24px;
+        padding: 0 12px;
         margin: 0 auto;
     }
 
@@ -3473,6 +3473,16 @@ body.event-details-page .nav-back {
         height: 130px;
     }
 
+}
+
+/* Extra-small phones: shrink the empty-state line further so it still
+   fits on one row without wrapping or overflowing the viewport. */
+@media (max-width: 360px) {
+    .ticket__container > p {
+        font-size: 9.5px;
+        padding: 0 8px;
+        column-gap: 3px;
+    }
     .ticket__qr-label {
         font-size: 10px;
     }
