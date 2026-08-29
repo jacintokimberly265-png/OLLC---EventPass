@@ -32,6 +32,38 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
+// ---- New-announcement tracking ----
+// The ticker should only ever announce posts published after a visitor's
+// *first* visit — not replay the whole existing backlog to brand-new
+// users, and not re-announce anything already shown. So instead of a
+// growing "seen" set, this tracks a single "last announced post" pointer:
+// anything newer than that (i.e. appears before it in the desc-sorted
+// list) is new; anything at or before it has already been accounted for.
+// A first-time visitor (no pointer yet) just has the pointer silently
+// set to the current newest post — nothing in the existing backlog gets
+// announced, only whatever gets published from here on. localStorage
+// (not sessionStorage) so this persists across browser sessions, not
+// just the current tab. The Announcements page itself is unaffected —
+// it always shows the full history regardless of this pointer.
+const LAST_ANNOUNCED_KEY = "ollc_lastAnnouncedId";
+
+function getLastAnnouncedId() {
+    try {
+        return localStorage.getItem(LAST_ANNOUNCED_KEY);
+    } catch (_) {
+        return null;
+    }
+}
+
+function setLastAnnouncedId(id) {
+    try {
+        localStorage.setItem(LAST_ANNOUNCED_KEY, id);
+    } catch (_) {
+        /* localStorage unavailable (e.g. private mode) — the ticker will
+           just re-announce on next load, which is a reasonable fallback */
+    }
+}
+
 function cardHTML(post) {
     return `
         <article class="news-feed__card">
@@ -118,7 +150,7 @@ async function loadPosts() {
         );
 
         const snapshot = await getDocs(postsQuery);
-        const posts = snapshot.docs.map((docSnap) => docSnap.data());
+        const posts = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
 
         if (grid) {
             // The empty state used to render "No announcements yet — check
@@ -131,17 +163,50 @@ async function loadPosts() {
                 : posts.map(cardHTML).join("");
         }
 
-        renderTicker(posts);
-
-        if (posts.length > 0) {
-            // There's an announcement: keep the glass pill + scrolling
-            // text visible, let it loop twice, then collapse to the icon.
-            if (ticker && track) playTickerTwiceThenCollapse(ticker, track);
-        } else {
-            // Nothing to announce: the "still loading" tint isn't needed
-            // once we know that for sure — fade it out immediately, but
-            // leave the "No announcements yet." text in place.
+        // Ticker only ever announces posts published after the visitor's
+        // last visit (see LAST_ANNOUNCED_KEY above) — old announcements
+        // stay visible in the "Latest Announcements" cards below and on
+        // the full Announcements page, but never scroll through the
+        // ticker again, and a first-time visitor doesn't get the whole
+        // backlog announced either.
+        if (posts.length === 0) {
+            // Nothing in Firestore at all — show the empty-state text,
+            // not the default "Loading…" placeholder forever.
+            renderTicker([]);
             if (ticker) ticker.classList.add("announce-ticker--loaded");
+        } else {
+            const lastAnnouncedId = getLastAnnouncedId();
+
+            let newPosts;
+            if (lastAnnouncedId === null) {
+                // Brand-new visitor — don't retroactively announce the
+                // existing backlog. Just establish the baseline below so
+                // only posts published from here on ever count as new.
+                newPosts = [];
+            } else {
+                const baselineIndex = posts.findIndex((p) => p.id === lastAnnouncedId);
+                // If the old baseline post fell off the fetched page
+                // (e.g. more than FEED_LIMIT posts published since last
+                // visit), treat everything currently fetched as new
+                // rather than silently announcing nothing.
+                newPosts = baselineIndex === -1 ? posts : posts.slice(0, baselineIndex);
+            }
+
+            if (newPosts.length > 0) {
+                renderTicker(newPosts);
+                if (ticker && track) playTickerTwiceThenCollapse(ticker, track);
+            } else {
+                // Nothing new since last visit — skip the scrolling intro
+                // entirely and go straight to the collapsed, icon-only state.
+                if (ticker) {
+                    ticker.classList.add("announce-ticker--loaded");
+                    ticker.classList.add("announce-ticker--has-posts");
+                }
+            }
+
+            // Advance the baseline to the current newest post either way,
+            // so "new" keeps meaning "since last visit" going forward.
+            setLastAnnouncedId(posts[0].id);
         }
     } catch (err) {
         console.error("Failed to load posts:", err);
