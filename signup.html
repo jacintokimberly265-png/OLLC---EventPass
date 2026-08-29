@@ -47,24 +47,12 @@
 
                     <div class="signup__field-row">
                         <div class="signup__field" style="flex:1;">
-                            <select id="signupYearLevel" name="yearLevel" required>
-                                <option value="" disabled selected></option>
-                                <option value="1">Year 1</option>
-                                <option value="2">Year 2</option>
-                                <option value="3">Year 3</option>
-                                <option value="4">Year 4</option>
-                            </select>
-                            <label for="signupYearLevel">Year Level</label>
+                            <input id="signupYearLevel" name="yearLevel" type="text" inputmode="numeric" pattern="[1-4]" maxlength="1" placeholder=" " autocomplete="off" required>
+                            <label for="signupYearLevel">Year Level (1-4)</label>
                         </div>
 
                         <div class="signup__field" style="flex:1;">
-                            <select id="signupSection" name="section" required>
-                                <option value="" disabled selected></option>
-                                <option value="A">Section A</option>
-                                <option value="B">Section B</option>
-                                <option value="C">Section C</option>
-                                <option value="D">Section D</option>
-                            </select>
+                            <input id="signupSection" name="section" type="text" maxlength="1" placeholder=" " autocomplete="off" required style="text-transform:uppercase;">
                             <label for="signupSection">Section</label>
                         </div>
                     </div>

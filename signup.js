@@ -26,14 +26,26 @@ if (!form) {
     const password = document.getElementById('signupPassword').value;
     const confirmPassword = document.getElementById('signupConfirmPassword').value;
     const course = document.getElementById('signupCourse').value.trim();
-    const yearLevel = document.getElementById('signupYearLevel').value;
-    const section = document.getElementById('signupSection').value;
+    const yearLevel = document.getElementById('signupYearLevel').value.trim();
+    const section = document.getElementById('signupSection').value.trim().toUpperCase();
     const agreedToTerms = document.getElementById('terms').checked;
 
     errorEl.style.display = 'none';
 
     if (!firstName || !surname || !email || !password || !confirmPassword || !course || !yearLevel || !section) {
       errorEl.textContent = "Please fill in all fields.";
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    if (!/^[1-4]$/.test(yearLevel)) {
+      errorEl.textContent = "Year Level must be a number from 1 to 4.";
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    if (!/^[A-Z]$/.test(section)) {
+      errorEl.textContent = "Section must be a single letter (e.g. A).";
       errorEl.style.display = 'block';
       return;
     }

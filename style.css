@@ -2614,7 +2614,8 @@ body.ollie-page-body {
     border-color: #9ecdf5;
 }
 
-/* Year Level / Section dropdowns added for structured signup */
+/* Side-by-side layout for paired fields (Middle Name/Surname,
+   Year Level/Section) */
 .signup__field-row {
     display: flex;
     gap: 12px;
@@ -2625,41 +2626,6 @@ body.ollie-page-body {
         flex-direction: column;
         gap: 0;
     }
-}
-
-.signup__form select {
-    width: 100%;
-    padding: 16px 12px 8px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 1rem;
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    cursor: pointer;
-}
-
-.signup__form select:focus {
-    outline: none;
-    border-color: #9ecdf5;
-}
-
-/* Selects always report a value — even the empty placeholder option —
-   so :placeholder-shown never reliably fires on them the way it does
-   for text inputs above. Keep their labels permanently floated instead
-   of gating the float on typed input. */
-.signup__field select + label {
-    top: -8px;
-    left: 8px;
-    font-size: 0.75rem;
-    color: #9ecdf5;
-}
-
-/* The dropdown's option list renders against the browser's native
-   (usually light) popup background regardless of our dark theme, so
-   force dark option text to keep it readable. */
-.signup__form select option {
-    color: #000;
 }
 
 .signup__checkbox {
