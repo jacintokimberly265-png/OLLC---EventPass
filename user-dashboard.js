@@ -28,6 +28,18 @@ const mainAvatarEl = document.getElementById('sidebarMainAvatar');
 const mainNameEl = document.getElementById('sidebarMainName');
 const mainSectionEl = document.getElementById('sidebarMainSection');
 
+// Builds the sidebar's course line, e.g. "BSIT 3-B". Falls back to just
+// the course (or "Student") if yearLevel/section aren't set on the
+// profile yet — older accounts created before those fields existed, or
+// a profile still mid-edit.
+function formatCourseSection(data) {
+  if (!data || !data.course) return 'Student';
+  if (data.yearLevel != null && data.section) {
+    return `${data.course} ${data.yearLevel}-${data.section}`;
+  }
+  return data.course;
+}
+
 function paintSidebar(data) {
   if (!data) return;
   if (usernameEl) usernameEl.textContent = data.name || 'User';
@@ -43,7 +55,7 @@ function paintSidebar(data) {
     }
   }
   if (mainNameEl) mainNameEl.textContent = data.name || 'User';
-  if (mainSectionEl) mainSectionEl.textContent = data.course || 'Student';
+  if (mainSectionEl) mainSectionEl.textContent = formatCourseSection(data);
 }
 
 try {
@@ -79,6 +91,8 @@ onAuthStateChanged(auth, async (user) => {
     sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
       name: currentUser.name || 'User',
       course: currentUser.course || 'Student',
+      yearLevel: currentUser.yearLevel ?? null,
+      section: currentUser.section || '',
       avatar: currentUser.avatar || ''
     }));
   } catch (_) {

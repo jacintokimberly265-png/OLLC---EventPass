@@ -78,7 +78,11 @@
           }
         }
         if (nameEl) nameEl.textContent = cached.name || 'User';
-        if (sectionEl) sectionEl.textContent = cached.course || 'Student';
+        if (sectionEl) {
+          sectionEl.textContent = (cached.course && cached.yearLevel != null && cached.section)
+            ? cached.course + ' ' + cached.yearLevel + '-' + cached.section
+            : (cached.course || 'Student');
+        }
       } catch (_) {
         /* corrupted cache — ignore, page's own module script will repaint shortly */
       }
