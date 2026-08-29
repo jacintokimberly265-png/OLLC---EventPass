@@ -6301,7 +6301,7 @@ body.payment-success-page {
         min-width: 0;
     }
     .announcements__toolbar .select-box {
-        flex: 0 0 75px;
+        flex: 0 0 85px;
     }
     .announcements__toolbar .select-box select {
         width: 75%;
