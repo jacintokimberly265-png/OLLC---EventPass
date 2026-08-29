@@ -3758,11 +3758,14 @@ body.dashboard-page .stats {
 body.dashboard-page .stat-card {
     background: #ffffff;
     border: none;
-    padding: 20px 24px;
-    border-radius: 12px;
-    width: 160px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    width: 110px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
+
+body.dashboard-page .stat-card h3 { font-size: 22px; }
+body.dashboard-page .stat-card p { font-size: 11px; }
     /* --- Ticket rows stack the button under the info on very small screens --- */
     body.dashboard-page .ticket-row {
         flex-wrap: wrap;
@@ -3782,8 +3785,12 @@ body.dashboard-page .stat-card {
 
 @media screen and (max-width: 400px) {
     body.dashboard-page .stat-card {
-        flex: 1 1 100%;
+        flex: 0 1 auto;
+        width: 96px;
+        padding: 12px 14px;
     }
+    body.dashboard-page .stat-card h3 { font-size: 20px; }
+    body.dashboard-page .stat-card p { font-size: 10px; }
 }
 
 /* ==================== FEATURES CAROUSEL (dashboard home) ==================== */
