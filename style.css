@@ -384,6 +384,7 @@ body.dashboard-page .mytickets--embedded {
 
 body.dashboard-page .mytickets--embedded h1 {
     color: #ffffff;
+    font-size: 26px;
     margin-bottom: 30px;
 }
 
@@ -839,6 +840,7 @@ body.dashboard-page .events--embedded {
 
 body.dashboard-page .events--embedded h1 {
     color: #ffffff;
+    font-size: 26px;
     margin-bottom: 30px;
 }
 
@@ -5011,8 +5013,15 @@ body.dashboard-page .dashboard__topbar {
 .page-topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 16px;
+    position: relative;
+}
+.page-topbar .dashboard__topbar-right {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 /* Hide notification bell + chatbot icon on My Tickets, Browse Events,
@@ -5139,7 +5148,7 @@ body.dashboard-page .dashboard__topbar {
   border-radius:12px;
   font-size:13px;
   font-family:inherit;
-  color:var(--text, #160f45);
+  color:#000000;
   cursor:pointer;
   outline:none;
 }
@@ -6274,6 +6283,11 @@ body.payment-success-page {
     .announcements--embedded .page-topbar h1 {
         font-size: 22px;
     }
+    body.dashboard-page .mytickets--embedded h1,
+    body.dashboard-page .events--embedded h1,
+    .payhist--embedded .page-topbar h1 {
+        font-size: 22px;
+    }
     .announcements__filters {
         gap: 6px;
     }
@@ -6291,6 +6305,11 @@ body.payment-success-page {
         margin-bottom: 20px;
     }
     .announcements--embedded .page-topbar h1 {
+        font-size: 20px;
+    }
+    body.dashboard-page .mytickets--embedded h1,
+    body.dashboard-page .events--embedded h1,
+    .payhist--embedded .page-topbar h1 {
         font-size: 20px;
     }
     .announcements__toolbar {
