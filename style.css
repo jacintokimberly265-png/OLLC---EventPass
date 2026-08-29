@@ -2600,10 +2600,14 @@ body.ollie-page-body {
     opacity: 0.85;
 }
 
-/* Float the label up when input is focused or already has a value */
+/* Float the label up when input is focused or already has a value.
+   top is -20px (not -8px) so the label clears the input's top border
+   entirely — at -8px the label's own text height overlapped the
+   border line, making it look like the border was cutting through
+   the text (e.g. "Year Level (1-4)" reading as "Year Level (1 4)"). */
 .signup__field input:focus + label,
 .signup__field input:not(:placeholder-shown) + label {
-    top: -8px;
+    top: -20px;
     left: 8px;
     font-size: 0.75rem;
     color: #9ecdf5;
