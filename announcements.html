@@ -83,20 +83,20 @@
                 </div>
             </div>
 
-            <div class="announcements__toolbar">
-                <div class="announcements__search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="announcementsSearch" placeholder="Search announcements...">
-                </div>
-            </div>
-
-            <div class="announcements__filters" id="announcementsFilters">
-                <span class="announcements__chip active" data-filter="all">All</span>
-                <span class="announcements__chip" data-filter="Announcement">Announcement</span>
-                <span class="announcements__chip" data-filter="Event Update">Event Update</span>
-                <span class="announcements__chip" data-filter="News">News</span>
-                <span class="announcements__chip" data-filter="Press Release">Press Release</span>
-            </div>
+           <div class="announcements__toolbar">
+    <div class="announcements__search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="announcementsSearch" placeholder="Search announcements...">
+    </div>
+    <div class="select-box">
+        <select id="announcementsFilter">
+            <option value="all">All</option>
+            <option value="Announcement">Announcement</option>
+            <option value="Event Update">Event Update</option>
+        </select>
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+</div>
 
             <div class="announcements__grid" id="announcementsGrid">
                 <p class="announcements__empty">Loading announcements...</p>

@@ -20,7 +20,7 @@ const PAGE_SIZE = 9;
 
 const grid = document.getElementById('announcementsGrid');
 const searchInput = document.getElementById('announcementsSearch');
-const filtersEl = document.getElementById('announcementsFilters');
+const filterSelect = document.getElementById('announcementsFilter');
 const loadMoreBtn = document.getElementById('loadMoreBtn');
 
 // ---- Auth guard — same pattern as user-dashboard.js ----
@@ -151,14 +151,10 @@ function render() {
   loadMoreBtn.style.display = visibleCount < list.length ? 'block' : 'none';
 }
 
-filtersEl.querySelectorAll('.announcements__chip').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    filtersEl.querySelectorAll('.announcements__chip').forEach((c) => c.classList.remove('active'));
-    chip.classList.add('active');
-    activeFilter = chip.dataset.filter;
-    visibleCount = PAGE_SIZE;
-    render();
-  });
+filterSelect.addEventListener('change', () => {
+  activeFilter = filterSelect.value;
+  visibleCount = PAGE_SIZE;
+  render();
 });
 
 searchInput.addEventListener('input', (e) => {
