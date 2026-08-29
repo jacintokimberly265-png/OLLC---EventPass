@@ -6302,6 +6302,7 @@ body.payment-success-page {
     }
     .announcements__toolbar .select-box {
         flex: 0 0 85px;
+        margin-left: auto;
     }
     .announcements__toolbar .select-box select {
         width: 75%;
