@@ -6309,24 +6309,29 @@ body.payment-success-page {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px;
     padding: 6px 14px;
     text-decoration: none;
     overflow: hidden;
     flex: 0 1 auto;
     min-width: 0;
     max-width: 100%;
-    transition: background-color 1.8s ease, border-color 1.8s ease, backdrop-filter 1.8s ease;
+    transition: background-color 1.8s ease, backdrop-filter 1.8s ease;
 }
 .announce-ticker--loaded {
     background-color: transparent;
-    border-color: transparent;
     backdrop-filter: blur(0);
     -webkit-backdrop-filter: blur(0);
+}
+/* Once real announcements exist, the "no announcements yet" text (and
+   its glass pill) is no longer needed next to the heading — the cards
+   below already show the actual posts. Collapse down to just the
+   megaphone badge instead of a text pill sitting there redundantly. */
+.announce-ticker--has-posts .announce-ticker__viewport {
+    display: none;
 }
 .announce-ticker__badge {
     flex-shrink: 0;

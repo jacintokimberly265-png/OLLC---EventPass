@@ -109,6 +109,14 @@ async function loadPosts() {
         }
 
         renderTicker(posts);
+
+        // Once there are real announcements, the ticker's text is
+        // redundant with the cards now filling the grid below — collapse
+        // it down to just the megaphone badge (see .announce-ticker--has-posts
+        // in style.css) instead of leaving a text pill next to the heading.
+        if (ticker && posts.length > 0) {
+            ticker.classList.add("announce-ticker--has-posts");
+        }
     } catch (err) {
         console.error("Failed to load posts:", err);
         if (grid) grid.innerHTML = `<p class="news-feed__empty">Unable to load announcements right now.</p>`;
