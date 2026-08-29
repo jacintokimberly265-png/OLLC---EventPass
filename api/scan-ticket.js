@@ -150,7 +150,17 @@ module.exports = async (req, res) => {
                 const scannedAt = ticket.scanned_at?.toDate ? ticket.scanned_at.toDate().toISOString() : null;
                 return {
                     httpStatus: 409,
-                    body: { status: 'error', message: 'Ticket already scanned', scanned_at: scannedAt },
+                    body: {
+                        status: 'error',
+                        message: 'Ticket already scanned',
+                        scanned_at: scannedAt,
+                        // Same receipt fields as a fresh admission, so the
+                        // staff UI can render a full receipt here too
+                        // instead of just a bare ticket code.
+                        attendee_name: ticket.attendee_name,
+                        event_name: ticket.event_name,
+                        venue: ticket.venue,
+                    },
                     logResult: 'already_used',
                 };
             }
@@ -176,6 +186,7 @@ module.exports = async (req, res) => {
                     message: 'Admission granted',
                     attendee_name: ticket.attendee_name,
                     event_name: ticket.event_name,
+                    venue: ticket.venue,
                 },
                 logResult: 'success',
             };

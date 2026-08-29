@@ -185,12 +185,20 @@ function onScanSuccess(decodedText) {
                 renderReceipt("success", "✅", "Admitted", [
                     data.attendee_name,
                     data.event_name,
+                    data.venue,
                     `Ticket ${ticketCode}`,
                     `Scanned at ${scannedAtNow}`,
                 ]);
             } else if (data.message === "Ticket already scanned") {
+                // Full receipt here too — name/event/venue, same shape as a
+                // fresh admission — not just the bare ticket code, so staff
+                // can tell at a glance WHO this ticket belongs to and
+                // whether the person at the door matches it.
                 const scannedAtLabel = data.scanned_at ? new Date(data.scanned_at).toLocaleString() : "an earlier time";
                 renderReceipt("warning", "⚠️", "Ticket Already Scanned", [
+                    data.attendee_name,
+                    data.event_name,
+                    data.venue,
                     `Ticket ${ticketCode}`,
                     `Previously scanned: ${scannedAtLabel}`,
                 ]);
