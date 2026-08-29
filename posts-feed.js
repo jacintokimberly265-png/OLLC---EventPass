@@ -69,6 +69,29 @@ function renderTicker(posts) {
     track.innerHTML = itemsHtml + itemsHtml;
 }
 
+// When there's a real announcement, the glass pill shows the scrolling
+// title(s), plays through the marquee loop exactly twice, then fades
+// away (background + text together) leaving just the megaphone badge —
+// the cards below already carry the actual announcements after that.
+// Forcing the animation via inline style (rather than a CSS iteration-
+// count class) guarantees it restarts cleanly from 0, and animationend
+// only fires once a *finite* iteration-count run completes, which is
+// exactly the "after two loops" signal we need.
+function playTickerTwiceThenCollapse(ticker, track) {
+    track.style.animation = "none";
+    void track.offsetWidth; // force reflow so the animation restarts from scratch
+    track.style.animation = "announce-ticker-scroll 22s linear 2";
+
+    track.addEventListener(
+        "animationend",
+        () => {
+            ticker.classList.add("announce-ticker--loaded");
+            ticker.classList.add("announce-ticker--has-posts");
+        },
+        { once: true }
+    );
+}
+
 async function loadPosts() {
     const track = document.getElementById("announceTickerTrack");
     const ticker = document.getElementById("announceTicker");
@@ -110,23 +133,20 @@ async function loadPosts() {
 
         renderTicker(posts);
 
-        // Once there are real announcements, the ticker's text is
-        // redundant with the cards now filling the grid below — collapse
-        // it down to just the megaphone badge (see .announce-ticker--has-posts
-        // in style.css) instead of leaving a text pill next to the heading.
-        if (ticker && posts.length > 0) {
-            ticker.classList.add("announce-ticker--has-posts");
+        if (posts.length > 0) {
+            // There's an announcement: keep the glass pill + scrolling
+            // text visible, let it loop twice, then collapse to the icon.
+            if (ticker && track) playTickerTwiceThenCollapse(ticker, track);
+        } else {
+            // Nothing to announce: the "still loading" tint isn't needed
+            // once we know that for sure — fade it out immediately, but
+            // leave the "No announcements yet." text in place.
+            if (ticker) ticker.classList.add("announce-ticker--loaded");
         }
     } catch (err) {
         console.error("Failed to load posts:", err);
         if (grid) grid.innerHTML = `<p class="news-feed__empty">Unable to load announcements right now.</p>`;
         if (track) track.innerHTML = `<span class="announce-ticker__item">Unable to load announcements.</span>`;
-    } finally {
-        // The ticker's dark background is a "still loading" cue. Once the
-        // fetch has settled — whether it found posts, found none, or
-        // failed — mark it done so the CSS transition on .announce-ticker
-        // (see style.css) fades the tint out over ~1.8s instead of the
-        // background just vanishing the instant the DOM updates.
         if (ticker) ticker.classList.add("announce-ticker--loaded");
     }
 }
