@@ -6300,18 +6300,22 @@ body.payment-success-page {
     .announcements__search {
         min-width: 0;
     }
+    .announcements__search input {
+        padding: 10px 10px 10px 34px;
+        font-size: 12.5px;
+    }
     .announcements__toolbar .select-box {
-        flex: 0 0 100px;
+        flex: 0 0 70px;
     }
     .announcements__toolbar .select-box select {
         width: 100%;
         min-width: 0;
-        padding: 9px 24px 9px 10px;
-        font-size: 12.5px;
+        padding: 9px 20px 9px 8px;
+        font-size: 11.5px;
         color: #000000;
     }
     .announcements__toolbar .select-box i {
-        right: 16px;
+        right: 12px;
     }
     .announcements__filters {
         gap: 6px;
