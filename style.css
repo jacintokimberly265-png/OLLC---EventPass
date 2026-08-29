@@ -4324,6 +4324,19 @@ body.dashboard-page .stat-card p { font-size: 11px; }
         flex-wrap: wrap;
         gap: 8px;
     }
+
+    /* Desktop's 100px top padding + 60px heading margin leaves a huge
+       empty gap between the features carousel dots above and "Ongoing
+       & Upcoming Events" below. Pull the heading up close to the dots
+       on mobile, keeping just enough breathing room to separate the
+       two carousels, not the full desktop gap. */
+    .home-events {
+        padding-top: 28px;
+    }
+
+    .home-events__heading {
+        margin-bottom: 24px;
+    }
 }
 
 /* Responsive: single column on smaller screens, matches .home-features__container breakpoint */
