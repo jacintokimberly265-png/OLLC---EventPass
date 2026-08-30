@@ -71,7 +71,19 @@ function listenToTickets() {
   );
 }
 
-// Fetches users/{uid}.course for every ticket, cached by uid so a repeat
+// Builds the same "BSIT 3-B" label used on the user-dashboard sidebar.
+// Falls back to just the course (or "—") if yearLevel/section aren't
+// set on the profile yet — older accounts created before those fields
+// existed.
+function formatCourseSection(data) {
+  if (!data || !data.course) return "—";
+  if (data.yearLevel != null && data.section) {
+    return `${data.course} ${data.yearLevel}-${data.section}`;
+  }
+  return data.course;
+}
+
+// Fetches users/{uid} for every ticket, cached by uid so a repeat
 // buyer's doc is only fetched once even across many tickets/renders.
 async function hydrateCourseSections(tickets) {
   const uniqueUids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
@@ -81,8 +93,8 @@ async function hydrateCourseSections(tickets) {
     uncachedUids.map(async (uid) => {
       try {
         const userSnap = await getDoc(doc(db, "users", uid));
-        const course = userSnap.exists() ? userSnap.data().course : null;
-        userCourseCache.set(uid, course || "—");
+        const label = userSnap.exists() ? formatCourseSection(userSnap.data()) : "—";
+        userCourseCache.set(uid, label);
       } catch (err) {
         console.error("Failed to load course for uid:", uid, err);
         userCourseCache.set(uid, "—");
