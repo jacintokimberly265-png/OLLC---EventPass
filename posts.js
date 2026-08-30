@@ -282,10 +282,9 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
-    // Same cache key/format used by admin-guard.js's protectAdminPage()
-    // on other pages, so the sidebar name stays consistent site-wide
-    // instead of this page showing the full email/displayName.
-    const displayName = user.email ? user.email.split("@")[0] : (user.displayName || "Admin");
+    
+   const displayName = user.email || user.displayName || "Admin";
+    sessionStorage.setItem("adminDisplayName", displayName);
     sessionStorage.setItem("adminDisplayName", displayName);
 
     const nameLabel = document.getElementById("adminNameLabel");
