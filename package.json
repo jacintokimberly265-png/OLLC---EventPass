@@ -10,7 +10,7 @@
     "qrcode": "^1.5.4"
   },
   "overrides": {
-    "jose": "4.15.5"
+    "jose": "^4.15.5"
   },
   "devDependencies": {
     "dotenv": "^17.4.2"
