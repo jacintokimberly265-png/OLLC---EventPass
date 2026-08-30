@@ -124,10 +124,15 @@
 
     <script>
   (function () {
-    var saved = sessionStorage.getItem("admin_sidebar_scroll");
-    if (saved === null) return;
-    var el = document.querySelector(".sidebar__scroll, .admin-sidebar");
-    if (el) el.scrollTop = parseInt(saved, 10) || 0;
+    var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
+    if (!s) return;
+    var saved = sessionStorage.getItem("ollc_admin_sidebar_scroll");
+    if (saved !== null) {
+      s.scrollTop = parseInt(saved, 10) || 0;
+    } else {
+      var active = s.querySelector(".sidebar__link.active");
+      if (active) active.scrollIntoView({ block: "nearest" });
+    }
   })();
 </script>
 
