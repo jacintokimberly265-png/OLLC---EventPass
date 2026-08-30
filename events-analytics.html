@@ -4,8 +4,22 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Event Analytics — OLLC EventPass</title>
+<script>
+  (function () {
+    try {
+      var theme = localStorage.getItem("ollc_admin_theme") || "light";
+      var resolvedTheme = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", resolvedTheme);
+      document.documentElement.style.colorScheme = resolvedTheme;
+    } catch (error) {
+      document.documentElement.setAttribute("data-theme", "light");
+      document.documentElement.style.colorScheme = "light";
+    }
+  })();
+</script>
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="admin-style.css">
+<script src="admin-theme.js"></script>
 <link rel="icon" type="image/png" href="/images/logo-cropped.png">
 </head>
 <body>
@@ -108,9 +122,7 @@
       </div>
     </div>
 
-    <!-- Restores the sidebar's scroll position before this section paints —
-         this page was missing this script entirely, which is why it always
-         loaded scrolled to the top no matter where the sidebar was left. -->
+  
     <script>
       (function () {
         var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
