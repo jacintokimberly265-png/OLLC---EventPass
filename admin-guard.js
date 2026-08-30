@@ -62,7 +62,7 @@ export function protectAdminPage(onReady) {
         }
 
         const userData = userDocSnap.data();
-        const displayName = user.email.split('@')[0];
+        const displayName = user.email;
 
         // Cache for instant paint on the next page navigation.
         sessionStorage.setItem('adminDisplayName', displayName);

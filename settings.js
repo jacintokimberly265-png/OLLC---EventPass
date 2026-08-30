@@ -8,15 +8,20 @@ protectAdminPage((userData) => {
 });
 
 function initSettings(userData) {
-  const name = userData?.name || userData?.displayName || userData?.email?.split("@")[0] || "Admin";
+  // Sidebar label — matches admin-guard.js's default on every other page
+  // (always the full email), so this page doesn't overwrite the shared
+  // cache with a different value.
+  const sidebarName = userData?.email || "Admin";
 
-  // Same cache key used by admin-guard.js. This page can show a
-  // different name (userData.name) than admin-guard.js's default
-  // (email prefix), so cache whatever's actually on screen here.
-  sessionStorage.setItem("adminDisplayName", name);
+  // "Account" panel below can still show a friendlier name if one's on
+  // file, falling back to the email.
+  const accountName = userData?.name || userData?.displayName || userData?.email || "Admin";
 
-  setText("adminNameLabel", name);
-  setText("settingsAdminName", userData?.email || name);
+  // Same cache key used by admin-guard.js.
+  sessionStorage.setItem("adminDisplayName", sidebarName);
+
+  setText("adminNameLabel", sidebarName);
+  setText("settingsAdminName", accountName);
 
   wireThemeSwitcher();
 }
