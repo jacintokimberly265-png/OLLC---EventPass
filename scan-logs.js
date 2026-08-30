@@ -50,7 +50,6 @@ async function loadEventsMap() {
       const data = d.data();
       eventsMap.set(d.id, { name: data.name || "Untitled Event", venue: data.venue || "" });
     });
-    renderSeasonCapacity(snap.docs.map((d) => d.data()));
     renderTable();
   } catch (err) {
     console.error("Failed to load events for scan logs:", err);
@@ -67,25 +66,6 @@ async function loadUsersMap() {
     renderTable();
   } catch (err) {
     console.error("Failed to load users for scan logs:", err);
-  }
-}
-
-// Mirrors renderSeasonCapacity in admin-dashboard.js so the sidebar ring
-// isn't stuck on "Loading…" on this page.
-function renderSeasonCapacity(events) {
-  const totalCapacity = events.reduce((sum, e) => sum + (e.capacity || 0), 0);
-  const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
-  const pct = totalCapacity > 0 ? Math.min(100, Math.round((totalRegistered / totalCapacity) * 100)) : 0;
-
-  const ring = document.getElementById("seasonCapacityRing");
-  const detailLabel = document.getElementById("seasonCapacityDetail");
-
-  if (ring) {
-    ring.style.setProperty("--pct", `${pct}%`);
-    ring.setAttribute("data-pct", pct);
-  }
-  if (detailLabel) {
-    detailLabel.textContent = `${totalRegistered.toLocaleString()} of ${totalCapacity.toLocaleString()} seats filled`;
   }
 }
 
