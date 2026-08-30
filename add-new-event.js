@@ -95,9 +95,9 @@ onAuthStateChanged(auth, async (user) => {
     // Same cache key used by admin-guard.js, so the sidebar name painted
     // from sessionStorage stays correct whether the admin lands here
     // first or on a page that uses protectAdminPage().
-    sessionStorage.setItem('adminDisplayName', user.email.split('@')[0]);
+    sessionStorage.setItem('adminDisplayName', user.email);
     const label = document.getElementById('adminNameLabel');
-    if (label) label.textContent = user.email.split('@')[0];
+    if (label) label.textContent = user.email;
 
     // Sidebar widgets only need "signed in admin", not the OTP check
     // below — start them now so the sidebar doesn't sit on "Loading…"
