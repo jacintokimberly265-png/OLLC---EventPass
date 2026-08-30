@@ -275,6 +275,13 @@
           <input type="text" id="postTitle" placeholder="e.g. Tech Summit 2026 Registration Now Open" required>
         </div>
         <div class="form-group">
+          <label>Images <span class="hint">(optional — up to 10, shown at the top of the post)</span></label>
+          <div id="postImagesGrid" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;"></div>
+          <button type="button" class="btn btn-outline" id="choosePostImageBtn" style="width:100%;">
+            <i class="fa-solid fa-photo-film"></i> Add from Media Library (<span id="postImagesCount">0</span>/10)
+          </button>
+        </div>
+        <div class="form-group">
           <label for="postPage">Page <span class="hint">(the page this post appears under)</span></label>
           <select id="postPage">
             <option value="">— No page (standalone) —</option>
@@ -317,6 +324,23 @@
         <button type="submit" class="btn btn-primary">Save post</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Media Library picker — sourced from the "media" Firestore collection
+     the Media page manages, so choosing a post image reuses an existing
+     upload instead of duplicating it via a fresh upload. -->
+<div class="modal-overlay" id="mediaPickerOverlay">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h2>Choose an image</h2>
+      <button type="button" id="closeMediaPicker"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="media-grid" id="mediaPickerGrid" style="max-height:440px; overflow-y:auto;">
+        <p class="empty-row">Loading images…</p>
+      </div>
+    </div>
   </div>
 </div>
 

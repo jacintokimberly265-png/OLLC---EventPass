@@ -179,7 +179,7 @@ service cloud.firestore {
     // future posts/news page); drafts and scheduled posts stay
     // admin-only. All writes go through the admin dashboard.
     function postsKnownFields() {
-      return ['title', 'excerpt', 'content', 'category', 'author', 'status', 'date', 'pageId', 'createdAt'];
+      return ['title', 'excerpt', 'content', 'category', 'author', 'status', 'date', 'pageId', 'images', 'createdAt'];
     }
 
     function postsIsValidShape(data) {
@@ -192,7 +192,8 @@ service cloud.firestore {
              data.author is string && data.author.size() > 0 &&
              data.status in ['draft', 'scheduled', 'published'] &&
              data.date is string &&
-             (!('pageId' in data) || data.pageId == null || (data.pageId is string && data.pageId.size() > 0));
+             (!('pageId' in data) || data.pageId == null || (data.pageId is string && data.pageId.size() > 0)) &&
+             (!('images' in data) || (data.images is list && data.images.size() <= 10));
     }
 
     function postsIsValidCreate(data) {
