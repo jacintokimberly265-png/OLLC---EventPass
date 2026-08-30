@@ -259,6 +259,9 @@
                 <div class="d">PNG or JPG, up to 5MB</div>
               </label>
               <input type="file" id="eventBanner" name="eventBanner" accept="image/png, image/jpeg" style="display:none;">
+              <button type="button" class="ghost-btn" id="chooseFromMediaBtn" style="width:100%; margin-top:10px;">
+                <i class="fa-solid fa-photo-film"></i> Choose from Media Library
+              </button>
             </div>
           </div>
 
@@ -288,6 +291,24 @@
 
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- Media Library picker — sourced from the same "media" Firestore
+     collection the Media page manages, so choosing a banner here reuses
+     an existing upload instead of duplicating it via a fresh Cloudinary
+     upload. -->
+<div class="modal-overlay" id="mediaPickerOverlay">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h2>Choose a banner image</h2>
+      <button type="button" id="closeMediaPicker"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="media-grid" id="mediaPickerGrid" style="max-height:440px; overflow-y:auto;">
+        <p class="empty-row">Loading images…</p>
+      </div>
     </div>
   </div>
 </div>
