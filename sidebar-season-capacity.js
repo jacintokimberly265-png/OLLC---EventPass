@@ -2,6 +2,11 @@ import { db, collection, onSnapshot, query, orderBy } from "./firebase-config.js
 
 const CACHE_KEY = "ollc_admin_season_capacity";
 
+// Only the dashboard keeps a live Firestore listener open for this widget.
+// Every other admin page just shows the last cached snapshot — no network
+// call, no "Loading…" flash, on every sidebar click.
+const IS_DASHBOARD = /(^|\/)admin-dashboard\.html$/.test(window.location.pathname);
+
 function paint(ring, detailLabel, pct, registered, capacity) {
   if (ring) {
     ring.style.setProperty("--pct", `${pct}%`);
@@ -21,18 +26,29 @@ export function initSeasonCapacityWidget() {
   // Paint the last-known value instantly (no network round trip) so the
   // ring doesn't flash back to "Loading…" on every sidebar navigation —
   // same trick admin-guard.js already uses for the admin name label.
-  // The Firestore listener below still always runs and will silently
-  // correct this the moment fresh data arrives.
+  let hasCache = false;
   try {
     const cached = sessionStorage.getItem(CACHE_KEY);
     if (cached) {
       const { pct, registered, capacity } = JSON.parse(cached);
       paint(ring, detailLabel, pct, registered, capacity);
+      hasCache = true;
     }
   } catch (err) {
     // Corrupt/old cache shape — ignore and just wait for the real listener.
   }
 
+  // Non-dashboard pages stop here: show whatever's cached (or a neutral
+  // placeholder if there's nothing cached yet) and never touch Firestore.
+  if (!IS_DASHBOARD) {
+    if (!hasCache && detailLabel) {
+      detailLabel.textContent = "—";
+    }
+    return;
+  }
+
+  // Dashboard only: keep a live listener so the widget stays accurate
+  // while an admin is actually looking at it.
   const eventsRef = collection(db, "events");
   const q = query(eventsRef, orderBy("eventDate", "asc"));
 

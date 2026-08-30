@@ -35,7 +35,7 @@
     <div class="sidebar__scroll">
       <div class="sidebar__label">Overview</div>
       <div class="sidebar__menu">
-        <a href="dashboard.html" class="sidebar__link">
+        <a href="admin-dashboard.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
         </a>
         <a href="add-new-event.html" class="sidebar__link">
@@ -107,6 +107,24 @@
         </a>
       </div>
     </div>
+
+    <!-- Restores the sidebar's scroll position before this section paints —
+         this page was missing this script entirely, which is why it always
+         loaded scrolled to the top no matter where the sidebar was left. -->
+    <script>
+      (function () {
+        var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!s) return;
+        var saved = sessionStorage.getItem("admin_sidebar_scroll");
+        if (saved !== null) {
+          s.style.scrollBehavior = "auto";
+          s.scrollTop = parseInt(saved, 10) || 0;
+        } else {
+          var active = s.querySelector(".sidebar__link.active");
+          if (active) active.scrollIntoView({ block: "nearest" });
+        }
+      })();
+    </script>
 
     <div class="sidebar__footer">
       <div class="sidebar__admin">

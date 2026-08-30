@@ -114,8 +114,9 @@
       (function () {
         var s = document.querySelector(".sidebar__scroll");
         if (!s) return;
-        var saved = sessionStorage.getItem("ollc_admin_sidebar_scroll");
+        var saved = sessionStorage.getItem("admin_sidebar_scroll");
         if (saved !== null) {
+          s.style.scrollBehavior = "auto";
           s.scrollTop = parseInt(saved, 10) || 0;
         } else {
           var active = s.querySelector(".sidebar__link.active");
