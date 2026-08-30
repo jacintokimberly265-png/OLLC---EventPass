@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Payment History — OLLC EventPass Admin</title>
+<script>
+  (function () {
+    try {
+      var theme = localStorage.getItem("ollc_admin_theme") || "light";
+      var resolvedTheme = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", resolvedTheme);
+      document.documentElement.style.colorScheme = resolvedTheme;
+    } catch (error) {
+      document.documentElement.setAttribute("data-theme", "light");
+      document.documentElement.style.colorScheme = "light";
+    }
+  })();
+</script>
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="admin-style.css">
 <script src="admin-theme.js"></script>

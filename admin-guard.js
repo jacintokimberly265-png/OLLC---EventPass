@@ -36,6 +36,12 @@ import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 export function protectAdminPage(onReady) {
+    const cachedDisplayName = sessionStorage.getItem('adminDisplayName');
+    const label = document.getElementById('adminNameLabel');
+    if (label && cachedDisplayName) {
+        label.textContent = cachedDisplayName;
+    }
+
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
             sessionStorage.removeItem('adminDisplayName');

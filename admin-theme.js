@@ -2,24 +2,35 @@
   var THEME_KEY = "ollc_admin_theme";
 
   function getStoredTheme() {
-    return localStorage.getItem(THEME_KEY) || "light";
+    try {
+      return localStorage.getItem(THEME_KEY) || "light";
+    } catch (error) {
+      return "light";
+    }
   }
 
   function applyTheme(theme) {
-    document.documentElement.setAttribute(
-      "data-theme",
-      theme === "dark" ? "dark" : "light"
-    );
+    var resolvedTheme = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", resolvedTheme);
+    document.documentElement.style.colorScheme = resolvedTheme;
   }
 
-  // Apply immediately, before body paints.
+  // Apply immediately, before body paints. This is the fallback when the
+  // page does not have the tiny inline bootstrap script installed before the
+  // stylesheet in the `<head>`.
   applyTheme(getStoredTheme());
 
   window.AdminTheme = {
     get: getStoredTheme,
     set: function (theme) {
-      localStorage.setItem(THEME_KEY, theme === "dark" ? "dark" : "light");
-      applyTheme(theme);
+      var resolvedTheme = theme === "dark" ? "dark" : "light";
+      try {
+        localStorage.setItem(THEME_KEY, resolvedTheme);
+      } catch (error) {
+        // Ignore storage failures (private mode / blocked access), but still
+        // apply the current page theme so the UI remains consistent.
+      }
+      applyTheme(resolvedTheme);
     },
     toggle: function () {
       var next = getStoredTheme() === "dark" ? "light" : "dark";
