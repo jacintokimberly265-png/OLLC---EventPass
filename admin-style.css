@@ -1330,20 +1330,7 @@ tbody tr:hover{background:#fafbff;}
 @media (max-width: 1200px){ .event-grid{grid-template-columns:repeat(2,1fr);} }
 @media (max-width: 860px){ .event-grid{grid-template-columns:1fr;} }
 
-/* ============================================
-   MEDIA PAGE — additions only.
-   Everything else (.admin-page, .admin-sidebar, .btn, .btn-primary,
-   .btn-outline, .toolbar, .toolbar-search-box, .filter-tabs,
-   .selection-bar, table/thead/tbody) already exists in admin-styles.css
-   — reused as-is, not repeated here.
-
-   Two renames made on media.html to avoid clashes with existing rules:
-     .icon-btn  -> .media-icon-btn   (icon-btn already means the 38px
-                                       topbar button with border+dot)
-     .search-box -> .toolbar-search-box (already the shared class used
-                                       by comments/calendar toolbars)
-   ============================================ */
-
+/* =======MEDIA PAGE — additions only===========*/
 
 /* Upload dropzone */
 .dropzone {
