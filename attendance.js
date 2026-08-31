@@ -3,6 +3,7 @@ import { protectAdminPage } from "./admin-guard.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
+  auth,
   db,
   collectionGroup,
   query,
@@ -10,6 +11,9 @@ import {
   onSnapshot,
   doc,
   getDoc,
+  writeBatch,
+  serverTimestamp,
+  arrayUnion,
 } from "./firebase-config.js";
 
 // ---------------------------------------------------------------------------
@@ -30,9 +34,14 @@ import {
 // also appended to scanHistory: [{ type: 'time_in'|'time_out', at, by }],
 // which is what the "View History" modal below reads from.
 //
-// This page is READ-ONLY — no manual check-in or time-out actions. Staff
-// don't identify students by name/face on a dashboard; attendance is
-// recorded by scanning, full stop.
+// This page is otherwise READ-ONLY — no manual check-in or time-out
+// actions. Staff don't identify students by name/face on a dashboard;
+// attendance is recorded by scanning, full stop. The one exception is the
+// "Close Event" bulk action below: once a specific event is done, an
+// admin can mark everyone still on-site as checked out in one go — this
+// bypasses MAX_TIME_OUTS entirely (it's a forced closeout, not a "leave"),
+// and is logged with a distinct scanHistory type ('event_closed') so it's
+// never confused with a normal departure in the history modal.
 // ---------------------------------------------------------------------------
 
 let checkedInTickets = [];   // status === 'used', enriched with profile data
@@ -68,6 +77,7 @@ function initAttendance() {
   wireFilters();
   wireExport();
   wireToggle();
+  wireCloseEvent();
 }
 
 // ---------------------------------------------------------------------------
@@ -177,6 +187,7 @@ function wireFilters() {
   document.getElementById("filterEventSelect")?.addEventListener("change", (e) => {
     filters.event = e.target.value;
     renderAttendanceTable();
+    updateCloseEventButtonState();
   });
   document.getElementById("filterCourseSelect")?.addEventListener("change", (e) => {
     filters.course = e.target.value;
@@ -350,9 +361,10 @@ function openHistoryModal(t) {
     listEl.innerHTML = history
       .map((entry, i) => {
         const isTimeIn = entry.type === "time_in";
-        const label = isTimeIn ? (i === 0 ? "Entered" : "Returned") : "Left";
-        const icon = isTimeIn ? "fa-right-to-bracket" : "fa-right-from-bracket";
-        const color = isTimeIn ? "#1e8449" : "#c0392b";
+        const isClosed = entry.type === "event_closed";
+        const label = isClosed ? "Event Closed" : isTimeIn ? (i === 0 ? "Entered" : "Returned") : "Left";
+        const icon = isClosed ? "fa-door-closed" : isTimeIn ? "fa-right-to-bracket" : "fa-right-from-bracket";
+        const color = isClosed ? "#6b7189" : isTimeIn ? "#1e8449" : "#c0392b";
         const time = entry.at?.toDate
           ? entry.at.toDate().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
           : "—";
@@ -418,6 +430,85 @@ function wireToggle() {
       ? `<i class="fa-solid fa-chevron-up"></i> Hide attendees not yet checked in`
       : `<i class="fa-solid fa-chevron-down"></i> Show attendees not yet checked in`;
   });
+}
+
+// ---------------------------------------------------------------------------
+// CLOSE EVENT — bulk-checks-out everyone still on-site for one specific
+// event, bypassing MAX_TIME_OUTS. Requires a specific event to be selected
+// in the filter (never "All Events" — this is scoped to one event on
+// purpose, so it can't accidentally sweep every event at once). Logged
+// with scanHistory type 'event_closed', not 'time_out', so it never reads
+// as a normal departure in the history modal or counts against the
+// student's leave limit.
+// ---------------------------------------------------------------------------
+function wireCloseEvent() {
+  const btn = document.getElementById("closeEventBtn");
+  if (!btn) return;
+
+  btn.addEventListener("click", closeSelectedEvent);
+  updateCloseEventButtonState();
+}
+
+function updateCloseEventButtonState() {
+  const btn = document.getElementById("closeEventBtn");
+  if (!btn) return;
+  btn.disabled = filters.event === "all";
+}
+
+async function closeSelectedEvent() {
+  if (filters.event === "all") {
+    alert("Select a specific event from the filter first — Close Event applies to one event at a time.");
+    return;
+  }
+
+  const eventId = filters.event;
+  const stillOnSite = checkedInTickets.filter((t) => t.eventId === eventId && !t.time_out);
+  const eventName = stillOnSite[0]?.eventName
+    || checkedInTickets.find((t) => t.eventId === eventId)?.eventName
+    || "this event";
+
+  if (stillOnSite.length === 0) {
+    alert(`Everyone for ${eventName} is already checked out. Nothing to do.`);
+    return;
+  }
+
+  const confirmed = confirm(
+    `Close "${eventName}"?\n\n` +
+    `This will mark all ${stillOnSite.length} student(s) still on-site as checked out — ` +
+    `including anyone who already reached the ${MAX_TIME_OUTS}-leave limit. This cannot be undone from this button.`
+  );
+  if (!confirmed) return;
+
+  const btn = document.getElementById("closeEventBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Closing…";
+  }
+
+  try {
+    const batch = writeBatch(db);
+    const staffId = auth.currentUser?.uid || null;
+
+    stillOnSite.forEach((t) => {
+      const ref = doc(db, "events", t.eventId, "tickets", t.id);
+      batch.update(ref, {
+        time_out: serverTimestamp(),
+        time_out_by: staffId,
+        scanHistory: arrayUnion({ type: "event_closed", at: new Date(), by: staffId }),
+      });
+    });
+
+    await batch.commit();
+    alert(`Closed "${eventName}" — ${stillOnSite.length} student(s) marked as checked out.`);
+  } catch (err) {
+    console.error("Failed to close event:", err);
+    alert("Couldn't close this event. Please try again.");
+  } finally {
+    if (btn) {
+      btn.disabled = filters.event === "all";
+      btn.innerHTML = `<i class="fa-solid fa-door-closed"></i> Close Event`;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
