@@ -26,11 +26,31 @@
 
     // Covers scrolling with the mouse/trackpad directly...
     sidebar.addEventListener("scroll", save, { passive: true });
+
     // ...and clicking a link (belt-and-suspenders in case a click
     // navigates away before a scroll event would've fired).
     sidebar.addEventListener("click", function (e) {
-      if (e.target.closest("a")) save();
+      var link = e.target.closest("a");
+      if (!link) return;
+
+      // Clicking the link to the page you're already on still triggers a
+      // full browser navigation/reload — there's nothing to navigate to,
+      // so skip it. Without this, reloading re-runs each page's restore
+      // script, which can land the scroll somewhere that doesn't match
+      // where the (already-current) active link actually sits.
+      if (isSamePage(link)) {
+        e.preventDefault();
+        return;
+      }
+
+      save();
     });
+  }
+
+  function isSamePage(link) {
+    // Compare full paths so this works regardless of relative vs.
+    // absolute hrefs, or a trailing "index.html" vs "/".
+    return link.pathname === window.location.pathname;
   }
 
   if (document.readyState === "loading") {
