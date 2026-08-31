@@ -3688,7 +3688,11 @@ body.event-details-page .nav-back {
         position: fixed;
         top: 0;
         left: 0;
-        height: 100vh;
+        height: 100vh;   /* fallback for browsers without dvh support */
+        height: 100dvh;  /* matches the *actual* visible viewport on mobile,
+                             preventing the bottom (profile/Edit Profile
+                             dropdown) from being clipped when the browser's
+                             address bar / nav bar are showing */
         width: 260px;
         max-width: 80vw;
         transform: translateX(-100%);
