@@ -5,12 +5,15 @@ import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   auth,
   db,
+  collection,
   collectionGroup,
   query,
   where,
   onSnapshot,
   doc,
   getDoc,
+  getDocs,
+  limit,
   writeBatch,
   serverTimestamp,
   arrayUnion,
@@ -115,24 +118,61 @@ function listenToTickets(status, onReady) {
   );
 }
 
+// Some tickets have a uid that no longer resolves to a real profile — most
+// commonly because the buyer deleted their account and later signed up
+// again with the same email, which gets a brand-new Firebase Auth uid.
+// The old ticket still points at the orphaned uid, so a plain getDoc on it
+// comes back empty. Rather than leaving those permanently "Unassigned",
+// this falls back to matching by email whenever the uid lookup fails —
+// whether uid was missing outright, or present but stale. Two separate
+// caches (by uid, by email) since the same profile could otherwise be
+// fetched/cached twice under two different keys.
+const userByEmailCache = new Map(); // email (lowercased) -> user doc data | null
+
 async function enrichWithProfiles(tickets) {
   const uids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
-  const missing = uids.filter((uid) => !userCache.has(uid));
+  const missingUids = uids.filter((uid) => !userCache.has(uid));
 
   await Promise.all(
-    missing.map(async (uid) => {
+    missingUids.map(async (uid) => {
       try {
         const snap = await getDoc(doc(db, "users", uid));
         userCache.set(uid, snap.exists() ? snap.data() : null);
       } catch (err) {
-        console.error("Failed to load profile for", uid, err);
+        console.error("Failed to load profile for uid", uid, err);
         userCache.set(uid, null);
       }
     })
   );
 
+  // Anything whose uid lookup came back empty (no uid at all, or a uid
+  // that doesn't resolve to a real doc) gets a second chance via email.
+  const needsEmailFallback = tickets.filter((t) => {
+    const resolved = t.uid ? userCache.get(t.uid) : null;
+    return !resolved && t.attendeeEmail;
+  });
+
+  const emails = [...new Set(needsEmailFallback.map((t) => t.attendeeEmail.toLowerCase()))];
+  const missingEmails = emails.filter((email) => !userByEmailCache.has(email));
+
+  await Promise.all(
+    missingEmails.map(async (email) => {
+      try {
+        const q = query(collection(db, "users"), where("email", "==", email), limit(1));
+        const snap = await getDocs(q);
+        userByEmailCache.set(email, snap.empty ? null : snap.docs[0].data());
+      } catch (err) {
+        console.error("Failed to load profile for email", email, err);
+        userByEmailCache.set(email, null);
+      }
+    })
+  );
+
   tickets.forEach((t) => {
-    const user = userCache.get(t.uid) || {};
+    const byUid = t.uid ? userCache.get(t.uid) : null;
+    const byEmail = t.attendeeEmail ? userByEmailCache.get(t.attendeeEmail.toLowerCase()) : null;
+    const user = byUid || byEmail || {};
+
     t.attendeeName = user.name || t.attendeeName || "Unknown";
     t.attendeeEmail = user.email || t.attendeeEmail || "—";
     t.course = user.course || "";
@@ -227,7 +267,10 @@ function applyFilters(tickets) {
 function renderStats() {
   const onSite = checkedInTickets.filter((t) => !t.time_out).length;
   const checkedOut = checkedInTickets.filter((t) => t.time_out).length;
-  const unique = new Set(checkedInTickets.map((t) => t.uid)).size;
+  // Falls back to email as the identity key for tickets whose uid is
+  // missing or orphaned (see enrichWithProfiles), so they don't collapse
+  // into a single bucket and undercount unique attendees.
+  const unique = new Set(checkedInTickets.map((t) => t.uid || t.attendeeEmail)).size;
 
   setText("statCheckedIn", checkedInTickets.length.toLocaleString());
   setText("statOnSite", onSite.toLocaleString());
