@@ -45,6 +45,13 @@
   .feed-comments-panel { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border, #eef0f4); }
   .feed-comments-panel.show { display: block; }
   .feed-comments-empty { font-size: 12px; color: var(--text-faint, #8792a2); padding: 8px 0; }
+
+  /* Confirm modal — small variant of the existing modal, for
+     destructive actions (delete post/comment) instead of the browser's
+     native confirm() popup, which looked out of place next to the rest
+     of the styled UI. */
+  .modal-sm { max-width: 400px; }
+  .confirm-modal__body { padding: 4px 24px 20px; font-size: 14px; color: var(--text-faint, #64748b); line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -310,6 +317,23 @@
         <button type="submit" class="btn btn-primary">Save changes</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Confirm Modal — replaces window.confirm() for delete post/comment,
+     so destructive actions match the rest of the app's styling instead
+     of the browser's native alert box. -->
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <button id="confirmClose"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="confirm-modal__body" id="confirmMessage"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" id="confirmCancelBtn">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmOkBtn">Delete</button>
+    </div>
   </div>
 </div>
 

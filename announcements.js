@@ -13,14 +13,12 @@ import {
 import { initNotifications } from './notifications.js';
 
 let allPosts = [];
-let activeFilter = 'all';
 let searchTerm = '';
 let visibleCount = 9;
 const PAGE_SIZE = 9;
 
 const grid = document.getElementById('announcementsGrid');
 const searchInput = document.getElementById('announcementsSearch');
-const filterSelect = document.getElementById('announcementsFilter');
 const loadMoreBtn = document.getElementById('loadMoreBtn');
 
 // ---- Sidebar profile: paint instantly from a cached copy so the page
@@ -121,7 +119,10 @@ async function loadAnnouncements() {
     );
 
     const snapshot = await getDocs(postsQuery);
-    allPosts = snapshot.docs.map((docSnap) => docSnap.data());
+    // Body-only posts now (content field, no title/category/excerpt) —
+    // see firestore.rules' posts schema. Keep the doc id; not used for
+    // display but harmless to carry along.
+    allPosts = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
 
     visibleCount = PAGE_SIZE;
     render();
@@ -133,16 +134,20 @@ async function loadAnnouncements() {
   }
 }
 
+// Posts are body-only now (no title/category) — same preview-length
+// convention as posts-feed.js's dashboard mini-feed.
+const PREVIEW_LENGTH = 220;
+
+function preview(content, maxLength) {
+  const clean = (content || '').trim();
+  return clean.length > maxLength ? clean.slice(0, maxLength).trimEnd() + '…' : clean;
+}
+
 function filteredPosts() {
-  let list = allPosts.filter((p) => activeFilter === 'all' || p.category === activeFilter);
+  let list = allPosts;
   if (searchTerm) {
     const q = searchTerm.toLowerCase();
-    list = list.filter(
-      (p) =>
-        (p.title || '').toLowerCase().includes(q) ||
-        (p.excerpt || '').toLowerCase().includes(q) ||
-        (p.author || '').toLowerCase().includes(q)
-    );
+    list = list.filter((p) => (p.content || '').toLowerCase().includes(q));
   }
   return list;
 }
@@ -151,12 +156,11 @@ function cardHTML(post, index) {
   return `
     <article class="announcements__card" data-index="${index}">
       <div class="announcements__card-top">
-        <span class="announcements__badge">${escapeHtml(post.category)}</span>
+        <span class="announcements__badge"><i class="fa-solid fa-circle-check"></i> Official</span>
         <span class="announcements__date">${formatDate(post.date)}</span>
       </div>
-      <h3 class="announcements__title">${escapeHtml(post.title)}</h3>
-      <p class="announcements__excerpt">${escapeHtml(post.excerpt)}</p>
-      <div class="announcements__author"><i class="fa-solid fa-user"></i> ${escapeHtml(post.author)}</div>
+      <p class="announcements__excerpt">${escapeHtml(preview(post.content, PREVIEW_LENGTH))}</p>
+      <div class="announcements__author"><i class="fa-solid fa-shield-halved"></i> OLLC EventPass</div>
     </article>
   `;
 }
@@ -182,12 +186,6 @@ function render() {
   loadMoreBtn.style.display = visibleCount < list.length ? 'block' : 'none';
 }
 
-filterSelect.addEventListener('change', () => {
-  activeFilter = filterSelect.value;
-  visibleCount = PAGE_SIZE;
-  render();
-});
-
 searchInput.addEventListener('input', (e) => {
   searchTerm = e.target.value;
   visibleCount = PAGE_SIZE;
@@ -200,25 +198,19 @@ loadMoreBtn.addEventListener('click', () => {
 });
 
 // ---- Read-more modal ----
-// Posts currently have no full "content"/body field (see posts.js — the
-// admin form only captures title/category/status/excerpt), so this shows
-// what's actually available rather than inventing a fake article body.
-// Swap modalBody's content for a real content field once the admin form
-// grows one.
+// Posts are body-only now — post.content is the full text (no separate
+// excerpt/content split like the old schema had), so this just displays
+// it as-is; no "content field is missing" fallback needed anymore.
 const modalOverlay = document.getElementById('announcementModalOverlay');
-const modalCategory = document.getElementById('modalCategory');
-const modalTitle = document.getElementById('modalTitle');
 const modalAuthor = document.getElementById('modalAuthor');
 const modalDate = document.getElementById('modalDate');
 const modalBody = document.getElementById('modalBody');
 
 function openModal(post) {
   if (!post) return;
-  modalCategory.textContent = post.category || '';
-  modalTitle.textContent = post.title || '';
-  modalAuthor.innerHTML = `<i class="fa-solid fa-user"></i> ${escapeHtml(post.author)}`;
+  modalAuthor.innerHTML = `<i class="fa-solid fa-shield-halved"></i> OLLC EventPass`;
   modalDate.innerHTML = `<i class="fa-solid fa-calendar-days"></i> ${formatDate(post.date)}`;
-  modalBody.textContent = post.content || post.excerpt || '';
+  modalBody.textContent = post.content || '';
   modalOverlay.classList.add('show');
 }
 

@@ -1,5 +1,4 @@
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
-import "./sidebar-scroll.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   auth,
@@ -84,6 +83,48 @@ function formatTime(timestamp) {
 // authored it — mirrors firestore.rules' postsIsValidUpdate/delete logic.
 function canManagePost(post) {
   return currentRole === "admin" || (currentRole === "staff" && post.authorUid === currentUid);
+}
+
+// ---- Styled confirm modal (replaces window.confirm() for delete
+// actions, so they match the rest of the UI instead of the browser's
+// native popup) ----
+const confirmOverlay = document.getElementById("confirmOverlay");
+const confirmTitle = document.getElementById("confirmTitle");
+const confirmMessage = document.getElementById("confirmMessage");
+const confirmOkBtn = document.getElementById("confirmOkBtn");
+const confirmCancelBtn = document.getElementById("confirmCancelBtn");
+const confirmCloseBtn = document.getElementById("confirmClose");
+
+function confirmDialog(message, { title = "Are you sure?", confirmLabel = "Delete" } = {}) {
+  return new Promise((resolve) => {
+    confirmTitle.textContent = title;
+    confirmMessage.textContent = message;
+    confirmOkBtn.textContent = confirmLabel;
+    confirmOverlay.classList.add("show");
+
+    function cleanup(result) {
+      confirmOverlay.classList.remove("show");
+      confirmOkBtn.removeEventListener("click", onOk);
+      confirmCancelBtn.removeEventListener("click", onCancel);
+      confirmCloseBtn.removeEventListener("click", onCancel);
+      confirmOverlay.removeEventListener("click", onOverlayClick);
+      resolve(result);
+    }
+    function onOk() {
+      cleanup(true);
+    }
+    function onCancel() {
+      cleanup(false);
+    }
+    function onOverlayClick(e) {
+      if (e.target === confirmOverlay) cleanup(false);
+    }
+
+    confirmOkBtn.addEventListener("click", onOk);
+    confirmCancelBtn.addEventListener("click", onCancel);
+    confirmCloseBtn.addEventListener("click", onCancel);
+    confirmOverlay.addEventListener("click", onOverlayClick);
+  });
 }
 
 // ---- Stats ----
@@ -187,7 +228,11 @@ function bindFeedInteractions() {
   feedList.querySelectorAll(".delete-post-btn").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       const id = e.target.closest(".feed-post").dataset.id;
-      if (!confirm("Delete this post? Its comments will be orphaned but not auto-deleted — delete them separately if needed.")) return;
+      const confirmed = await confirmDialog(
+        "Its comments will be orphaned but not auto-deleted — delete them separately if needed.",
+        { title: "Delete this post?" }
+      );
+      if (!confirmed) return;
       try {
         await deleteDoc(doc(db, "posts", id));
       } catch (err) {
@@ -358,7 +403,8 @@ async function setCommentStatus(commentId, status) {
 }
 
 async function deleteComment(commentId) {
-  if (!confirm("Delete this comment? This can't be undone.")) return;
+  const confirmed = await confirmDialog("This can't be undone.", { title: "Delete this comment?" });
+  if (!confirmed) return;
   try {
     await deleteDoc(doc(db, "comments", commentId));
   } catch (err) {

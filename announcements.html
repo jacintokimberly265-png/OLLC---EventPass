@@ -122,14 +122,6 @@
         <i class="fa-solid fa-magnifying-glass"></i>
         <input type="text" id="announcementsSearch" placeholder="Search announcements...">
     </div>
-    <div class="select-box">
-        <select id="announcementsFilter">
-            <option value="all">All</option>
-            <option value="Announcement">Announcement</option>
-            <option value="Event Update">Event Update</option>
-        </select>
-        <i class="fa-solid fa-chevron-down"></i>
-    </div>
 </div>
 
             <div class="announcements__grid announcements__grid--empty" id="announcementsGrid">
@@ -145,8 +137,7 @@
 <div class="announcements__modal-overlay" id="announcementModalOverlay">
     <div class="announcements__modal">
         <button class="announcements__modal-close" id="announcementModalClose"><i class="fa-solid fa-xmark"></i></button>
-        <span class="announcements__badge" id="modalCategory"></span>
-        <h2 id="modalTitle"></h2>
+        <span class="announcements__badge"><i class="fa-solid fa-circle-check"></i> Official</span>
         <div class="announcements__modal-meta">
             <span id="modalAuthor"></span>
             <span id="modalDate"></span>
