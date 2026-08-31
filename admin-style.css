@@ -211,7 +211,19 @@ button{font-family:inherit;}
   font-weight:800;
 }
 .sidebar__pulse-text .t{color:#fff; font-size:11.5px; font-weight:700;}
-.sidebar__pulse-text .d{color:#8890c4; font-size:10.5px; margin-top:1px;}
+.sidebar__pulse-text .d{
+  color:#8890c4;
+  font-size:10.5px;
+  margin-top:1px;
+  /* Reserves 2 lines' worth of height at all times, so swapping
+     "Loading…" for the real (often longer) capacity text can never
+     resize .sidebar__pulse. Without this, that swap shrinks/grows
+     .sidebar__scroll (flex:1, sits right below), which clamps/jumps
+     the scroll position if the user is scrolled near the bottom. */
+  min-height:2.4em;
+  line-height:1.2em;
+  display:block;
+}
 
 .sidebar__scroll{flex:1; overflow-y:auto; padding-right:2px; overflow-anchor:none; scroll-behavior:auto;}
 
