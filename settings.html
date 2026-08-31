@@ -109,6 +109,36 @@
       </div>
     </div>
 
+    <script>
+      (function () {
+        var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!s) return;
+
+        var key = "admin_sidebar_scroll_" + window.location.pathname;
+        var raw = sessionStorage.getItem(key);
+        if (raw === null) return;
+
+        function restore() {
+          var saved = parseInt(raw, 10);
+          if (Number.isNaN(saved)) return;
+
+          var maxScroll = Math.max(s.scrollHeight - s.clientHeight, 0);
+          if (saved < 0 || saved > maxScroll) return;
+
+          requestAnimationFrame(function () {
+            s.style.scrollBehavior = "auto";
+            s.scrollTop = saved;
+          });
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", restore, { once: true });
+        } else {
+          restore();
+        }
+      })();
+    </script>
+
     <div class="sidebar__footer">
       <a href="settings.html" class="sidebar__footer-settings active" title="Settings">
         <i class="fa-solid fa-gear"></i>
