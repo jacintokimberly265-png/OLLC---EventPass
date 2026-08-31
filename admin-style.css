@@ -294,14 +294,38 @@ button{font-family:inherit;}
 }
 
 .sidebar__footer{
+  position:relative;
   padding-top:14px;
   border-top:1px solid rgba(255,255,255,.07);
+}
+.sidebar__footer-settings{
+  position:absolute;
+  top:14px;
+  right:6px;
+  width:28px;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:8px;
+  color:#6a72a8;
+  font-size:13px;
+  background:rgba(255,255,255,.04);
+  transition:background .15s, color .15s;
+}
+.sidebar__footer-settings:hover{
+  color:#fff;
+  background:rgba(255,255,255,.1);
+}
+.sidebar__footer-settings.active{
+  color:#fff;
+  background:var(--accent, rgba(255,255,255,.14));
 }
 .sidebar__admin{
   display:flex;
   align-items:center;
   gap:10px;
-  padding:8px 6px;
+  padding:8px 34px 8px 6px;
   border-radius:12px;
 }
 .sidebar__admin-avatar{
