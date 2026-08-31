@@ -14,7 +14,6 @@ import {
   deleteDoc,
   doc,
   query,
-  where,
   orderBy,
   serverTimestamp,
 } from "./firebase-config.js";
@@ -27,6 +26,7 @@ const postsCol = collection(db, "posts");
 // ---- Live state (populated from Firestore, no more hardcoded array) ----
 let posts = [];
 let pagesList = [];
+let commentCounts = {}; // postId -> count, from the "comments" collection
 
 async function loadPageOptions() {
   const select = document.getElementById("postPage");
@@ -103,7 +103,9 @@ function renderTable() {
         <div class="post-title-cell">
           <div class="post-thumb" style="background:${colorFor(p.id)}">${initials(p.title)}</div>
           <div>
-            <div class="post-title">${p.title}</div>
+            <div class="post-title">${p.title}
+              ${commentCounts[p.id] ? `<span title="${commentCounts[p.id]} comment${commentCounts[p.id] !== 1 ? 's' : ''}" style="margin-left:8px; font-size:11px; font-weight:600; color:var(--ink-500);"><i class="fa-regular fa-comment"></i> ${commentCounts[p.id]}</span>` : ""}
+            </div>
             <div class="post-excerpt">${p.excerpt || ""}</div>
           </div>
         </div>
@@ -166,43 +168,6 @@ const modalTitle = document.getElementById("modalTitle");
 const postForm = document.getElementById("postForm");
 let editingId = null;
 
-// ---- Post images (Media Library picker, up to 10) ----
-const postImagesGrid = document.getElementById("postImagesGrid");
-const postImagesCount = document.getElementById("postImagesCount");
-const choosePostImageBtn = document.getElementById("choosePostImageBtn");
-const MAX_POST_IMAGES = 10;
-let selectedPostImages = []; // array of secureUrl strings
-
-function renderPostImagesGrid() {
-  postImagesCount.textContent = selectedPostImages.length;
-  choosePostImageBtn.disabled = selectedPostImages.length >= MAX_POST_IMAGES;
-
-  postImagesGrid.innerHTML = selectedPostImages
-    .map(
-      (url, i) => `
-    <div style="position:relative; width:72px; height:72px;">
-      <div style="width:100%; height:100%; border-radius:8px; background:url('${url}') center/cover no-repeat; border:1px solid var(--border);"></div>
-      <button type="button" class="remove-post-image-btn" data-index="${i}"
-        style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; border:none; background:var(--danger); color:#fff; font-size:11px; line-height:20px; cursor:pointer;">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>`
-    )
-    .join("");
-
-  postImagesGrid.querySelectorAll(".remove-post-image-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      selectedPostImages.splice(Number(btn.dataset.index), 1);
-      renderPostImagesGrid();
-    });
-  });
-}
-
-function setPostImages(urls) {
-  selectedPostImages = Array.isArray(urls) ? urls.slice(0, MAX_POST_IMAGES) : [];
-  renderPostImagesGrid();
-}
-
 function openModal(post) {
   editingId = post ? post.id : null;
   modalTitle.textContent = post ? "Edit post" : "New post";
@@ -213,101 +178,13 @@ function openModal(post) {
   document.getElementById("postDate").value = post ? post.date : new Date().toISOString().slice(0, 10);
   document.getElementById("postExcerpt").value = post ? post.excerpt : "";
   document.getElementById("postContent").value = post ? (post.content || "") : "";
-  // "images" (array) is current; "image" (single, old) is read as a
-  // one-item fallback so any post saved before this change still shows
-  // its existing picture instead of appearing empty.
-  setPostImages(post ? (post.images || (post.image ? [post.image] : [])) : []);
   modalOverlay.classList.add("show");
 }
 function closeModal() {
   modalOverlay.classList.remove("show");
   postForm.reset();
-  setPostImages([]);
   editingId = null;
 }
-
-// ---- Media Library picker modal ----
-// Reuses the same "media" Firestore collection the Media page manages —
-// picking images here just points the post at those images' existing
-// Cloudinary URLs, no new upload. Stays open across multiple picks so
-// an admin can build up to 10 images in one visit; each click
-// toggles that image in/out of the post's selection.
-const mediaPickerOverlay = document.getElementById("mediaPickerOverlay");
-const mediaPickerGrid = document.getElementById("mediaPickerGrid");
-const closeMediaPickerBtn = document.getElementById("closeMediaPicker");
-let mediaLibraryLoaded = false;
-
-function syncMediaPickerSelectedStates() {
-  mediaPickerGrid.querySelectorAll(".media-card").forEach((card) => {
-    const isSelected = selectedPostImages.includes(card.dataset.url);
-    card.classList.toggle("selected", isSelected);
-    const checkEl = card.querySelector(".media-check");
-    if (checkEl) checkEl.innerHTML = isSelected ? '<i class="fa-solid fa-check"></i>' : "";
-  });
-}
-
-async function openMediaPicker() {
-  mediaPickerOverlay.classList.add("show");
-
-  if (!mediaLibraryLoaded) {
-    try {
-      const mediaRef = collection(db, "media");
-      const q = query(mediaRef, where("type", "==", "image"), orderBy("date", "desc"));
-      const snapshot = await getDocs(q);
-
-      if (snapshot.empty) {
-        mediaPickerGrid.innerHTML = `<p class="empty-row">No images in your Media Library yet — upload one on the Media page first.</p>`;
-        return;
-      }
-
-      mediaPickerGrid.innerHTML = snapshot.docs
-        .map((docSnap) => {
-          const f = docSnap.data();
-          return `
-            <div class="media-card" data-url="${f.secureUrl}" style="cursor:pointer;">
-              <div class="media-check"></div>
-              <div class="media-thumb" style="background-image:url('${f.secureUrl}'); background-size:cover; background-position:center;"></div>
-              <div class="media-info">
-                <div class="media-name">${f.name || "Untitled"}</div>
-              </div>
-            </div>`;
-        })
-        .join("");
-
-      mediaPickerGrid.querySelectorAll(".media-card").forEach((card) => {
-        card.addEventListener("click", () => {
-          const url = card.dataset.url;
-          const idx = selectedPostImages.indexOf(url);
-          if (idx > -1) {
-            selectedPostImages.splice(idx, 1);
-          } else {
-            if (selectedPostImages.length >= MAX_POST_IMAGES) {
-              alert(`You can attach up to ${MAX_POST_IMAGES} images per post.`);
-              return;
-            }
-            selectedPostImages.push(url);
-          }
-          renderPostImagesGrid();
-          syncMediaPickerSelectedStates();
-        });
-      });
-
-      mediaLibraryLoaded = true;
-    } catch (err) {
-      console.error("Failed to load media library:", err);
-      mediaPickerGrid.innerHTML = `<p class="empty-row">Couldn't load your Media Library. Please try again.</p>`;
-      return;
-    }
-  }
-
-  syncMediaPickerSelectedStates();
-}
-
-choosePostImageBtn.addEventListener("click", openMediaPicker);
-closeMediaPickerBtn.addEventListener("click", () => mediaPickerOverlay.classList.remove("show"));
-mediaPickerOverlay.addEventListener("click", (e) => {
-  if (e.target === mediaPickerOverlay) mediaPickerOverlay.classList.remove("show");
-});
 
 document.getElementById("newPostBtn").addEventListener("click", () => openModal(null));
 document.getElementById("closeModal").addEventListener("click", closeModal);
@@ -334,7 +211,6 @@ postForm.addEventListener("submit", async (e) => {
     excerpt: document.getElementById("postExcerpt").value.trim(),
   };
   if (content) data.content = content;
-  if (selectedPostImages.length) data.images = selectedPostImages;
 
   const submitBtn = postForm.querySelector('[type="submit"]');
   if (submitBtn) submitBtn.disabled = true;
@@ -383,6 +259,31 @@ function startPostsListener() {
   );
 }
 
+// Comment counts, aggregated client-side from the "comments" collection's
+// postId field (already required on every publicly-created comment per
+// firestore.rules' commentsIsValidPublicCreate). Counts every comment
+// regardless of status (pending/approved/spam) — a real-time listener so
+// the badge updates live as new comments come in or get deleted, without
+// needing to touch the Comments page.
+function startCommentCountListener() {
+  onSnapshot(
+    collection(db, "comments"),
+    (snapshot) => {
+      const counts = {};
+      snapshot.forEach((docSnap) => {
+        const postId = docSnap.data().postId;
+        if (postId) counts[postId] = (counts[postId] || 0) + 1;
+      });
+      commentCounts = counts;
+      renderTable();
+    },
+    (err) => {
+      // Non-critical — posts still work fine without comment counts.
+      console.error("Failed to load comment counts:", err);
+    }
+  );
+}
+
 // ---- Auth guard ----
 // Mirrors the eventStaff/comments rules: only a signed-in user whose
 // users/{uid} doc has role == 'admin' can see or manage posts. Anyone
@@ -412,6 +313,7 @@ onAuthStateChanged(auth, async (user) => {
     
    const displayName = user.email || user.displayName || "Admin";
     sessionStorage.setItem("adminDisplayName", displayName);
+    sessionStorage.setItem("adminDisplayName", displayName);
 
     const nameLabel = document.getElementById("adminNameLabel");
     if (nameLabel) nameLabel.textContent = displayName;
@@ -425,6 +327,7 @@ onAuthStateChanged(auth, async (user) => {
         <td colspan="6"><i class="fa-solid fa-spinner fa-spin"></i> Loading posts...</td>
       </tr>`;
     startPostsListener();
+    startCommentCountListener();
   } catch (err) {
     console.error("Failed to verify admin access:", err);
     window.location.href = LOGIN_PAGE;
