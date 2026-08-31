@@ -142,10 +142,20 @@
 
     <script>
   (function () {
-    var saved = sessionStorage.getItem("admin_sidebar_scroll");
-    if (saved === null) return;
     var el = document.querySelector(".sidebar__scroll, .admin-sidebar");
-    if (el) el.scrollTop = parseInt(saved, 10) || 0;
+    if (!el) return;
+
+    var key = "admin_sidebar_scroll_" + window.location.pathname;
+    var raw = sessionStorage.getItem(key);
+    if (raw === null) return;
+
+    var saved = parseInt(raw, 10);
+    if (Number.isNaN(saved)) return;
+
+    var maxScroll = Math.max(el.scrollHeight - el.clientHeight, 0);
+    if (saved < 0 || saved > maxScroll) return;
+
+    el.scrollTop = saved;
   })();
 </script>
 

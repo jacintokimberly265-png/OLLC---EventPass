@@ -16,12 +16,16 @@
 (function () {
   var STORAGE_KEY = "admin_sidebar_scroll";
 
+  function getPageStorageKey() {
+    return STORAGE_KEY + "_" + window.location.pathname;
+  }
+
   function trackScroll() {
     var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebar) return;
 
     var save = function () {
-      sessionStorage.setItem(STORAGE_KEY, sidebar.scrollTop);
+      sessionStorage.setItem(getPageStorageKey(), String(sidebar.scrollTop));
     };
 
     // Covers scrolling with the mouse/trackpad directly...

@@ -114,13 +114,26 @@
       (function () {
         var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
         if (!s) return;
-        var saved = sessionStorage.getItem("admin_sidebar_scroll");
-        if (saved !== null) {
-          s.scrollTop = parseInt(saved, 10) || 0;
-        } else {
+
+        var key = "admin_sidebar_scroll_" + window.location.pathname;
+        var raw = sessionStorage.getItem(key);
+        if (raw === null) {
           var active = s.querySelector(".sidebar__link.active");
           if (active) active.scrollIntoView({ block: "nearest" });
+          return;
         }
+
+        var saved = parseInt(raw, 10);
+        if (Number.isNaN(saved)) return;
+
+        var maxScroll = Math.max(s.scrollHeight - s.clientHeight, 0);
+        if (saved < 0 || saved > maxScroll) {
+          var active = s.querySelector(".sidebar__link.active");
+          if (active) active.scrollIntoView({ block: "nearest" });
+          return;
+        }
+
+        s.scrollTop = saved;
       })();
     </script>
 
