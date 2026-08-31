@@ -1,224 +1,722 @@
+import "./sidebar-scroll.js";
+import { protectAdminPage } from "./admin-guard.js";
+import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
+import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   auth,
   db,
-  onAuthStateChanged,
-  doc,
-  getDoc,
   collection,
+  collectionGroup,
   query,
   where,
-  orderBy,
-  getDocs
-} from './firebase-config.js';
-import { initNotifications } from './notifications.js';
+  onSnapshot,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  writeBatch,
+  serverTimestamp,
+  arrayUnion,
+} from "./firebase-config.js";
 
-let allPosts = [];
-let searchTerm = '';
-let visibleCount = 9;
-const PAGE_SIZE = 9;
+// ---------------------------------------------------------------------------
+// DATA MODEL NOTES
+//
+// Tickets (events/{eventId}/tickets/{ticketCode}) do NOT carry course/
+// yearLevel/section — those live on users/{uid}. So every ticket here gets
+// enriched with a lookup into its owner's profile, cached by uid so a
+// student with multiple tickets only costs one profile read.
+//
+// TIME IN / TIME OUT are both written exclusively by api/scan-ticket.js,
+// which toggles a ticket's attendance state on every QR scan:
+//   issued            -> first entry:   status becomes 'used', scanned_at set
+//   used, no time_out -> leaving:       time_out/time_out_by set, time_out_count++
+//   used, time_out set-> returning:     time_out/time_out_by cleared, scanned_at refreshed
+// A student can leave & return at most MAX_TIME_OUTS times per event before
+// further departures are rejected server-side. Every successful toggle is
+// also appended to scanHistory: [{ type: 'time_in'|'time_out', at, by }],
+// which is what the "View History" modal below reads from.
+//
+// This page is otherwise READ-ONLY — no manual check-in or time-out
+// actions. Staff don't identify students by name/face on a dashboard;
+// attendance is recorded by scanning, full stop. The one exception is the
+// "Close Event" bulk action below: once a specific event is done, an
+// admin can mark everyone still on-site as checked out in one go — this
+// bypasses MAX_TIME_OUTS entirely (it's a forced closeout, not a "leave"),
+// and is logged with a distinct scanHistory type ('event_closed') so it's
+// never confused with a normal departure in the history modal.
+// ---------------------------------------------------------------------------
 
-const grid = document.getElementById('announcementsGrid');
-const searchInput = document.getElementById('announcementsSearch');
-const loadMoreBtn = document.getElementById('loadMoreBtn');
+let checkedInTickets = [];   // status === 'used', enriched with profile data
+let issuedTickets = [];      // status === 'issued', enriched (read-only "not yet checked in" panel)
+const userCache = new Map(); // uid -> user doc data | null
 
-// ---- Sidebar profile: paint instantly from a cached copy so the page
-// never shows the static "Loading.../Student" placeholder while the
-// Firebase auth + user-doc round trip is in flight. Same sessionStorage
-// pattern already used for the admin sidebar's display-name persistence. ----
-const SIDEBAR_CACHE_KEY = 'ollc_sidebarProfile';
-const mainAvatarEl = document.getElementById('sidebarMainAvatar');
-const mainNameEl = document.getElementById('sidebarMainName');
-const mainSectionEl = document.getElementById('sidebarMainSection');
+let filters = { event: "all", course: "all", year: "all", section: "all", search: "" };
 
-function paintSidebar(profile) {
-  if (!profile) return;
-  if (mainAvatarEl) {
-    if (profile.avatar) {
-      mainAvatarEl.style.backgroundImage = `url('${profile.avatar}')`;
-      mainAvatarEl.style.backgroundSize = 'cover';
-      mainAvatarEl.style.backgroundPosition = 'center';
-      mainAvatarEl.textContent = '';
-    } else {
-      mainAvatarEl.style.backgroundImage = '';
-      mainAvatarEl.textContent = (profile.name || 'U').charAt(0).toUpperCase();
-    }
-  }
-  if (mainNameEl) mainNameEl.textContent = profile.name || 'User';
-  if (mainSectionEl) mainSectionEl.textContent = profile.course || 'Student';
-}
+// Mirrors MAX_TIME_OUTS in api/scan-ticket.js — only used here for display
+// (the "x/3 left" badge). If you change the limit there, update it here
+// too; this file never enforces it, just shows it.
+const MAX_TIME_OUTS = 3;
 
-// Paint from cache synchronously, before Firebase even resolves.
-try {
-  const cached = JSON.parse(sessionStorage.getItem(SIDEBAR_CACHE_KEY) || 'null');
-  paintSidebar(cached);
-} catch (_) {
-  /* corrupted cache — ignore, static placeholder stays until real data loads */
-}
-
-// ---- Auth guard — same pattern as user-dashboard.js ----
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    window.location.href = 'login.html';
-    return;
-  }
-
-  const userDocRef = doc(db, 'users', user.uid);
-  const userDocSnap = await getDoc(userDocRef);
-
-  if (!userDocSnap.exists()) {
-    window.location.href = 'login.html';
-    return;
-  }
-
-  const currentUser = userDocSnap.data();
-
-  paintSidebar(currentUser);
-  try {
-    sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
-      name: currentUser.name || 'User',
-      course: currentUser.course || 'Student',
-      avatar: currentUser.avatar || ''
-    }));
-  } catch (_) {
-    /* sessionStorage unavailable (e.g. private mode) — safe to skip caching */
-  }
-
-  initNotifications(user, currentUser);
-
-  await loadAnnouncements();
+protectAdminPage(() => {
+  initSeasonCapacityWidget();
+  initTopbarNotifications();
+  initAttendance();
 });
 
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const date = new Date(dateStr + 'T00:00:00');
-  if (isNaN(date)) return '';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+function initAttendance() {
+  listenToTickets("used", (tickets) => {
+    checkedInTickets = tickets;
+    renderFilterOptions();
+    renderStats();
+    renderAttendanceTable();
+  });
+
+  listenToTickets("issued", (tickets) => {
+    issuedTickets = tickets;
+    renderNotCheckedInTable();
+  });
+
+  wireFilters();
+  wireExport();
+  wireToggle();
+  wireCloseEvent();
 }
 
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str ?? '';
-  return div.innerHTML;
+// ---------------------------------------------------------------------------
+// LOAD + ENRICH
+// ---------------------------------------------------------------------------
+function listenToTickets(status, onReady) {
+  const q = query(collectionGroup(db, "tickets"), where("status", "==", status));
+
+  onSnapshot(
+    q,
+    async (snap) => {
+      const raw = snap.docs.map((d) => ({
+        id: d.id,
+        eventId: d.ref.parent.parent.id,
+        ...d.data(),
+      }));
+
+      await enrichWithProfiles(raw);
+
+      // Base ordering by most recent scan — the alphabetical sort used for
+      // display happens later, per-render, in sortByName() below. Keeping
+      // this as the underlying order means anything that doesn't go
+      // through sortByName still gets a sensible default order.
+      raw.sort((a, b) => {
+        const at = a.scanned_at?.toMillis ? a.scanned_at.toMillis() : 0;
+        const bt = b.scanned_at?.toMillis ? b.scanned_at.toMillis() : 0;
+        return bt - at;
+      });
+
+      onReady(raw);
+    },
+    (err) => {
+      console.error(`Failed to load '${status}' tickets:`, err);
+    }
+  );
 }
 
-async function loadAnnouncements() {
-  grid.classList.add('announcements__grid--empty');
-  grid.innerHTML = `<p class="announcements__empty">Loading announcements...</p>`;
+// Some tickets have a uid that no longer resolves to a real profile — most
+// commonly because the buyer deleted their account and later signed up
+// again with the same email, which gets a brand-new Firebase Auth uid.
+// The old ticket still points at the orphaned uid, so a plain getDoc on it
+// comes back empty. Rather than leaving those permanently "Unassigned",
+// this falls back to matching by email whenever the uid lookup fails —
+// whether uid was missing outright, or present but stale. Two separate
+// caches (by uid, by email) since the same profile could otherwise be
+// fetched/cached twice under two different keys.
+const userByEmailCache = new Map(); // email (lowercased) -> user doc data | null
 
-  try {
-    const postsRef = collection(db, 'posts');
+async function enrichWithProfiles(tickets) {
+  const uids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
+  const missingUids = uids.filter((uid) => !userCache.has(uid));
 
-    // Same public-read shape as posts-feed.js — status == 'published' is
-    // required by firestore.rules for a non-admin list query. No limit()
-    // here since this page is the full archive; filtering/paging below
-    // happens client-side instead.
-    const postsQuery = query(
-      postsRef,
-      where('status', '==', 'published'),
-      orderBy('date', 'desc')
-    );
+  await Promise.all(
+    missingUids.map(async (uid) => {
+      try {
+        const snap = await getDoc(doc(db, "users", uid));
+        userCache.set(uid, snap.exists() ? snap.data() : null);
+      } catch (err) {
+        console.error("Failed to load profile for uid", uid, err);
+        userCache.set(uid, null);
+      }
+    })
+  );
 
-    const snapshot = await getDocs(postsQuery);
-    // Body-only posts now (content field, no title/category/excerpt) —
-    // see firestore.rules' posts schema. Keep the doc id; not used for
-    // display but harmless to carry along.
-    allPosts = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+  // Anything whose uid lookup came back empty (no uid at all, or a uid
+  // that doesn't resolve to a real doc) gets a second chance via email.
+  const needsEmailFallback = tickets.filter((t) => {
+    const resolved = t.uid ? userCache.get(t.uid) : null;
+    return !resolved && t.attendeeEmail;
+  });
 
-    visibleCount = PAGE_SIZE;
-    render();
-  } catch (err) {
-    console.error('Failed to load announcements:', err);
-    grid.classList.add('announcements__grid--empty');
-    grid.innerHTML = `<p class="announcements__empty">Unable to load announcements right now.</p>`;
-    loadMoreBtn.style.display = 'none';
+  const emails = [...new Set(needsEmailFallback.map((t) => t.attendeeEmail.toLowerCase()))];
+  const missingEmails = emails.filter((email) => !userByEmailCache.has(email));
+
+  await Promise.all(
+    missingEmails.map(async (email) => {
+      try {
+        const q = query(collection(db, "users"), where("email", "==", email), limit(1));
+        const snap = await getDocs(q);
+        userByEmailCache.set(email, snap.empty ? null : snap.docs[0].data());
+      } catch (err) {
+        console.error("Failed to load profile for email", email, err);
+        userByEmailCache.set(email, null);
+      }
+    })
+  );
+
+  tickets.forEach((t) => {
+    const byUid = t.uid ? userCache.get(t.uid) : null;
+    const byEmail = t.attendeeEmail ? userByEmailCache.get(t.attendeeEmail.toLowerCase()) : null;
+    const user = byUid || byEmail || {};
+
+    t.attendeeName = user.name || t.attendeeName || "Unknown";
+    t.attendeeEmail = user.email || t.attendeeEmail || "—";
+    t.course = user.course || "";
+    t.yearLevel = user.yearLevel ?? null;
+    t.section = user.section || "";
+  });
+}
+
+// Alphabetical by attendee name, case-insensitive. "Unknown" entries
+// (no matching user profile) sort to the end rather than cluttering the
+// top of an alphabetical list under "U".
+function sortByName(tickets) {
+  return [...tickets].sort((a, b) => {
+    const nameA = a.attendeeName || "";
+    const nameB = b.attendeeName || "";
+    if (nameA === "Unknown" && nameB !== "Unknown") return 1;
+    if (nameB === "Unknown" && nameA !== "Unknown") return -1;
+    return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// FILTER OPTIONS — derived dynamically from loaded data, not hardcoded,
+// so this works no matter which courses/years/sections actually exist.
+// Selection is preserved across re-renders (onSnapshot fires often).
+// ---------------------------------------------------------------------------
+function renderFilterOptions() {
+  const events = [...new Map(checkedInTickets.map((t) => [t.eventId, t.eventName || "Untitled Event"])).entries()];
+  const courses = [...new Set(checkedInTickets.map((t) => t.course).filter(Boolean))].sort();
+  const years = [...new Set(checkedInTickets.map((t) => t.yearLevel).filter((v) => v != null))].sort((a, b) => a - b);
+  const sections = [...new Set(checkedInTickets.map((t) => t.section).filter(Boolean))].sort();
+
+  populateSelect("filterEventSelect", events.map(([id, name]) => ({ value: id, label: name })), "All Events");
+  populateSelect("filterCourseSelect", courses.map((c) => ({ value: c, label: c })), "All Courses");
+  populateSelect("filterYearSelect", years.map((y) => ({ value: String(y), label: `Year ${y}` })), "All Years");
+  populateSelect("filterSectionSelect", sections.map((s) => ({ value: s, label: `Section ${s}` })), "All Sections");
+}
+
+function populateSelect(id, items, allLabel) {
+  const el = document.getElementById(id);
+  if (!el) return;
+
+  const prevValue = el.value || "all";
+  el.innerHTML =
+    `<option value="all">${escapeHtml(allLabel)}</option>` +
+    items.map((i) => `<option value="${escapeHtml(i.value)}">${escapeHtml(i.label)}</option>`).join("");
+
+  el.value = [...el.options].some((o) => o.value === prevValue) ? prevValue : "all";
+}
+
+function wireFilters() {
+  document.getElementById("filterEventSelect")?.addEventListener("change", (e) => {
+    filters.event = e.target.value;
+    renderAttendanceTable();
+  });
+  document.getElementById("filterCourseSelect")?.addEventListener("change", (e) => {
+    filters.course = e.target.value;
+    renderAttendanceTable();
+  });
+  document.getElementById("filterYearSelect")?.addEventListener("change", (e) => {
+    filters.year = e.target.value;
+    renderAttendanceTable();
+  });
+  document.getElementById("filterSectionSelect")?.addEventListener("change", (e) => {
+    filters.section = e.target.value;
+    renderAttendanceTable();
+  });
+  document.getElementById("attendanceSearchInput")?.addEventListener("input", (e) => {
+    filters.search = e.target.value.trim().toLowerCase();
+    renderAttendanceTable();
+  });
+}
+
+function applyFilters(tickets) {
+  return tickets.filter((t) => {
+    if (filters.event !== "all" && t.eventId !== filters.event) return false;
+    if (filters.course !== "all" && t.course !== filters.course) return false;
+    if (filters.year !== "all" && String(t.yearLevel) !== filters.year) return false;
+    if (filters.section !== "all" && t.section !== filters.section) return false;
+    if (filters.search) {
+      const haystack = `${t.attendeeName} ${t.attendeeEmail}`.toLowerCase();
+      if (!haystack.includes(filters.search)) return false;
+    }
+    return true;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// STATS
+// ---------------------------------------------------------------------------
+function renderStats() {
+  const onSite = checkedInTickets.filter((t) => !t.time_out).length;
+  const checkedOut = checkedInTickets.filter((t) => t.time_out).length;
+  // Falls back to email as the identity key for tickets whose uid is
+  // missing or orphaned (see enrichWithProfiles), so they don't collapse
+  // into a single bucket and undercount unique attendees.
+  const unique = new Set(checkedInTickets.map((t) => t.uid || t.attendeeEmail)).size;
+
+  setText("statCheckedIn", checkedInTickets.length.toLocaleString());
+  setText("statOnSite", onSite.toLocaleString());
+  setText("statCheckedOut", checkedOut.toLocaleString());
+  setText("statUniqueAttendees", unique.toLocaleString());
+}
+
+// ---------------------------------------------------------------------------
+// MAIN TABLE — checked-in attendees, sorted alphabetically by name.
+// Read-only: Time In and Time Out are both written exclusively by
+// api/scan-ticket.js on QR scans (toggle logic — see the notes at the top
+// of this file). No manual override button; staff record attendance by
+// scanning, not by clicking a name on a screen.
+// ---------------------------------------------------------------------------
+function renderAttendanceTable() {
+  const tbody = document.getElementById("attendanceTableBody");
+  if (!tbody) return;
+
+  const rows = sortByName(applyFilters(checkedInTickets));
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#888;">No attendance records match.</td></tr>`;
+    return;
   }
+
+  tbody.innerHTML = rows.map((t) => attendanceRowHtml(t)).join("");
+
+  rows.forEach((t) => {
+    const btn = tbody.querySelector(`[data-history="${t.eventId}_${t.id}"]`);
+    if (btn) {
+      btn.addEventListener("click", () => openHistoryModal(t));
+    }
+  });
 }
 
-// Posts are body-only now (no title/category) — same preview-length
-// convention as posts-feed.js's dashboard mini-feed.
-const PREVIEW_LENGTH = 220;
+function attendanceRowHtml(t) {
+  const courseSection = t.course ? `${t.course} ${t.yearLevel ?? "?"}-${t.section || "?"}` : "Unassigned";
+  const timeIn = formatDateTime(t.scanned_at);
+  const timeOut = formatDateTime(t.time_out);
+  const isOnSite = !t.time_out;
+  const timesLeft = t.time_out_count || 0;
+  const historyKey = `${t.eventId}_${t.id}`;
 
-function preview(content, maxLength) {
-  const clean = (content || '').trim();
-  return clean.length > maxLength ? clean.slice(0, maxLength).trimEnd() + '…' : clean;
-}
-
-function filteredPosts() {
-  let list = allPosts;
-  if (searchTerm) {
-    const q = searchTerm.toLowerCase();
-    list = list.filter((p) => (p.content || '').toLowerCase().includes(q));
-  }
-  return list;
-}
-
-function cardHTML(post, index) {
   return `
-    <article class="announcements__card" data-index="${index}">
-      <div class="announcements__card-top">
-        <span class="announcements__badge"><i class="fa-solid fa-circle-check"></i> Official</span>
-        <span class="announcements__date">${formatDate(post.date)}</span>
-      </div>
-      <p class="announcements__excerpt">${escapeHtml(preview(post.content, PREVIEW_LENGTH))}</p>
-      <div class="announcements__author"><i class="fa-solid fa-shield-halved"></i> OLLC EventPass</div>
-    </article>
+    <tr>
+      <td>${escapeHtml(t.attendeeName)}</td>
+      <td>${escapeHtml(courseSection)}</td>
+      <td>${escapeHtml(t.attendeeEmail)}</td>
+      <td>${escapeHtml(t.eventName || "—")}</td>
+      <td>${timeIn}</td>
+      <td>${timeOut || "—"}</td>
+      <td>
+        <span class="status-pill ${isOnSite ? "status-onsite" : "status-checkedout"}">${isOnSite ? "On-Site" : "Checked Out"}</span>
+        <div style="font-size:11px; color:#888; margin-top:2px;">Left ${timesLeft}/${MAX_TIME_OUTS}</div>
+      </td>
+      <td>
+        <button data-history="${escapeHtml(historyKey)}" style="background:none; border:1px solid #d8dce3; border-radius:6px; padding:4px 10px; font-size:12.5px; cursor:pointer; color:#3b6ee0;">
+          <i class="fa-solid fa-clock-rotate-left"></i> View History
+        </button>
+      </td>
+    </tr>
   `;
 }
 
-function render() {
-  const list = filteredPosts();
+// ---------------------------------------------------------------------------
+// SCAN HISTORY MODAL — shows the full in/out timeline for one ticket, read
+// from its scanHistory array (written by api/scan-ticket.js on every
+// successful toggle: { type: 'time_in'|'time_out', at, by }). Built with a
+// single reusable overlay + inline styles rather than relying on CSS
+// classes that may not exist in admin-style.css yet.
+// ---------------------------------------------------------------------------
+function ensureHistoryModal() {
+  let overlay = document.getElementById("historyModalOverlay");
+  if (overlay) return overlay;
 
-  if (list.length === 0) {
-    grid.classList.add('announcements__grid--empty');
-    grid.innerHTML = `<p class="announcements__empty">No announcements match your search or filter.</p>`;
-    loadMoreBtn.style.display = 'none';
+  overlay = document.createElement("div");
+  overlay.id = "historyModalOverlay";
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,20,30,0.45);
+    display:none; align-items:center; justify-content:center; z-index:9999;
+  `;
+  overlay.innerHTML = `
+    <div id="historyModalBox" style="background:#fff; border-radius:12px; width:min(420px, 90vw); max-height:80vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,0.2);">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eef0f4;">
+        <div>
+          <div id="historyModalName" style="font-weight:600; font-size:15px;"></div>
+          <div id="historyModalSub" style="font-size:12.5px; color:#888;"></div>
+        </div>
+        <button id="historyModalClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#888;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="historyModalList" style="padding:12px 20px; overflow-y:auto;"></div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeHistoryModal();
+  });
+  overlay.querySelector("#historyModalClose").addEventListener("click", closeHistoryModal);
+
+  return overlay;
+}
+
+function closeHistoryModal() {
+  const overlay = document.getElementById("historyModalOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+function openHistoryModal(t) {
+  const overlay = ensureHistoryModal();
+  const nameEl = document.getElementById("historyModalName");
+  const subEl = document.getElementById("historyModalSub");
+  const listEl = document.getElementById("historyModalList");
+
+  nameEl.textContent = t.attendeeName || "Unknown";
+  subEl.textContent = `${t.eventName || "—"} · Left ${t.time_out_count || 0}/${MAX_TIME_OUTS} times`;
+
+  const history = Array.isArray(t.scanHistory) ? [...t.scanHistory] : [];
+  history.sort((a, b) => {
+    const at = a.at?.toMillis ? a.at.toMillis() : 0;
+    const bt = b.at?.toMillis ? b.at.toMillis() : 0;
+    return at - bt; // oldest first, so the timeline reads top-to-bottom chronologically
+  });
+
+  if (history.length === 0) {
+    listEl.innerHTML = `<p style="text-align:center; color:#888; padding:24px 0;">No scan history recorded yet.</p>`;
+  } else {
+    listEl.innerHTML = history
+      .map((entry, i) => {
+        const isTimeIn = entry.type === "time_in";
+        const isClosed = entry.type === "event_closed";
+        const label = isClosed ? "Event Closed" : isTimeIn ? (i === 0 ? "Entered" : "Returned") : "Left";
+        const icon = isClosed ? "fa-door-closed" : isTimeIn ? "fa-right-to-bracket" : "fa-right-from-bracket";
+        const color = isClosed ? "#6b7189" : isTimeIn ? "#1e8449" : "#c0392b";
+        const time = entry.at?.toDate
+          ? entry.at.toDate().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+          : "—";
+
+        return `
+          <div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f2f3f6;">
+            <span style="color:${color}; width:18px; text-align:center;"><i class="fa-solid ${icon}"></i></span>
+            <div style="flex:1;">
+              <div style="font-size:13px; font-weight:500;">${escapeHtml(label)}</div>
+              <div style="font-size:11.5px; color:#888;">${escapeHtml(time)}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  overlay.style.display = "flex";
+}
+
+// ---------------------------------------------------------------------------
+// NOT YET CHECKED IN — read-only view of issued tickets that haven't been
+// scanned in yet. No manual check-in action; attendance is recorded
+// exclusively via QR scan (api/scan-ticket.js). Sorted alphabetically by
+// name, same as the main table.
+// ---------------------------------------------------------------------------
+function renderNotCheckedInTable() {
+  const tbody = document.getElementById("notCheckedInTableBody");
+  if (!tbody) return;
+
+  const rows = sortByName(issuedTickets);
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">Everyone with an issued ticket has been checked in.</td></tr>`;
     return;
   }
 
-  grid.classList.remove('announcements__grid--empty');
-  const visible = list.slice(0, visibleCount);
-  grid.innerHTML = visible.map((p, i) => cardHTML(p, i)).join('');
+  tbody.innerHTML = rows
+    .map((t) => {
+      const courseSection = t.course ? `${t.course} ${t.yearLevel ?? "?"}-${t.section || "?"}` : "Unassigned";
+      return `
+        <tr>
+          <td>${escapeHtml(t.attendeeName)}</td>
+          <td>${escapeHtml(courseSection)}</td>
+          <td>${escapeHtml(t.attendeeEmail)}</td>
+          <td>${escapeHtml(t.eventName || "—")}</td>
+          <td><span style="color:#888; font-size:12.5px;">Awaiting QR scan</span></td>
+        </tr>
+      `;
+    })
+    .join("");
+}
 
-  grid.querySelectorAll('.announcements__card').forEach((card) => {
-    card.addEventListener('click', () => openModal(visible[Number(card.dataset.index)]));
+function wireToggle() {
+  const btn = document.getElementById("notCheckedInToggleBtn");
+  const panel = document.getElementById("notCheckedInPanel");
+  if (!btn || !panel) return;
+
+  btn.addEventListener("click", () => {
+    const isHidden = panel.style.display === "none";
+    panel.style.display = isHidden ? "block" : "none";
+    btn.innerHTML = isHidden
+      ? `<i class="fa-solid fa-chevron-up"></i> Hide attendees not yet checked in`
+      : `<i class="fa-solid fa-chevron-down"></i> Show attendees not yet checked in`;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// CLOSE EVENT — bulk-checks-out everyone still on-site for one event,
+// bypassing MAX_TIME_OUTS. Independent of the page's Course/Year/Section/
+// Event filter (that filter is just for browsing/exporting) — clicking
+// the button opens its own popup listing every event with tickets and its
+// current on-site count, so the admin picks the event to close right
+// there instead of first having to set the filter dropdown, which was
+// unclear and looked "broken" (the button just stayed silently disabled).
+// Closing is logged with scanHistory type 'event_closed', not 'time_out',
+// so it never reads as a normal departure in the history modal or counts
+// against the student's leave limit.
+// ---------------------------------------------------------------------------
+function wireCloseEvent() {
+  const btn = document.getElementById("closeEventBtn");
+  if (!btn) return;
+  btn.disabled = false;
+  btn.addEventListener("click", openCloseEventModal);
+}
+
+function ensureCloseEventModal() {
+  let overlay = document.getElementById("closeEventModalOverlay");
+  if (overlay) return overlay;
+
+  overlay = document.createElement("div");
+  overlay.id = "closeEventModalOverlay";
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,20,30,0.45);
+    display:none; align-items:center; justify-content:center; z-index:9999;
+  `;
+  overlay.innerHTML = `
+    <div id="closeEventModalBox" style="background:#fff; border-radius:12px; width:min(440px, 90vw); max-height:80vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,0.2);">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eef0f4;">
+        <div>
+          <div style="font-weight:600; font-size:15px;">Close an Event</div>
+          <div style="font-size:12.5px; color:#888;">Marks everyone still on-site as checked out.</div>
+        </div>
+        <button id="closeEventModalClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#888;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="closeEventModalList" style="padding:8px 12px; overflow-y:auto;"></div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeCloseEventModal();
+  });
+  overlay.querySelector("#closeEventModalClose").addEventListener("click", closeCloseEventModal);
+
+  return overlay;
+}
+
+function closeCloseEventModal() {
+  const overlay = document.getElementById("closeEventModalOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+// Groups currently-checked-in tickets by event, so the popup can show a
+// live "N on-site" count per event rather than just a bare name list.
+function getEventOnSiteSummary() {
+  const map = new Map(); // eventId -> { eventId, eventName, onSite }
+
+  checkedInTickets.forEach((t) => {
+    if (!map.has(t.eventId)) {
+      map.set(t.eventId, { eventId: t.eventId, eventName: t.eventName || "Untitled Event", onSite: 0 });
+    }
+    if (!t.time_out) {
+      map.get(t.eventId).onSite += 1;
+    }
   });
 
-  loadMoreBtn.style.display = visibleCount < list.length ? 'block' : 'none';
+  return [...map.values()].sort((a, b) => b.onSite - a.onSite);
 }
 
-searchInput.addEventListener('input', (e) => {
-  searchTerm = e.target.value;
-  visibleCount = PAGE_SIZE;
-  render();
-});
-
-loadMoreBtn.addEventListener('click', () => {
-  visibleCount += PAGE_SIZE;
-  render();
-});
-
-// ---- Read-more modal ----
-// Posts are body-only now — post.content is the full text (no separate
-// excerpt/content split like the old schema had), so this just displays
-// it as-is; no "content field is missing" fallback needed anymore.
-const modalOverlay = document.getElementById('announcementModalOverlay');
-const modalAuthor = document.getElementById('modalAuthor');
-const modalDate = document.getElementById('modalDate');
-const modalBody = document.getElementById('modalBody');
-
-function openModal(post) {
-  if (!post) return;
-  modalAuthor.innerHTML = `<i class="fa-solid fa-shield-halved"></i> OLLC EventPass`;
-  modalDate.innerHTML = `<i class="fa-solid fa-calendar-days"></i> ${formatDate(post.date)}`;
-  modalBody.textContent = post.content || '';
-  modalOverlay.classList.add('show');
+function openCloseEventModal() {
+  ensureCloseEventModal();
+  renderCloseEventModalList();
+  document.getElementById("closeEventModalOverlay").style.display = "flex";
 }
 
-function closeModal() {
-  modalOverlay.classList.remove('show');
+function renderCloseEventModalList() {
+  const listEl = document.getElementById("closeEventModalList");
+  if (!listEl) return;
+
+  const summary = getEventOnSiteSummary();
+
+  if (summary.length === 0) {
+    listEl.innerHTML = `<p style="text-align:center; color:#888; padding:24px 0;">No checked-in tickets for any event yet.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = summary
+    .map(
+      (e) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 8px; border-bottom:1px solid #f2f3f6;">
+          <div>
+            <div style="font-size:13.5px; font-weight:500;">${escapeHtml(e.eventName)}</div>
+            <div style="font-size:12px; color:#888;">${e.onSite} on-site</div>
+          </div>
+          <button
+            data-close-event="${escapeHtml(e.eventId)}"
+            ${e.onSite === 0 ? "disabled" : ""}
+            style="background:${e.onSite === 0 ? "#f2f3f6" : "#fdecea"}; color:${e.onSite === 0 ? "#aaa" : "#c0392b"}; border:1px solid ${e.onSite === 0 ? "#e5e7eb" : "#f3c6c2"}; border-radius:6px; padding:6px 12px; font-size:12.5px; cursor:${e.onSite === 0 ? "default" : "pointer"}; white-space:nowrap;">
+            <i class="fa-solid fa-door-closed"></i> ${e.onSite === 0 ? "All Closed" : "Close"}
+          </button>
+        </div>
+      `
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-close-event]").forEach((btn) => {
+    btn.addEventListener("click", () => closeEventById(btn.dataset.closeEvent, btn));
+  });
 }
 
-document.getElementById('announcementModalClose').addEventListener('click', closeModal);
-modalOverlay.addEventListener('click', (e) => {
-  if (e.target === modalOverlay) closeModal();
-});
+async function closeEventById(eventId, btn) {
+  const stillOnSite = checkedInTickets.filter((t) => t.eventId === eventId && !t.time_out);
+  const eventName = stillOnSite[0]?.eventName || "this event";
+
+  if (stillOnSite.length === 0) {
+    return; // button is already disabled in this case, but guard anyway
+  }
+
+  const confirmed = confirm(
+    `Close "${eventName}"?\n\n` +
+    `This will mark all ${stillOnSite.length} student(s) still on-site as checked out — ` +
+    `including anyone who already reached the ${MAX_TIME_OUTS}-leave limit. This cannot be undone from this button.`
+  );
+  if (!confirmed) return;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Closing…";
+  }
+
+  try {
+    const batch = writeBatch(db);
+    const staffId = auth.currentUser?.uid || null;
+
+    stillOnSite.forEach((t) => {
+      const ref = doc(db, "events", t.eventId, "tickets", t.id);
+      batch.update(ref, {
+        time_out: serverTimestamp(),
+        time_out_by: staffId,
+        scanHistory: arrayUnion({ type: "event_closed", at: new Date(), by: staffId }),
+      });
+    });
+
+    await batch.commit();
+    // checkedInTickets refreshes via onSnapshot shortly after; re-render
+    // the modal list now too so the count/button update immediately
+    // instead of waiting on the next snapshot round-trip.
+    renderCloseEventModalList();
+  } catch (err) {
+    console.error("Failed to close event:", err);
+    alert("Couldn't close this event. Please try again.");
+    renderCloseEventModalList();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CSV EXPORT — exports whatever the current filters show, alphabetically
+// by name (matching the on-screen table), so "Export CSV" after picking a
+// Course/Year/Section produces exactly that section's spreadsheet, matching
+// the folder-per-section structure this page mirrors.
+// ---------------------------------------------------------------------------
+function wireExport() {
+  document.getElementById("exportCsvBtn")?.addEventListener("click", exportCsv);
+}
+
+function exportCsv() {
+  const rows = sortByName(applyFilters(checkedInTickets));
+
+  if (rows.length === 0) {
+    alert("No attendance records to export for the current filters.");
+    return;
+  }
+
+  const header = ["Name", "Course & Section", "Email", "Event", "Time In", "Time Out"];
+  const lines = [header.map(csvEscape).join(",")];
+
+  rows.forEach((t) => {
+    const courseSection = t.course ? `${t.course} ${t.yearLevel ?? "?"}-${t.section || "?"}` : "Unassigned";
+    lines.push(
+      [
+        t.attendeeName,
+        courseSection,
+        t.attendeeEmail,
+        t.eventName || "",
+        formatDateTime(t.scanned_at) || "",
+        formatDateTime(t.time_out) || "",
+      ]
+        .map(csvEscape)
+        .join(",")
+    );
+  });
+
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = buildExportFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function buildExportFilename() {
+  const parts = ["attendance"];
+  if (filters.course !== "all") parts.push(filters.course);
+  if (filters.year !== "all") parts.push(`Yr${filters.year}`);
+  if (filters.section !== "all") parts.push(`Sec${filters.section}`);
+  return `${parts.join("_")}.csv`;
+}
+
+function csvEscape(value) {
+  const s = String(value ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function formatDateTime(timestamp) {
+  if (!timestamp || !timestamp.toDate) return "";
+  return timestamp.toDate().toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}

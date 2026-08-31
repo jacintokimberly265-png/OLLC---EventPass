@@ -58,18 +58,18 @@
         <a href="view-all-events.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events
         </a>
-         <a href="venues.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
-        </a>
-        <a href="events-analytics.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
-        </a>
       </div>
 
       <div class="sidebar__label">Manage</div>
       <div class="sidebar__menu">
         <a href="registrations.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registrations
+        </a>
+        <a href="venues.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+        </a>
+        <a href="events-analytics.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
         </a>
         <a href="tickets.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
@@ -80,15 +80,18 @@
         <a href="scan-logs.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-qrcode"></i></span> Scan Logs
         </a>
+        <a href="attendance.html" class="sidebar__link active">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-clipboard-user"></i></span> Attendance
+        </a>
+        <a href="messages.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
+        </a>
       </div>
 
       <div class="sidebar__label">Add-Ons</div>
       <div class="sidebar__menu">
         <a href="calendar.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
-        </a>
-          <a href="attendance.html" class="sidebar__link active">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-clipboard-user"></i></span> Attendance
         </a>
         <a href="people-admin.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
@@ -100,11 +103,15 @@
           <a href="official-page.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-flag"></i></span> Official Page
         </a>
-          <a href="messages.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
-        </a>
         <a href="media.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
+        </a>
+      </div>
+
+      <div class="sidebar__label">Others</div>
+      <div class="sidebar__menu">
+        <a href="settings.html" class="sidebar__link">
+          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
         </a>
       </div>
     </div>
@@ -124,9 +131,6 @@
     </script>
 
     <div class="sidebar__footer">
-      <a href="settings.html" class="sidebar__footer-settings" title="Settings">
-  <i class="fa-solid fa-gear"></i>
-</a>
       <div class="sidebar__admin">
         <div class="sidebar__admin-avatar"> </div>
         <div class="sidebar__admin-info">
@@ -244,7 +248,7 @@
             <option value="all">All Sections</option>
           </select>
           <div class="filter-bar__spacer"></div>
-          <button class="btn btn-danger-outline" id="closeEventBtn" title="Select a specific event to enable" disabled><i class="fa-solid fa-door-closed"></i> Close Event</button>
+          <button class="btn btn-danger-outline" id="closeEventBtn" title="Close an event's attendance"><i class="fa-solid fa-door-closed"></i> Close Event</button>
           <button class="btn btn-primary" id="exportCsvBtn"><i class="fa-solid fa-file-export"></i> Export CSV</button>
         </div>
 
