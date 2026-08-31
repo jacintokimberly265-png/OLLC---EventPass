@@ -18,13 +18,22 @@ import { db, doc, getDoc } from "./firebase-config.js";
 // new CSS is required — success maps to the "live" (green) look, hard
 // failures map to "closed" (red), and the soft "someone already got in"
 // case maps to "draft" (neutral/amber).
+//
+// time_out / time_in_again are the two results scan-ticket.js logs when a
+// used ticket's QR is scanned again (attendance toggle, not a fresh
+// admission). time_out_limit_reached is logged when a student who's
+// already left MAX_TIME_OUTS times tries to leave again and the scan is
+// rejected outright.
 export const RESULT_META = {
-  success:           { label: "Admitted",     pillClass: "status-live" },
-  already_used:      { label: "Already Used", pillClass: "status-draft" },
-  void:              { label: "Voided",       pillClass: "status-closed" },
-  not_found:         { label: "Not Found",    pillClass: "status-closed" },
-  invalid_signature: { label: "Invalid QR",   pillClass: "status-closed" },
-  error:             { label: "Server Error", pillClass: "status-closed" },
+  success:                { label: "Admitted",      pillClass: "status-live" },
+  time_out:               { label: "Time Out",      pillClass: "status-draft" },
+  time_in_again:          { label: "Time In",       pillClass: "status-draft" },
+  time_out_limit_reached: { label: "Limit Reached", pillClass: "status-closed" },
+  already_used:           { label: "Already Used",  pillClass: "status-draft" },
+  void:                   { label: "Voided",        pillClass: "status-closed" },
+  not_found:              { label: "Not Found",     pillClass: "status-closed" },
+  invalid_signature:      { label: "Invalid QR",    pillClass: "status-closed" },
+  error:                  { label: "Server Error",  pillClass: "status-closed" },
 };
 
 export function resultMeta(result) {

@@ -195,7 +195,7 @@
         <div class="panel__head">
           <div>
             <h2>Scan Activity</h2>
-            <p>Includes successful admissions and rejected scans (already used, void, invalid, not found)</p>
+            <p>Includes successful admissions, time in/out toggles, and rejected scans (already used, void, invalid, not found)</p>
           </div>
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass"></i>
@@ -206,6 +206,9 @@
         <div class="tag-filter" id="resultFilterContainer">
           <span class="tag-chip active" data-filter="all">All</span>
           <span class="tag-chip" data-filter="success">Admitted</span>
+          <span class="tag-chip" data-filter="time_out">Time Out</span>
+          <span class="tag-chip" data-filter="time_in_again">Time In</span>
+          <span class="tag-chip" data-filter="time_out_limit_reached">Limit Reached</span>
           <span class="tag-chip" data-filter="already_used">Already Used</span>
           <span class="tag-chip" data-filter="void">Voided</span>
           <span class="tag-chip" data-filter="not_found">Not Found</span>

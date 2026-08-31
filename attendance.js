@@ -3,7 +3,6 @@ import { protectAdminPage } from "./admin-guard.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
-  auth,
   db,
   collectionGroup,
   query,
@@ -11,8 +10,6 @@ import {
   onSnapshot,
   doc,
   getDoc,
-  updateDoc,
-  serverTimestamp,
 } from "./firebase-config.js";
 
 // ---------------------------------------------------------------------------
@@ -23,23 +20,31 @@ import {
 // enriched with a lookup into its owner's profile, cached by uid so a
 // student with multiple tickets only costs one profile read.
 //
-// TIME IN already exists — api/scan-ticket.js writes status:'used',
-// scanned_at, scanned_by (snake_case) inside a transaction when staff scan
-// a QR at the door. This page only READS that, never writes it, except for
-// the manual "Check In" override below (for QR/scanner failures).
+// TIME IN / TIME OUT are both written exclusively by api/scan-ticket.js,
+// which toggles a ticket's attendance state on every QR scan:
+//   issued            -> first entry:   status becomes 'used', scanned_at set
+//   used, no time_out -> leaving:       time_out/time_out_by set, time_out_count++
+//   used, time_out set-> returning:     time_out/time_out_by cleared, scanned_at refreshed
+// A student can leave & return at most MAX_TIME_OUTS times per event before
+// further departures are rejected server-side. Every successful toggle is
+// also appended to scanHistory: [{ type: 'time_in'|'time_out', at, by }],
+// which is what the "View History" modal below reads from.
 //
-// TIME OUT does not exist anywhere yet. This page introduces time_out /
-// time_out_by, written directly from here via updateDoc. This is safe
-// under the existing firestore.rules: ticketStatusTransitionValid() only
-// constrains the `status` field — leaving status untouched while adding
-// time_out passes cleanly, no rules changes needed.
+// This page is READ-ONLY — no manual check-in or time-out actions. Staff
+// don't identify students by name/face on a dashboard; attendance is
+// recorded by scanning, full stop.
 // ---------------------------------------------------------------------------
 
 let checkedInTickets = [];   // status === 'used', enriched with profile data
-let issuedTickets = [];      // status === 'issued', enriched (for manual check-in panel)
+let issuedTickets = [];      // status === 'issued', enriched (read-only "not yet checked in" panel)
 const userCache = new Map(); // uid -> user doc data | null
 
 let filters = { event: "all", course: "all", year: "all", section: "all", search: "" };
+
+// Mirrors MAX_TIME_OUTS in api/scan-ticket.js — only used here for display
+// (the "x/3 left" badge). If you change the limit there, update it here
+// too; this file never enforces it, just shows it.
+const MAX_TIME_OUTS = 3;
 
 protectAdminPage(() => {
   initSeasonCapacityWidget();
@@ -82,6 +87,10 @@ function listenToTickets(status, onReady) {
 
       await enrichWithProfiles(raw);
 
+      // Base ordering by most recent scan — the alphabetical sort used for
+      // display happens later, per-render, in sortByName() below. Keeping
+      // this as the underlying order means anything that doesn't go
+      // through sortByName still gets a sensible default order.
       raw.sort((a, b) => {
         const at = a.scanned_at?.toMillis ? a.scanned_at.toMillis() : 0;
         const bt = b.scanned_at?.toMillis ? b.scanned_at.toMillis() : 0;
@@ -119,6 +128,19 @@ async function enrichWithProfiles(tickets) {
     t.course = user.course || "";
     t.yearLevel = user.yearLevel ?? null;
     t.section = user.section || "";
+  });
+}
+
+// Alphabetical by attendee name, case-insensitive. "Unknown" entries
+// (no matching user profile) sort to the end rather than cluttering the
+// top of an alphabetical list under "U".
+function sortByName(tickets) {
+  return [...tickets].sort((a, b) => {
+    const nameA = a.attendeeName || "";
+    const nameB = b.attendeeName || "";
+    if (nameA === "Unknown" && nameB !== "Unknown") return 1;
+    if (nameB === "Unknown" && nameA !== "Unknown") return -1;
+    return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
   });
 }
 
@@ -203,14 +225,17 @@ function renderStats() {
 }
 
 // ---------------------------------------------------------------------------
-// MAIN TABLE — checked-in attendees, Time In always present, Time Out
-// shown once recorded, with a per-row action to record it.
+// MAIN TABLE — checked-in attendees, sorted alphabetically by name.
+// Read-only: Time In and Time Out are both written exclusively by
+// api/scan-ticket.js on QR scans (toggle logic — see the notes at the top
+// of this file). No manual override button; staff record attendance by
+// scanning, not by clicking a name on a screen.
 // ---------------------------------------------------------------------------
 function renderAttendanceTable() {
   const tbody = document.getElementById("attendanceTableBody");
   if (!tbody) return;
 
-  const rows = applyFilters(checkedInTickets);
+  const rows = sortByName(applyFilters(checkedInTickets));
 
   if (rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#888;">No attendance records match.</td></tr>`;
@@ -220,9 +245,9 @@ function renderAttendanceTable() {
   tbody.innerHTML = rows.map((t) => attendanceRowHtml(t)).join("");
 
   rows.forEach((t) => {
-    const btn = tbody.querySelector(`[data-timeout="${t.eventId}_${t.id}"]`);
+    const btn = tbody.querySelector(`[data-history="${t.eventId}_${t.id}"]`);
     if (btn) {
-      btn.addEventListener("click", () => markTimeOut(t.eventId, t.id, btn));
+      btn.addEventListener("click", () => openHistoryModal(t));
     }
   });
 }
@@ -232,6 +257,8 @@ function attendanceRowHtml(t) {
   const timeIn = formatDateTime(t.scanned_at);
   const timeOut = formatDateTime(t.time_out);
   const isOnSite = !t.time_out;
+  const timesLeft = t.time_out_count || 0;
+  const historyKey = `${t.eventId}_${t.id}`;
 
   return `
     <tr>
@@ -241,49 +268,129 @@ function attendanceRowHtml(t) {
       <td>${escapeHtml(t.eventName || "—")}</td>
       <td>${timeIn}</td>
       <td>${timeOut || "—"}</td>
-      <td><span class="status-pill ${isOnSite ? "status-onsite" : "status-checkedout"}">${isOnSite ? "On-Site" : "Checked Out"}</span></td>
       <td>
-        ${
-          isOnSite
-            ? `<div class="row-actions"><button title="Record Time Out" data-timeout="${t.eventId}_${t.id}"><i class="fa-solid fa-right-from-bracket"></i> Time Out</button></div>`
-            : `<span style="color:#888; font-size:12.5px;">—</span>`
-        }
+        <span class="status-pill ${isOnSite ? "status-onsite" : "status-checkedout"}">${isOnSite ? "On-Site" : "Checked Out"}</span>
+        <div style="font-size:11px; color:#888; margin-top:2px;">Left ${timesLeft}/${MAX_TIME_OUTS}</div>
+      </td>
+      <td>
+        <button data-history="${escapeHtml(historyKey)}" style="background:none; border:1px solid #d8dce3; border-radius:6px; padding:4px 10px; font-size:12.5px; cursor:pointer; color:#3b6ee0;">
+          <i class="fa-solid fa-clock-rotate-left"></i> View History
+        </button>
       </td>
     </tr>
   `;
 }
 
-async function markTimeOut(eventId, ticketId, btn) {
-  btn.disabled = true;
-  try {
-    await updateDoc(doc(db, "events", eventId, "tickets", ticketId), {
-      time_out: serverTimestamp(),
-      time_out_by: auth.currentUser?.uid || null,
-    });
-  } catch (err) {
-    console.error("Failed to record time out:", err);
-    alert("Couldn't record time out. Please try again.");
-    btn.disabled = false;
+// ---------------------------------------------------------------------------
+// SCAN HISTORY MODAL — shows the full in/out timeline for one ticket, read
+// from its scanHistory array (written by api/scan-ticket.js on every
+// successful toggle: { type: 'time_in'|'time_out', at, by }). Built with a
+// single reusable overlay + inline styles rather than relying on CSS
+// classes that may not exist in admin-style.css yet.
+// ---------------------------------------------------------------------------
+function ensureHistoryModal() {
+  let overlay = document.getElementById("historyModalOverlay");
+  if (overlay) return overlay;
+
+  overlay = document.createElement("div");
+  overlay.id = "historyModalOverlay";
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,20,30,0.45);
+    display:none; align-items:center; justify-content:center; z-index:9999;
+  `;
+  overlay.innerHTML = `
+    <div id="historyModalBox" style="background:#fff; border-radius:12px; width:min(420px, 90vw); max-height:80vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,0.2);">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eef0f4;">
+        <div>
+          <div id="historyModalName" style="font-weight:600; font-size:15px;"></div>
+          <div id="historyModalSub" style="font-size:12.5px; color:#888;"></div>
+        </div>
+        <button id="historyModalClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#888;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="historyModalList" style="padding:12px 20px; overflow-y:auto;"></div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeHistoryModal();
+  });
+  overlay.querySelector("#historyModalClose").addEventListener("click", closeHistoryModal);
+
+  return overlay;
+}
+
+function closeHistoryModal() {
+  const overlay = document.getElementById("historyModalOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+function openHistoryModal(t) {
+  const overlay = ensureHistoryModal();
+  const nameEl = document.getElementById("historyModalName");
+  const subEl = document.getElementById("historyModalSub");
+  const listEl = document.getElementById("historyModalList");
+
+  nameEl.textContent = t.attendeeName || "Unknown";
+  subEl.textContent = `${t.eventName || "—"} · Left ${t.time_out_count || 0}/${MAX_TIME_OUTS} times`;
+
+  const history = Array.isArray(t.scanHistory) ? [...t.scanHistory] : [];
+  history.sort((a, b) => {
+    const at = a.at?.toMillis ? a.at.toMillis() : 0;
+    const bt = b.at?.toMillis ? b.at.toMillis() : 0;
+    return at - bt; // oldest first, so the timeline reads top-to-bottom chronologically
+  });
+
+  if (history.length === 0) {
+    listEl.innerHTML = `<p style="text-align:center; color:#888; padding:24px 0;">No scan history recorded yet.</p>`;
+  } else {
+    listEl.innerHTML = history
+      .map((entry, i) => {
+        const isTimeIn = entry.type === "time_in";
+        const label = isTimeIn ? (i === 0 ? "Entered" : "Returned") : "Left";
+        const icon = isTimeIn ? "fa-right-to-bracket" : "fa-right-from-bracket";
+        const color = isTimeIn ? "#1e8449" : "#c0392b";
+        const time = entry.at?.toDate
+          ? entry.at.toDate().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+          : "—";
+
+        return `
+          <div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f2f3f6;">
+            <span style="color:${color}; width:18px; text-align:center;"><i class="fa-solid ${icon}"></i></span>
+            <div style="flex:1;">
+              <div style="font-size:13px; font-weight:500;">${escapeHtml(label)}</div>
+              <div style="font-size:11.5px; color:#888;">${escapeHtml(time)}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
   }
+
+  overlay.style.display = "flex";
 }
 
 // ---------------------------------------------------------------------------
-// MANUAL CHECK-IN PANEL — for QR/scanner failures. Sets the same fields
-// api/scan-ticket.js sets on a real scan (status/scanned_at/scanned_by),
-// so a manually-checked-in attendee is indistinguishable from a scanned
-// one afterward. Allowed under firestore.rules: isAdmin() + issued -> used
-// is a valid ticketStatusTransitionValid() transition.
+// NOT YET CHECKED IN — read-only view of issued tickets that haven't been
+// scanned in yet. No manual check-in action; attendance is recorded
+// exclusively via QR scan (api/scan-ticket.js). Sorted alphabetically by
+// name, same as the main table.
 // ---------------------------------------------------------------------------
 function renderNotCheckedInTable() {
   const tbody = document.getElementById("notCheckedInTableBody");
   if (!tbody) return;
 
-  if (issuedTickets.length === 0) {
+  const rows = sortByName(issuedTickets);
+
+  if (rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">Everyone with an issued ticket has been checked in.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = issuedTickets
+  tbody.innerHTML = rows
     .map((t) => {
       const courseSection = t.course ? `${t.course} ${t.yearLevel ?? "?"}-${t.section || "?"}` : "Unassigned";
       return `
@@ -292,40 +399,11 @@ function renderNotCheckedInTable() {
           <td>${escapeHtml(courseSection)}</td>
           <td>${escapeHtml(t.attendeeEmail)}</td>
           <td>${escapeHtml(t.eventName || "—")}</td>
-          <td>
-            <div class="row-actions">
-              <button title="Manually check in" data-checkin="${t.eventId}_${t.id}"><i class="fa-solid fa-check"></i> Check In</button>
-            </div>
-          </td>
+          <td><span style="color:#888; font-size:12.5px;">Awaiting QR scan</span></td>
         </tr>
       `;
     })
     .join("");
-
-  issuedTickets.forEach((t) => {
-    const btn = tbody.querySelector(`[data-checkin="${t.eventId}_${t.id}"]`);
-    if (btn) {
-      btn.addEventListener("click", () => markManualCheckIn(t.eventId, t.id, btn));
-    }
-  });
-}
-
-async function markManualCheckIn(eventId, ticketId, btn) {
-  const confirmed = confirm("Manually check in this attendee? Use this only if their QR code couldn't be scanned.");
-  if (!confirmed) return;
-
-  btn.disabled = true;
-  try {
-    await updateDoc(doc(db, "events", eventId, "tickets", ticketId), {
-      status: "used",
-      scanned_at: serverTimestamp(),
-      scanned_by: auth.currentUser?.uid || null,
-    });
-  } catch (err) {
-    console.error("Failed to manually check in:", err);
-    alert("Couldn't check in this attendee. Please try again.");
-    btn.disabled = false;
-  }
 }
 
 function wireToggle() {
@@ -338,21 +416,22 @@ function wireToggle() {
     panel.style.display = isHidden ? "block" : "none";
     btn.innerHTML = isHidden
       ? `<i class="fa-solid fa-chevron-up"></i> Hide attendees not yet checked in`
-      : `<i class="fa-solid fa-chevron-down"></i> Show attendees not yet checked in (manual override)`;
+      : `<i class="fa-solid fa-chevron-down"></i> Show attendees not yet checked in`;
   });
 }
 
 // ---------------------------------------------------------------------------
-// CSV EXPORT — exports whatever the current filters show, so "Export CSV"
-// after picking a Course/Year/Section produces exactly that section's
-// spreadsheet, matching the folder-per-section structure this page mirrors.
+// CSV EXPORT — exports whatever the current filters show, alphabetically
+// by name (matching the on-screen table), so "Export CSV" after picking a
+// Course/Year/Section produces exactly that section's spreadsheet, matching
+// the folder-per-section structure this page mirrors.
 // ---------------------------------------------------------------------------
 function wireExport() {
   document.getElementById("exportCsvBtn")?.addEventListener("click", exportCsv);
 }
 
 function exportCsv() {
-  const rows = applyFilters(checkedInTickets);
+  const rows = sortByName(applyFilters(checkedInTickets));
 
   if (rows.length === 0) {
     alert("No attendance records to export for the current filters.");
