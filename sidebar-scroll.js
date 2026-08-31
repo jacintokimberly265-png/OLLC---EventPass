@@ -16,10 +16,6 @@
 (function () {
   var STORAGE_KEY = "admin_sidebar_scroll";
 
-  // One-time cleanup: remove the old global stale key (without pathname)
-  // that was used before the fix. Pages now use page-specific keys.
-  sessionStorage.removeItem(STORAGE_KEY);
-
   function getPageStorageKey() {
     return STORAGE_KEY + "_" + window.location.pathname;
   }
