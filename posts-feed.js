@@ -15,6 +15,11 @@ const grid = document.getElementById("newsFeedGrid");
 // dedicated "all announcements" page.
 const FEED_LIMIT = 6;
 
+// Posts are body-only now (no title/category) — this is what shows on
+// cards/ticker instead of a headline.
+const PREVIEW_LENGTH = 140;
+const TICKER_PREVIEW_LENGTH = 60;
+
 function formatDate(dateStr) {
     if (!dateStr) return "";
     const date = new Date(dateStr + "T00:00:00");
@@ -30,6 +35,11 @@ function escapeHtml(str) {
     const div = document.createElement("div");
     div.textContent = str ?? "";
     return div.innerHTML;
+}
+
+function preview(content, maxLength) {
+    const clean = (content || "").trim();
+    return clean.length > maxLength ? clean.slice(0, maxLength).trimEnd() + "…" : clean;
 }
 
 // ---- New-announcement tracking ----
@@ -68,18 +78,17 @@ function cardHTML(post) {
     return `
         <article class="news-feed__card">
             <div class="news-feed__card-top">
-                <span class="news-feed__badge">${escapeHtml(post.category)}</span>
+                <span class="news-feed__badge"><i class="fa-solid fa-circle-check"></i> Official</span>
                 <span class="news-feed__date">${formatDate(post.date)}</span>
             </div>
-            <h3 class="news-feed__title">${escapeHtml(post.title)}</h3>
-            <p class="news-feed__excerpt">${escapeHtml(post.excerpt)}</p>
-            <div class="news-feed__author"><i class="fa-solid fa-user"></i> ${escapeHtml(post.author)}</div>
+            <p class="news-feed__excerpt">${escapeHtml(preview(post.content, PREVIEW_LENGTH))}</p>
+            <div class="news-feed__author"><i class="fa-solid fa-shield-halved"></i> OLLC EventPass</div>
         </article>
     `;
 }
 
 function tickerItemHTML(post) {
-    return `<span class="announce-ticker__item">${escapeHtml(post.title)}</span>`;
+    return `<span class="announce-ticker__item">${escapeHtml(preview(post.content, TICKER_PREVIEW_LENGTH))}</span>`;
 }
 
 // The ticker (#announceTickerTrack) was markup-only before this — no
@@ -102,7 +111,7 @@ function renderTicker(posts) {
 }
 
 // When there's a real announcement, the glass pill shows the scrolling
-// title(s), plays through the marquee loop exactly twice, then fades
+// content(s), plays through the marquee loop exactly twice, then fades
 // away (background + text together) leaving just the megaphone badge —
 // the cards below already carry the actual announcements after that.
 // Forcing the animation via inline style (rather than a CSS iteration-
@@ -134,8 +143,8 @@ async function loadPosts() {
 
         // firestore.rules only allows a public LIST query on /posts when
         // it's filtered to status == 'published' (an unfiltered list is
-        // admin-only) — see the /posts match block. Do not remove the
-        // where() clause, or every visitor's read gets rejected.
+        // admin/staff-only) — see the /posts match block. Do not remove
+        // the where() clause, or every visitor's read gets rejected.
         //
         // NOTE: this where() + orderBy() combo on different fields needs
         // a composite index. If this throws a "the query requires an
