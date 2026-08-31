@@ -76,6 +76,7 @@
         </a>
         <a href="scan-logs.html" class="sidebar__link active">
           <span class="sidebar__link-icon"><i class="fa-solid fa-qrcode"></i></span> Scan Logs
+        </a>
         <a href="attendance.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-clipboard-user"></i></span> Attendance
         </a>
@@ -122,7 +123,10 @@
       (function () {
         var s = document.querySelector(".sidebar__scroll");
         if (!s) return;
-        var saved = sessionStorage.getItem("ollc_admin_sidebar_scroll");
+        // NOTE: key must match STORAGE_KEY in sidebar-scroll.js exactly
+        // ("admin_sidebar_scroll") — a mismatched key here was the cause
+        // of the sidebar always resetting to the active link on navigation.
+        var saved = sessionStorage.getItem("admin_sidebar_scroll");
         if (saved !== null) {
           s.scrollTop = parseInt(saved, 10) || 0;
         } else {
