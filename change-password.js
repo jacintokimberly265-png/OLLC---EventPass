@@ -1,5 +1,8 @@
 import {
     auth,
+    db,
+    doc,
+    getDoc,
     onAuthStateChanged,
     signOut,
     EmailAuthProvider,
@@ -16,13 +19,34 @@ const successEl = document.getElementById('passwordSuccess');
 const submitBtn = document.getElementById('submitBtn');
 
 let currentUser = null;
+// Where to send the user afterward — this page is shared by both
+// student and admin accounts, but they have different "account" pages
+// (profile-edit.html vs settings.html), so this can't be hardcoded.
+let returnPage = 'profile-edit.html';
 
-onAuthStateChanged(auth, (user) => {
+const backLink = document.getElementById('backLink');
+
+onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "login.html";
         return;
     }
     currentUser = user;
+
+    try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists() && snap.data().role === 'admin') {
+            returnPage = 'settings.html';
+            if (backLink) {
+                backLink.href = returnPage;
+                backLink.textContent = 'Back to settings';
+            }
+        }
+    } catch (err) {
+        // Role lookup failing shouldn't block changing a password — just
+        // keep the student-page default.
+        console.error("Failed to check account role:", err);
+    }
 });
 
 form.addEventListener('submit', async (e) => {
@@ -60,7 +84,7 @@ form.addEventListener('submit', async (e) => {
         successEl.style.display = 'block';
         form.reset();
         setTimeout(() => {
-            window.location.href = "profile-edit.html?password_changed=1";
+            window.location.href = `${returnPage}?password_changed=1`;
         }, 1500);
     } catch (err) {
         console.error("Password change failed:", err);

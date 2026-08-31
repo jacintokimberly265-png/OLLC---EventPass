@@ -188,12 +188,28 @@
             <p>Your admin account details.</p>
           </div>
         </div>
-        <div class="settings-row">
-          <div>
+        <div class="settings-row" id="nameRow">
+          <div style="flex:1;">
             <div class="label">Name</div>
             <div class="sub" id="settingsAdminName">Loading…</div>
+            <div id="nameEditWrap" style="display:none; margin-top:8px; gap:8px; align-items:center;">
+              <input type="text" id="nameEditInput" placeholder="Your name"
+                style="flex:1; padding:8px 10px; border:1px solid #d8dce3; border-radius:6px; font-size:13.5px;">
+              <button id="nameSaveBtn" class="btn btn-primary" style="padding:8px 14px;">Save</button>
+              <button id="nameCancelBtn" class="btn btn-outline" style="padding:8px 14px;">Cancel</button>
+            </div>
           </div>
+          <button id="nameEditBtn" class="media-icon-btn" title="Edit name">
+            <i class="fa-solid fa-pen"></i>
+          </button>
         </div>
+        <a href="change-password.html" class="settings-row" style="text-decoration:none; color:inherit; cursor:pointer;">
+          <div>
+            <div class="label">Password</div>
+            <div class="sub">Change your admin password</div>
+          </div>
+          <i class="fa-solid fa-chevron-right" style="color:#aaa;"></i>
+        </a>
         <div class="settings-row">
           <div>
             <div class="label">Role</div>
