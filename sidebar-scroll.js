@@ -29,7 +29,16 @@
 
     // ...and clicking a link (belt-and-suspenders in case a click
     // navigates away before a scroll event would've fired).
-    sidebar.addEventListener("click", function (e) {
+    //
+    // Listens on the whole sidebar, not just the scrollable nav list:
+    // the footer's Settings gear icon and Log Out button live in
+    // .sidebar__footer, a SIBLING of .sidebar__scroll — a listener scoped
+    // to .sidebar__scroll alone never sees clicks on them, so navigating
+    // to Settings via the gear icon never saved the current scroll
+    // position and could restore to a stale one. .sidebar (the common
+    // ancestor of both the nav list and the footer) catches everything.
+    var clickRoot = sidebar.closest(".sidebar, .admin-page") || sidebar;
+    clickRoot.addEventListener("click", function (e) {
       var link = e.target.closest("a");
       if (!link) return;
 
