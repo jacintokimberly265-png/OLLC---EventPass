@@ -3519,7 +3519,11 @@ body.event-details-page .nav-back {
     }
 }
 
-@media screen and (max-width: 960px) {
+/* Tablets (iPad mini / iPad Pro and similar, 768px and up) keep the full
+   desktop-style navbar with the nav links and Sign Up button on top —
+   no hamburger menu. The hamburger + collapsible dropdown below is now
+   scoped to phones only (max-width: 767px). */
+@media screen and (max-width: 767px) {
     .fa-bars{
         line-height: normal !important;
     }
@@ -3540,8 +3544,16 @@ body.event-details-page .nav-back {
         display: block;
         cursor: pointer;
         font-size: 1.5rem;
-        color: #000;
         margin-left: auto;
+    }
+
+    /* Navy blue gradient fill on the hamburger icon */
+    .navbar__toggle i {
+        background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        color: transparent;
     }
 
     .navbar__toggle.is-active {
@@ -3595,6 +3607,48 @@ body.event-details-page .nav-back {
         justify-content: flex-start;
         padding: 1.5rem 0;
         font-size: 1.2rem;
+    }
+}
+
+/* Tablets (iPad mini through iPad Pro, 768px–1024px): the navbar keeps the
+   desktop layout (logo + Home/Features/Events + Sign Up all on one row,
+   no hamburger), but the row is tightened up so nothing gets squeezed,
+   overlapped, or clipped out of view at the narrower tablet width. */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    .navbar__container {
+        gap: 20px;
+        padding: 0 20px;
+    }
+
+    .logo__icon-container {
+        width: 42px;
+        height: 42px;
+    }
+
+    .logo__title {
+        font-size: 1rem;
+    }
+
+    .logo__subtitle {
+        font-size: 0.6rem;
+    }
+
+    .navbar__menu {
+        gap: 4px;
+    }
+
+    .navbar__links {
+        padding: 0 0.75rem;
+        font-size: 0.85rem;
+    }
+
+    body.home-page .navbar__btn.desktop {
+        padding-right: 0;
+    }
+
+    .button {
+        padding: 8px 18px;
+        font-size: 0.9rem;
     }
 }
 
@@ -3997,7 +4051,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     display: none;
 }
 
-@media screen and (max-width: 960px) {
+@media screen and (max-width: 767px) {
     .navbar__close-item {
         display: flex;
         justify-content: flex-end;
