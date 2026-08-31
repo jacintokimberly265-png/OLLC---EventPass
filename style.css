@@ -3541,19 +3541,27 @@ body.event-details-page .nav-back {
     }
 
     .navbar__toggle {
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
-        font-size: 1.5rem;
         margin-left: auto;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
+        transition: background 0.2s ease;
     }
 
-    /* Navy blue gradient fill on the hamburger icon */
+    .navbar__toggle:hover {
+        background: linear-gradient(135deg, #050b3f 0%, #0c1374 100%);
+    }
+
+    /* Bars icon sits on top of the navy gradient button, in white */
     .navbar__toggle i {
-        background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        color: transparent;
+        color: #ffffff;
+        font-size: 1.1rem;
+        line-height: 1;
     }
 
     .navbar__toggle.is-active {
@@ -3577,7 +3585,7 @@ body.event-details-page .nav-back {
         left: -100%;
         opacity: 0;
         transition: all 0.4s ease;
-        background: #EBEBF2;
+        background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     }
 
     .navbar__item {
@@ -3607,6 +3615,18 @@ body.event-details-page .nav-back {
         justify-content: flex-start;
         padding: 1.5rem 0;
         font-size: 1.2rem;
+        color: #ffffff;
+    }
+
+    .navbar__links:not(.button):hover,
+    .navbar__links:not(.button):focus,
+    .navbar__links:not(.button).active {
+        color: #6ea8ff;
+    }
+
+    .navbar__links:not(.button):active {
+        color: #6ea8ff;
+        background-color: rgba(255, 255, 255, 0.08);
     }
 }
 
@@ -4060,7 +4080,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     }
 
     .navbar__close {
-        background: #000000;
+        background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
         border: none;
         cursor: pointer;
         font-size: 1.3rem;
@@ -4072,10 +4092,11 @@ body.dashboard-page .stat-card p { font-size: 11px; }
         justify-content: center;
         border-radius: 8px;
         line-height: 1;
+        transition: background 0.2s ease;
     }
 
     .navbar__close:hover {
-        background: #1a1a1a;
+        background: linear-gradient(135deg, #050b3f 0%, #0c1374 100%);
     }
 }
 
