@@ -118,13 +118,24 @@
     var raw = sessionStorage.getItem(key);
     if (raw === null) return;
 
-    var saved = parseInt(raw, 10);
-    if (Number.isNaN(saved)) return;
+    function restore() {
+      var saved = parseInt(raw, 10);
+      if (Number.isNaN(saved)) return;
 
-    var maxScroll = Math.max(el.scrollHeight - el.clientHeight, 0);
-    if (saved < 0 || saved > maxScroll) return;
+      var maxScroll = Math.max(el.scrollHeight - el.clientHeight, 0);
+      if (saved < 0 || saved > maxScroll) return;
 
-    el.scrollTop = saved;
+      requestAnimationFrame(function () {
+        el.style.scrollBehavior = "auto";
+        el.scrollTop = saved;
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", restore, { once: true });
+    } else {
+      restore();
+    }
   })();
 </script>
 
