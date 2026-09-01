@@ -4701,6 +4701,13 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     }
 }
 
+/* Tablet (iPad mini through iPad Air, 768px–1024px): show 2-3 columns */
+@media (min-width: 768px) and (max-width: 1024px) {
+    .home-events__grid {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+}
+
 @media (max-width: 900px) {
     .home-events__grid.swiper {
         overflow: visible;
