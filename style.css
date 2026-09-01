@@ -3634,7 +3634,6 @@ body.event-details-page .nav-back {
         padding: 2rem 0 2.5rem;
         order: 4;
         flex: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.25);
     }
 
     .navbar__btn.mobile .navbar__links {
@@ -4121,34 +4120,13 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     display: none;
 }
 
-/* Hidden on desktop — the watermark only lives inside the mobile drawer */
-.navbar__menu-watermark {
-    display: none;
-}
-
 @media screen and (max-width: 767px) {
-    .navbar__menu-watermark {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: absolute;
-        inset: 0;
-        overflow: hidden;
-        pointer-events: none;
-        z-index: -1;
-    }
-
-    .navbar__menu-watermark-img {
-        width: 200px;
-        height: auto;
-        opacity: 0.06;
-    }
-
     .navbar__close-item {
-        display: flex;
-        justify-content: flex-end;
-        width: 100%;
-        padding: 12px 24px 20px 0; /* spacing: right-aligned with room below before "Events" */
+        display: block;
+        width: auto;
+        position: absolute;
+        top: 20px;
+        right: 20px;
     }
 
     .navbar__close {
@@ -4171,7 +4149,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
         -webkit-text-fill-color: transparent;
         background-clip: text;
         color: transparent;
-        font-size: 1.8rem;
+        font-size: 1.4rem;
     }
 }
 
