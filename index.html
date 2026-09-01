@@ -64,11 +64,9 @@
             <div class="hero__btns">
                 <div class="hero__search-wrapper">
                     <i class="fa-solid fa-magnifying-glass hero__search-icon"></i>
-                    <input type="text" id="heroSearch" class="hero__search" placeholder="Search...">
+                    <input type="text" id="heroSearch" class="hero__search" placeholder="Search..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="heroSearchSuggestions" aria-autocomplete="list">
+                    <ul id="heroSearchSuggestions" class="hero__search-suggestions" role="listbox"></ul>
                 </div>
-                <a href="login.html" style="text-decoration: none;">
-                    <button class="hero__event-btn">Events</button>
-                </a>
             </div>
         </div>
     </section>
@@ -83,6 +81,7 @@
 </footer>
 
 <script src="script.js"></script>
+<script src="hero-search-autocomplete.js"></script>
 
 </body>
 </html>
