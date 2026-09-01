@@ -6863,3 +6863,132 @@ body.payment-success-page {
         height: 7px;
     }
 }
+
+/* ==================== HOME PAGE: TABLET-ONLY RESIZE ====================
+   iPad Mini (768x1024) and iPad Air (820x1180 / 1180x820) both land in
+   the 768px-1024px width band in portrait. At that width the hero
+   heading, feature cards, and event cards were still rendering at
+   desktop clamp() sizes, which made them look oversized/cramped next
+   to each other. This block only touches index.html's home-page hero,
+   features carousel, and events section, and only in that width band —
+   phones (<768px) and small/large desktops (<768px or >1024px) are
+   untouched, since they're already handled by the rules above. Every
+   selector here is prefixed with body.home-page so it naturally wins
+   over the earlier bare-class rules without needing !important. */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+
+    /* ---- Hero heading / description / subtext ---- */
+    body.home-page .hero__container {
+        padding: 48px 20px 0;
+    }
+
+    body.home-page .hero__heading {
+        font-size: clamp(2.1rem, 5.5vw, 2.9rem);
+        margin-bottom: 6px;
+    }
+
+    body.home-page .hero__description {
+        font-size: clamp(1rem, 3vw, 1.35rem);
+        margin-bottom: 28px;
+    }
+
+    body.home-page .hero__subtext {
+        font-size: 0.9rem;
+        max-width: 480px;
+        margin: -10px auto 28px;
+    }
+
+    /* ---- Features carousel ---- */
+    body.home-page .home-features {
+        margin-top: 36px;
+        max-width: 640px;
+    }
+
+    body.home-page .features__header h2 {
+        font-size: 1.25rem;
+    }
+
+    body.home-page .features__viewall {
+        font-size: 0.85rem;
+    }
+
+    body.home-page .feature-card {
+        flex-basis: 190px;
+        padding: 16px;
+    }
+
+    body.home-page .feature-card__icon {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    body.home-page .feature-card h3 {
+        font-size: 14px;
+        margin-bottom: 6px;
+    }
+
+    body.home-page .feature-card p {
+        font-size: 12px;
+    }
+
+    /* ---- Ongoing / Upcoming Events ---- */
+    body.home-page .home-events--public {
+        max-width: 640px;
+    }
+
+    body.home-page .home-events {
+        padding-top: 48px;
+    }
+
+    body.home-page .home-events__heading {
+        font-size: 1.4rem;
+        margin-bottom: 36px;
+    }
+
+    body.home-page .home-events__subrow {
+        margin: 32px 0 18px;
+    }
+
+    body.home-page .home-events__subrow:first-of-type {
+        margin-top: 32px;
+    }
+
+    body.home-page .home-events__subheading {
+        font-size: 1rem;
+    }
+
+    body.home-page .home-events__viewall {
+        font-size: 0.85rem;
+    }
+
+    body.home-page .home-events__grid {
+        gap: 16px;
+    }
+
+    body.home-page .home-events__info {
+        padding: 14px 16px 16px;
+    }
+
+    body.home-page .home-events__title {
+        font-size: 1rem;
+    }
+
+    body.home-page .home-events__meta {
+        font-size: 0.82rem;
+    }
+
+    body.home-page .home-events__link {
+        font-size: 0.82rem;
+    }
+
+    body.home-page .home-events__status {
+        font-size: 0.62rem;
+        padding: 3px 10px;
+    }
+
+    body.home-page .footer__copy {
+        font-size: 13px;
+    }
+}
