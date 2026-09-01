@@ -3605,7 +3605,8 @@ body.event-details-page .nav-back {
         display: flex;
         justify-content: center;
         width: 100%;
-        padding: 2rem 0;
+        padding: 2rem 0 2.5rem;
+        margin-top: auto;
         flex: none;
     }
 
