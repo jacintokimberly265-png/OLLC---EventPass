@@ -227,7 +227,6 @@ function wireFilters() {
   document.getElementById("filterEventSelect")?.addEventListener("change", (e) => {
     filters.event = e.target.value;
     renderAttendanceTable();
-    updateCloseEventButtonState();
   });
   document.getElementById("filterCourseSelect")?.addEventListener("change", (e) => {
     filters.course = e.target.value;
@@ -476,56 +475,167 @@ function wireToggle() {
 }
 
 // ---------------------------------------------------------------------------
-// CLOSE EVENT — bulk-checks-out everyone still on-site for one specific
-// event, bypassing MAX_TIME_OUTS. Requires a specific event to be selected
-// in the filter (never "All Events" — this is scoped to one event on
-// purpose, so it can't accidentally sweep every event at once). Logged
-// with scanHistory type 'event_closed', not 'time_out', so it never reads
-// as a normal departure in the history modal or counts against the
-// student's leave limit.
+// CLOSE EVENT — bulk-checks-out everyone still on-site, one or more events
+// at a time, bypassing MAX_TIME_OUTS. Independent of the page's Course/
+// Year/Section/Event filter (that filter is just for browsing/exporting).
+// Clicking the button opens a popup listing every event with a checkbox
+// and its live on-site count; the admin ticks whichever events are done
+// and closes them all in a single batch. Logged with scanHistory type
+// 'event_closed', not 'time_out', so it never reads as a normal departure
+// in the history modal or counts against the student's leave limit.
 // ---------------------------------------------------------------------------
 function wireCloseEvent() {
   const btn = document.getElementById("closeEventBtn");
   if (!btn) return;
-
-  btn.addEventListener("click", closeSelectedEvent);
-  updateCloseEventButtonState();
+  btn.disabled = false;
+  btn.addEventListener("click", openCloseEventModal);
 }
 
-function updateCloseEventButtonState() {
-  const btn = document.getElementById("closeEventBtn");
-  if (!btn) return;
-  btn.disabled = filters.event === "all";
+function ensureCloseEventModal() {
+  let overlay = document.getElementById("closeEventModalOverlay");
+  if (overlay) return overlay;
+
+  overlay = document.createElement("div");
+  overlay.id = "closeEventModalOverlay";
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,20,30,0.45);
+    display:none; align-items:center; justify-content:center; z-index:9999;
+  `;
+  overlay.innerHTML = `
+    <div id="closeEventModalBox" style="background:#fff; border-radius:12px; width:min(440px, 90vw); max-height:80vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,0.2);">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eef0f4;">
+        <div>
+          <div style="font-weight:600; font-size:15px;">Close Events</div>
+          <div style="font-size:12.5px; color:#888;">Select one or more events to mark everyone still on-site as checked out.</div>
+        </div>
+        <button id="closeEventModalClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#888;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="closeEventModalList" style="padding:8px 12px; overflow-y:auto;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-top:1px solid #eef0f4;">
+        <span id="closeEventSelectedCount" style="font-size:12.5px; color:#888;">0 selected</span>
+        <button id="closeEventConfirmBtn" disabled
+          style="background:#c0392b; color:#fff; border:none; border-radius:6px; padding:8px 16px; font-size:13px; cursor:pointer; opacity:0.5;">
+          <i class="fa-solid fa-door-closed"></i> Close Selected
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeCloseEventModal();
+  });
+  overlay.querySelector("#closeEventModalClose").addEventListener("click", closeCloseEventModal);
+  overlay.querySelector("#closeEventConfirmBtn").addEventListener("click", closeSelectedEvents);
+
+  return overlay;
 }
 
-async function closeSelectedEvent() {
-  if (filters.event === "all") {
-    alert("Select a specific event from the filter first — Close Event applies to one event at a time.");
+function closeCloseEventModal() {
+  const overlay = document.getElementById("closeEventModalOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+// Groups currently-checked-in tickets by event, so the popup can show a
+// live "N on-site" count per event rather than just a bare name list.
+function getEventOnSiteSummary() {
+  const map = new Map(); // eventId -> { eventId, eventName, onSite }
+
+  checkedInTickets.forEach((t) => {
+    if (!map.has(t.eventId)) {
+      map.set(t.eventId, { eventId: t.eventId, eventName: t.eventName || "Untitled Event", onSite: 0 });
+    }
+    if (!t.time_out) {
+      map.get(t.eventId).onSite += 1;
+    }
+  });
+
+  return [...map.values()].sort((a, b) => b.onSite - a.onSite);
+}
+
+function openCloseEventModal() {
+  ensureCloseEventModal();
+  renderCloseEventModalList();
+  document.getElementById("closeEventModalOverlay").style.display = "flex";
+}
+
+function renderCloseEventModalList() {
+  const listEl = document.getElementById("closeEventModalList");
+  if (!listEl) return;
+
+  const summary = getEventOnSiteSummary();
+
+  if (summary.length === 0) {
+    listEl.innerHTML = `<p style="text-align:center; color:#888; padding:24px 0;">No checked-in tickets for any event yet.</p>`;
+    updateCloseEventConfirmState();
     return;
   }
 
-  const eventId = filters.event;
-  const stillOnSite = checkedInTickets.filter((t) => t.eventId === eventId && !t.time_out);
-  const eventName = stillOnSite[0]?.eventName
-    || checkedInTickets.find((t) => t.eventId === eventId)?.eventName
-    || "this event";
+  listEl.innerHTML = summary
+    .map(
+      (e) => `
+        <label style="display:flex; align-items:center; gap:10px; padding:10px 8px; border-bottom:1px solid #f2f3f6; cursor:${e.onSite === 0 ? "default" : "pointer"};">
+          <input type="checkbox" class="close-event-checkbox" data-event-id="${escapeHtml(e.eventId)}" ${e.onSite === 0 ? "disabled" : ""}>
+          <div style="flex:1;">
+            <div style="font-size:13.5px; font-weight:500; ${e.onSite === 0 ? "color:#aaa;" : ""}">${escapeHtml(e.eventName)}</div>
+            <div style="font-size:12px; color:#888;">${e.onSite === 0 ? "All checked out" : `${e.onSite} on-site`}</div>
+          </div>
+        </label>
+      `
+    )
+    .join("");
+
+  listEl.querySelectorAll(".close-event-checkbox").forEach((cb) => {
+    cb.addEventListener("change", updateCloseEventConfirmState);
+  });
+
+  updateCloseEventConfirmState();
+}
+
+function getSelectedEventIds() {
+  return [...document.querySelectorAll(".close-event-checkbox:checked")].map((cb) => cb.dataset.eventId);
+}
+
+function updateCloseEventConfirmState() {
+  const countEl = document.getElementById("closeEventSelectedCount");
+  const confirmBtn = document.getElementById("closeEventConfirmBtn");
+  if (!countEl || !confirmBtn) return;
+
+  const selected = getSelectedEventIds();
+  countEl.textContent = `${selected.length} selected`;
+  confirmBtn.disabled = selected.length === 0;
+  confirmBtn.style.opacity = selected.length === 0 ? "0.5" : "1";
+}
+
+async function closeSelectedEvents() {
+  const selectedEventIds = getSelectedEventIds();
+  if (selectedEventIds.length === 0) return;
+
+  const stillOnSite = checkedInTickets.filter((t) => selectedEventIds.includes(t.eventId) && !t.time_out);
+  const eventNames = getEventOnSiteSummary()
+    .filter((e) => selectedEventIds.includes(e.eventId))
+    .map((e) => e.eventName);
 
   if (stillOnSite.length === 0) {
-    alert(`Everyone for ${eventName} is already checked out. Nothing to do.`);
+    alert("Everyone for the selected event(s) is already checked out.");
     return;
   }
 
   const confirmed = confirm(
-    `Close "${eventName}"?\n\n` +
-    `This will mark all ${stillOnSite.length} student(s) still on-site as checked out — ` +
+    `Close ${selectedEventIds.length} event(s)?\n\n` +
+    `${eventNames.join(", ")}\n\n` +
+    `This will mark all ${stillOnSite.length} student(s) still on-site across these events as checked out — ` +
     `including anyone who already reached the ${MAX_TIME_OUTS}-leave limit. This cannot be undone from this button.`
   );
   if (!confirmed) return;
 
-  const btn = document.getElementById("closeEventBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Closing…";
+  const confirmBtn = document.getElementById("closeEventConfirmBtn");
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "Closing…";
   }
 
   try {
@@ -542,14 +652,17 @@ async function closeSelectedEvent() {
     });
 
     await batch.commit();
-    alert(`Closed "${eventName}" — ${stillOnSite.length} student(s) marked as checked out.`);
+    // checkedInTickets refreshes shortly via onSnapshot; re-render the
+    // modal list now too so counts/checkboxes update immediately instead
+    // of waiting on the next snapshot round-trip.
+    renderCloseEventModalList();
   } catch (err) {
-    console.error("Failed to close event:", err);
-    alert("Couldn't close this event. Please try again.");
+    console.error("Failed to close selected events:", err);
+    alert("Couldn't close the selected events. Please try again.");
+    renderCloseEventModalList();
   } finally {
-    if (btn) {
-      btn.disabled = filters.event === "all";
-      btn.innerHTML = `<i class="fa-solid fa-door-closed"></i> Close Event`;
+    if (confirmBtn) {
+      confirmBtn.innerHTML = `<i class="fa-solid fa-door-closed"></i> Close Selected`;
     }
   }
 }
