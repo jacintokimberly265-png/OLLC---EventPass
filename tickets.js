@@ -5,13 +5,17 @@ import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
   auth,
   db,
+  collection,
   collectionGroup,
   doc,
   getDoc,
+  getDocs,
   updateDoc,
   onSnapshot,
   query,
+  where,
   orderBy,
+  limit,
   serverTimestamp,
 } from "./firebase-config.js";
 
@@ -28,7 +32,8 @@ const STATUS_META = {
 };
 
 let allTickets = [];
-let userCourseCache = new Map(); // uid -> course string, avoids refetching per row
+let userDataCache = new Map();  // uid -> user doc data | null
+let userEmailCache = new Map(); // email (lowercased) -> user doc data | null
 let activeFilter = "all";
 let searchQuery = "";
 let eventFilter = "All events";
@@ -90,22 +95,59 @@ function formatCourseSection(data) {
 
 // Fetches users/{uid} for every ticket, cached by uid so a repeat
 // buyer's doc is only fetched once even across many tickets/renders.
+//
+// Some tickets have a uid that no longer resolves to a real profile —
+// most commonly because the buyer deleted their account and later
+// signed up again with the same email, which gets a brand-new Firebase
+// Auth uid (the ticket still points at the orphaned one). Rather than
+// leaving those permanently showing "—", this falls back to matching
+// the ticket's owner by attendeeEmail whenever the uid lookup comes up
+// empty — whether uid was missing outright, or present but stale.
 async function hydrateCourseSections(tickets) {
-  const uniqueUids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
-  const uncachedUids = uniqueUids.filter((uid) => !userCourseCache.has(uid));
+  const uids = [...new Set(tickets.map((t) => t.uid).filter(Boolean))];
+  const uncachedUids = uids.filter((uid) => !userDataCache.has(uid));
 
   await Promise.all(
     uncachedUids.map(async (uid) => {
       try {
-        const userSnap = await getDoc(doc(db, "users", uid));
-        const label = userSnap.exists() ? formatCourseSection(userSnap.data()) : "—";
-        userCourseCache.set(uid, label);
+        const snap = await getDoc(doc(db, "users", uid));
+        userDataCache.set(uid, snap.exists() ? snap.data() : null);
       } catch (err) {
-        console.error("Failed to load course for uid:", uid, err);
-        userCourseCache.set(uid, "—");
+        console.error("Failed to load profile for uid:", uid, err);
+        userDataCache.set(uid, null);
       }
     })
   );
+
+  const needsEmailFallback = tickets.filter((t) => {
+    const resolved = t.uid ? userDataCache.get(t.uid) : null;
+    return !resolved && t.attendeeEmail;
+  });
+
+  const emails = [...new Set(needsEmailFallback.map((t) => t.attendeeEmail.toLowerCase()))];
+  const uncachedEmails = emails.filter((email) => !userEmailCache.has(email));
+
+  await Promise.all(
+    uncachedEmails.map(async (email) => {
+      try {
+        const q = query(collection(db, "users"), where("email", "==", email), limit(1));
+        const snap = await getDocs(q);
+        userEmailCache.set(email, snap.empty ? null : snap.docs[0].data());
+      } catch (err) {
+        console.error("Failed to load profile for email:", email, err);
+        userEmailCache.set(email, null);
+      }
+    })
+  );
+}
+
+// Resolves the "BSIT 3-B" style label for one ticket, uid lookup first,
+// email fallback second — same priority order used to populate the
+// caches above.
+function getCourseSectionLabel(t) {
+  const byUid = t.uid ? userDataCache.get(t.uid) : null;
+  const byEmail = t.attendeeEmail ? userEmailCache.get(t.attendeeEmail.toLowerCase()) : null;
+  return formatCourseSection(byUid || byEmail);
 }
 
 // ---------------------------------------------------------------------------
@@ -180,7 +222,7 @@ function render() {
 
 function ticketRowHtml(t) {
   const meta = STATUS_META[t.status] || { label: t.status || "Unknown", filterKey: t.status };
-  const section = userCourseCache.get(t.uid) || "—";
+  const section = getCourseSectionLabel(t);
   const dateLabel = formatEventDate(t.eventDate);
 
   return `
@@ -308,7 +350,7 @@ function wireExport() {
     const rows = allTickets
       .map((t) => {
         const meta = STATUS_META[t.status] || { label: t.status };
-        const section = userCourseCache.get(t.uid) || "—";
+        const section = getCourseSectionLabel(t);
         return [
           t.ticketCode || t.id,
           t.attendeeName || "",
