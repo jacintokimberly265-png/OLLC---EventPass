@@ -673,6 +673,60 @@ body.home-page .navbar__btn.desktop {
     padding-right: 40px;   /* keeps Sign Up's distance from the edge, same as before */
 }
 
+/* ==================== HEADER SEARCH BAR (desktop/tablet) ====================
+   Sits between the nav links and Sign Up, pinned toward the top-right of
+   the header. Hidden on mobile, same breakpoint as the rest of the
+   desktop nav row (replaced there by the hamburger + drawer). */
+.navbar__search-wrapper {
+    position: relative;
+    flex: 0 0 240px; /* fixed size — won't grow or shrink regardless of available space */
+    width: 240px;
+    min-width: 240px;
+}
+
+.navbar__search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #7a7a8c;
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+
+.navbar__search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 16px 9px 38px;
+    border-radius: 999px;
+    outline: none;
+    font-size: 0.88rem;
+    background: #ffffff;
+    color: #1b1b1b;
+    /* Thin navy-blue gradient border, same double-background trick used
+       on the mobile Sign Up button's border */
+    border: 2px solid transparent;
+    background-image: linear-gradient(#ffffff, #ffffff),
+        linear-gradient(120deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    transition: box-shadow 0.2s ease;
+}
+
+.navbar__search:focus {
+    box-shadow: 0 6px 16px rgba(10, 28, 127, 0.2);
+}
+
+.navbar__search::placeholder {
+    color: #7a7a8c;
+}
+
+@media screen and (max-width: 767px) {
+    .navbar__search-wrapper {
+        display: none;
+    }
+}
+
 .button {
     display: flex;
     align-items: center;
@@ -3794,6 +3848,12 @@ body.event-details-page .nav-back {
         padding-right: 0;
     }
 
+    .navbar__search-wrapper {
+        flex: 0 0 170px;
+        width: 170px;
+        min-width: 170px;
+    }
+
     .button {
         padding: 8px 18px;
         font-size: 0.9rem;
@@ -4208,6 +4268,21 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 
 @media (max-width: 767px) {
     .home-features {
+        display: none;
+    }
+}
+
+/* ==================== ONGOING/UPCOMING EVENTS ON THE PUBLIC HOMEPAGE ====================
+   Reuses the dashboard's .home-events styling as-is (already white-text/
+   transparent-background, so it fits the hero's navy backdrop without
+   changes). Sits right after Features, desktop/tablet only. */
+.home-events--public {
+    width: 100%;
+    max-width: 1100px;
+}
+
+@media (max-width: 767px) {
+    .home-events--public {
         display: none;
     }
 }

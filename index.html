@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="/images/logo-cropped.png">
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="/vendor/swiper/swiper-bundle.min.css" />
 </head>
 
 <body class="home-page">
@@ -43,6 +44,12 @@
                 <li class="navbar__btn mobile"><a href="signup.html" class="navbar__links button">Sign Up</a></li>
             </ul>
 
+            <div class="navbar__search-wrapper">
+                <i class="fa-solid fa-magnifying-glass navbar__search-icon"></i>
+                <input type="text" id="heroSearch" class="navbar__search" placeholder="Search..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="heroSearchSuggestions" aria-autocomplete="list">
+                <ul id="heroSearchSuggestions" class="hero__search-suggestions" role="listbox"></ul>
+            </div>
+
             <div class="navbar__btn desktop">
                 <a href="signup.html" class="navbar__links button">Sign Up</a>
             </div>
@@ -61,13 +68,6 @@
             <h1 class="hero__heading">Smart Event</h1>
             <p class="hero__description">Ticketing System</p>
             <p class="hero__subtext">Discover, register, and manage your event passes all in one place. Experience seamless entry with our smart QR code system.</p>
-            <div class="hero__btns">
-                <div class="hero__search-wrapper">
-                    <i class="fa-solid fa-magnifying-glass hero__search-icon"></i>
-                    <input type="text" id="heroSearch" class="hero__search" placeholder="Search..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="heroSearchSuggestions" aria-autocomplete="list">
-                    <ul id="heroSearchSuggestions" class="hero__search-suggestions" role="listbox"></ul>
-                </div>
-            </div>
 
             <section class="features home-features" id="features">
                 <div class="features__header">
@@ -107,6 +107,32 @@
                 </div>
                 <div class="features__dots" id="featuresDots"></div>
             </section>
+
+            <section class="home-events home-events--public" id="home-events-section">
+                <div class="home-events__container">
+                    <h2 class="home-events__heading">Ongoing &amp; Upcoming Events</h2>
+
+                    <div class="home-events__subrow">
+                        <h3 class="home-events__subheading">Ongoing Events</h3>
+                        <button type="button" class="home-events__viewall" id="ongoingViewAllBtn">
+                            View all Events <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <div class="home-events__grid home-events__grid--collapsed" id="ongoingEventsGrid">
+                        <p class="home-events__empty">Loading events...</p>
+                    </div>
+
+                    <div class="home-events__subrow">
+                        <h3 class="home-events__subheading">Upcoming Events</h3>
+                        <button type="button" class="home-events__viewall" id="upcomingViewAllBtn">
+                            View all Events <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <div class="home-events__grid home-events__grid--collapsed" id="upcomingEventsGrid">
+                        <p class="home-events__empty">Loading events...</p>
+                    </div>
+                </div>
+            </section>
         </div>
     </section>
 
@@ -122,6 +148,8 @@
 <script src="script.js"></script>
 <script src="hero-search-autocomplete.js"></script>
 <script src="features-carousel.js"></script>
+<script src="/vendor/swiper/swiper-bundle.min.js"></script>
+<script type="module" src="home-events.js"></script>
 
 </body>
 </html>
