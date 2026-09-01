@@ -3566,9 +3566,9 @@ body.event-details-page .nav-back {
         opacity: 1;
     }
 
-    /* Same off-canvas mechanics as the dashboard sidebar: a fixed-width
-       panel that slides in from the left and does NOT span the full
-       screen edge-to-edge — content/colors stay as they were. */
+    /* Same off-canvas mechanics as the dashboard sidebar, but anchored to
+       the right — where the hamburger icon lives — so it slides in
+       leftward from the right edge instead of the left edge. */
     .navbar__menu {
         display: flex;
         flex-direction: column;
@@ -3580,14 +3580,15 @@ body.event-details-page .nav-back {
         height: 100dvh;
         position: fixed;
         top: 0;
-        left: 0;
-        transform: translateX(-100%);
+        right: 0;
+        transform: translateX(100%);
         opacity: 1;
         transition: transform 0.4s ease;
         background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
         padding-top: 80px;
         box-sizing: border-box;
-        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+        border-left: 1px solid #ffffff;
+        box-shadow: -4px 0 20px rgba(0, 0, 0, 0.25);
         z-index: 1050;
     }
 
