@@ -799,6 +799,7 @@ body.home-page .navbar__btn.desktop {
     position: relative;
     width: 100%;
     max-width: 480px;
+    display: none; /* Hidden by default — only shown on tablets via media query */
 }
 
 .hero__search-icon {
@@ -3870,20 +3871,9 @@ body.event-details-page .nav-back {
         margin-left: auto; /* Push sign up button to the right */
     }
 
+    /* Hide navbar search on tablets — move it to hero section instead */
     .navbar__search-wrapper {
-        flex: 0 0 150px; /* Even smaller search bar */
-        width: 150px;
-        min-width: 150px;
-    }
-
-    .navbar__search {
-        padding: 7px 14px 7px 32px; /* Reduce search padding */
-        font-size: 0.8rem;
-    }
-
-    .navbar__search-icon {
-        left: 12px;
-        font-size: 0.75rem;
+        display: none;
     }
 
     .button {
@@ -3892,20 +3882,21 @@ body.event-details-page .nav-back {
         gap: 6px;
     }
 
-    /* For iPad mini specifically (768px width) — hide search to prevent cramping */
-    @media screen and (max-width: 820px) {
-        .navbar__search-wrapper {
-            display: none;
-        }
+    /* Show search bar in the hero section on tablets instead */
+    body.home-page .hero__search-wrapper {
+        display: block;
+        margin-top: 48px; /* Spacing below the hero text */
+        width: min(100%, 420px);
+    }
 
-        .navbar__container {
-            gap: 8px;
-        }
+    body.home-page .hero__search {
+        padding: 12px 20px 12px 40px; /* Slightly compact for tablet */
+        font-size: 0.95rem;
+    }
 
-        .navbar__links {
-            font-size: 0.75rem;
-            padding: 0 0.5rem;
-        }
+    body.home-page .hero__search-icon {
+        left: 14px;
+        font-size: 0.9rem;
     }
 }
 
