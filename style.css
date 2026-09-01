@@ -4192,6 +4192,26 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     }
 }
 
+/* ==================== FEATURES SECTION ON THE PUBLIC HOMEPAGE ====================
+   Reuses the dashboard's .features/.feature-card styling as-is, scoped with
+   this extra class so dashboard behavior is untouched. Sits inside the hero,
+   right below the search bar, on desktop/tablet only. */
+.home-features {
+    width: 100%;
+    max-width: 900px;
+    margin-top: 56px;
+}
+
+.home-features .features__header h2 {
+    color: #ffffff;
+}
+
+@media (max-width: 767px) {
+    .home-features {
+        display: none;
+    }
+}
+
 /* ==================== MOBILE NAV MENU CLOSE BUTTON ==================== */
 
 /* Hidden on desktop — the close button only makes sense inside the mobile dropdown */
