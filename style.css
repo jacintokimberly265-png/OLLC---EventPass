@@ -3599,6 +3599,28 @@ body.event-details-page .nav-back {
     .navbar__item {
         width: 100%;
         height: auto;
+        order: 2;
+    }
+
+    .navbar__close-item {
+        order: 0;
+    }
+
+    /* Equal flexible spacers above and below the three nav links so they
+       sit vertically centered in the space between the close button and
+       the Sign Up section at the bottom */
+    .navbar__menu::before,
+    .navbar__menu::after {
+        content: '';
+        flex: 1 1 auto;
+    }
+
+    .navbar__menu::before {
+        order: 1;
+    }
+
+    .navbar__menu::after {
+        order: 3;
     }
 
     .navbar__btn.desktop {
@@ -3610,7 +3632,7 @@ body.event-details-page .nav-back {
         justify-content: center;
         width: 100%;
         padding: 2rem 0 2.5rem;
-        margin-top: auto;
+        order: 4;
         flex: none;
         border-top: 1px solid rgba(255, 255, 255, 0.25);
     }
@@ -3635,13 +3657,15 @@ body.event-details-page .nav-back {
         color: #ffffff;
     }
 
+    /* Nav links left-aligned, spanning the drawer's width */
     .navbar__links:not(.button) {
-        width: 220px;
-        margin: 0 auto;
+        width: 100%;
+        margin: 0;
         justify-content: flex-start;
-        padding: 1.5rem 0;
+        padding: 1rem 28px;
         font-size: 1.2rem;
         color: #ffffff;
+        box-sizing: border-box;
     }
 
     .navbar__links:not(.button):hover,
