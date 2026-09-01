@@ -3584,7 +3584,11 @@ body.event-details-page .nav-back {
         transform: translateX(100%);
         opacity: 1;
         transition: transform 0.4s ease;
-        background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
+        /* White block for the top 80px (matching the header height),
+           navy gradient filling the rest below it */
+        background:
+            linear-gradient(#ffffff, #ffffff) top / 100% 80px no-repeat,
+            linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%) 0 80px / 100% calc(100% - 80px) no-repeat;
         padding-top: 80px;
         box-sizing: border-box;
         border-left: 1px solid #ffffff;
@@ -3608,6 +3612,7 @@ body.event-details-page .nav-back {
         padding: 2rem 0 2.5rem;
         margin-top: auto;
         flex: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.25);
     }
 
     .navbar__btn.mobile .navbar__links {
