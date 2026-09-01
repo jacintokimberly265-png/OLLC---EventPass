@@ -3541,27 +3541,20 @@ body.event-details-page .nav-back {
     }
 
     .navbar__toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: block;
         cursor: pointer;
+        font-size: 1.7rem;
         margin-left: auto;
-        width: 36px;
-        height: 36px;
-        border-radius: 8px;
-        background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
-        transition: background 0.2s ease;
-    }
-
-    .navbar__toggle:hover {
-        background: linear-gradient(135deg, #050b3f 0%, #0c1374 100%);
-    }
-
-    /* Bars icon sits on top of the navy gradient button, in white */
-    .navbar__toggle i {
-        color: #ffffff;
-        font-size: 1.1rem;
         line-height: 1;
+    }
+
+    /* Navy blue gradient fill directly on the hamburger icon, no box behind it */
+    .navbar__toggle i {
+        background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        color: transparent;
     }
 
     .navbar__toggle.is-active {
@@ -3607,6 +3600,22 @@ body.event-details-page .nav-back {
 
     .navbar__btn.mobile .navbar__links {
         height: auto;
+    }
+
+    /* Thin royal-blue gradient border around the mobile drawer's Sign Up button */
+    .navbar__btn.mobile .button {
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background-image: linear-gradient(#ffffff, #ffffff),
+            linear-gradient(90deg, #1c3faa 0%, #4169e1 50%, #6f9cff 100%);
+        background-origin: border-box;
+        background-clip: padding-box, border-box;
+    }
+
+    .navbar__btn.mobile .button:hover {
+        background-image: linear-gradient(90deg, #1c3faa 0%, #4169e1 50%, #6f9cff 100%),
+            linear-gradient(90deg, #1c3faa 0%, #4169e1 50%, #6f9cff 100%);
+        color: #ffffff;
     }
 
  .navbar__links:not(.button) {
