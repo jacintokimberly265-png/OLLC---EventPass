@@ -4381,6 +4381,13 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     margin: 0 auto;
 }
 
+/* iPad Pro (1025px–1400px): show exactly 2 columns for "View less" */
+@media (min-width: 1025px) and (max-width: 1400px) {
+    [data-events-mount="compact"] {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 .event-mini {
     display: block;
     background: #ffffff;   /* ADD: restores the white card background */
@@ -4696,6 +4703,13 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 @media (min-width: 768px) and (max-width: 1024px) {
     .home-events__grid {
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+}
+
+/* iPad Pro (1025px–1400px): show exactly 2 columns for "View less" */
+@media (min-width: 1025px) and (max-width: 1400px) {
+    .home-events__grid {
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 
