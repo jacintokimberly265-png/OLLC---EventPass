@@ -62,6 +62,23 @@
     </nav>
 </header>
 
+<!-- Mobile-only bottom tab bar (app-style). Replaces the hamburger drawer
+     on small screens; hidden on tablet/desktop via CSS. -->
+<nav class="bottom-nav" id="bottomNav" aria-label="Primary">
+    <a href="index.html#home" class="bottom-nav__link active">
+        <i class="fa-solid fa-house"></i>
+        <span>Home</span>
+    </a>
+    <a href="index.html#features" class="bottom-nav__link">
+        <i class="fa-solid fa-star"></i>
+        <span>Features</span>
+    </a>
+    <a href="login.html" class="bottom-nav__link">
+        <i class="fa-solid fa-calendar-days"></i>
+        <span>Events</span>
+    </a>
+</nav>
+
 <main>
     <section class="hero" id="home">
         <div class="hero__container">
@@ -69,11 +86,16 @@
             <p class="hero__description">Ticketing System</p>
             <p class="hero__subtext">Discover, register, and manage your event passes all in one place. Experience seamless entry with our smart QR code system.</p>
 
-            <!-- Search bar for tablets (shown via media query) -->
-            <div class="hero__search-wrapper">
-                <i class="hero__search-icon fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="heroSearchTablet" class="hero__search" placeholder="Search events..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="heroSearchTabletSuggestions" aria-autocomplete="list">
-                <ul id="heroSearchTabletSuggestions" class="hero__search-suggestions" role="listbox"></ul>
+            <!-- Search bar for tablets/mobile (shown via media query), with
+                 Sign Up alongside it on small screens where the header
+                 Sign Up button is hidden -->
+            <div class="hero__search-row">
+                <div class="hero__search-wrapper">
+                    <i class="hero__search-icon fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="heroSearchTablet" class="hero__search" placeholder="Search events..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="heroSearchTabletSuggestions" aria-autocomplete="list">
+                    <ul id="heroSearchTabletSuggestions" class="hero__search-suggestions" role="listbox"></ul>
+                </div>
+                <a href="signup.html" class="hero__signup-btn">Sign Up</a>
             </div>
 
             <section class="features home-features" id="features">

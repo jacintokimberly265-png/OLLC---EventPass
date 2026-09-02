@@ -795,11 +795,47 @@ body.home-page .navbar__btn.desktop {
     justify-content: center;
 }
 
+/* Wraps the hero search box together with the Sign Up button so they can
+   sit side-by-side on small screens (where the header's own Sign Up
+   button is hidden and the search bar isn't in the navbar). Hidden by
+   default; only shown on phones via the max-width:767px block below. */
+.hero__search-row {
+    display: none;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
 .hero__search-wrapper {
     position: relative;
     width: 100%;
     max-width: 480px;
     display: none; /* Hidden by default — only shown on tablets via media query */
+}
+
+.hero__signup-btn {
+    flex-shrink: 0;
+    display: none; /* Hidden by default — only shown alongside the search row on phones */
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+    color: #060626;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.25s ease;
+}
+
+.hero__signup-btn:hover,
+.hero__signup-btn:active {
+    background: #060626;
+    color: #ffffff;
+    border-color: #060626;
 }
 
 .hero__search-icon {
@@ -3810,6 +3846,72 @@ body.event-details-page .nav-back {
     .navbar__links:not(.button):active {
         color: #6ea8ff;
         background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* ---- Bottom tab bar replaces the hamburger + slide-in drawer, on
+       the home page only (other pages don't have the bottom-nav markup
+       yet, so their hamburger stays functional until it's added there
+       too). Elements are kept in the DOM — just hidden — so any JS
+       wiring them up doesn't break. */
+    body.home-page .navbar__toggle,
+    body.home-page .navbar__menu {
+        display: none !important;
+    }
+
+    /* Room at the bottom of the viewport so page content (and the
+       footer) never sits underneath the fixed tab bar. */
+    body.home-page {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* ==================== MOBILE BOTTOM TAB BAR ====================
+   App-style fixed navigation for small screens: Home / Features /
+   Events, replacing the old hamburger drawer. Hidden on tablet/desktop,
+   where the full navbar row is used instead. */
+.bottom-nav {
+    display: none;
+}
+
+@media screen and (max-width: 767px) {
+    .bottom-nav {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-around;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 64px;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: #ffffff;
+        border-top: 1px solid rgba(0, 0, 0, 0.08);
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+        z-index: 1000;
+    }
+
+    .bottom-nav__link {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        text-decoration: none;
+        color: #7a7a8c;
+        font-size: 0.68rem;
+        font-weight: 600;
+        transition: color 0.2s ease;
+    }
+
+    .bottom-nav__link i {
+        font-size: 1.15rem;
+    }
+
+    .bottom-nav__link:hover,
+    .bottom-nav__link:focus,
+    .bottom-nav__link.active {
+        color: #007bff;
     }
 }
 
@@ -7052,5 +7154,55 @@ body.payment-success-page {
 
     body.home-page .footer__copy {
         font-size: 13px;
+    }
+}
+
+/* ==================== HOME PAGE: PHONE SEARCH + SIGN UP ROW ====================
+   On phones the navbar's own search box and Sign Up button are both
+   hidden (search never showed below tablet width, and Sign Up used to
+   live in the removed hamburger drawer). This shows a compact search
+   bar with the Sign Up button right beside it, sized down to fit
+   small screens, directly under the hero subtext. */
+@media screen and (max-width: 767px) {
+    body.home-page .hero__search-row {
+        display: flex;
+        margin-top: 28px;
+        padding: 0 20px;
+        box-sizing: border-box;
+    }
+
+    body.home-page .hero__search-wrapper {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+    }
+
+    body.home-page .hero__search {
+        padding: 10px 14px 10px 36px;
+        font-size: 0.82rem;
+    }
+
+    body.home-page .hero__search-icon {
+        left: 13px;
+        font-size: 0.8rem;
+    }
+
+    body.home-page .hero__signup-btn {
+        display: inline-flex;
+        padding: 9px 16px;
+        font-size: 0.78rem;
+    }
+}
+
+@media screen and (max-width: 360px) {
+    body.home-page .hero__search-row {
+        gap: 8px;
+        padding: 0 14px;
+    }
+
+    body.home-page .hero__signup-btn {
+        padding: 9px 12px;
+        font-size: 0.72rem;
     }
 }
