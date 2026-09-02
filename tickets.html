@@ -96,32 +96,37 @@
       </div>
     </div>
 
-    <script>
-      (function () {
-        // Runs synchronously right after the sidebar markup — before first
-        // paint — so scrollTop can be set directly with no rAF delay and
-        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
-        // in admin-style.css, so there's no smooth-scroll to fight either.
-        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
-        if (!sidebarEl) return;
+   <script>
+  (function () {
+    // Runs synchronously right after the sidebar markup — before first
+    // paint — so scrollTop can be set directly with no rAF delay and
+    // no visible jump. .sidebar__scroll already has scroll-behavior:auto
+    // in admin-style.css, so there's no smooth-scroll to fight either.
+    var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+    if (!sidebarEl) return;
 
-        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
-        var savedValue;
-        try {
-          savedValue = sessionStorage.getItem(storageKey);
-        } catch (error) {
-          return;
-        }
+    var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+    var savedValue;
+    try {
+      savedValue = sessionStorage.getItem(storageKey);
+    } catch (error) {
+      return;
+    }
 
-        if (savedValue === null) return;
-        var scrollPos = parseInt(savedValue, 10);
-        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
+    if (savedValue === null) return;
+    var scrollPos = parseInt(savedValue, 10);
+    if (Number.isNaN(scrollPos) || scrollPos < 0) return;
 
-        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
-        if (scrollPos > maxScroll) return;
-        sidebarEl.scrollTop = scrollPos;
-      })();
-    </script>
+    var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+    // Clamp instead of aborting: if this page's content is now shorter
+    // than it was when scrollPos was saved (e.g. after removing sidebar
+    // links), scrolling to the new bottom is correct — snapping back to
+    // the very top (the old "give up and leave at 0" behavior) is what
+    // read as an unwanted jump.
+    if (scrollPos > maxScroll) scrollPos = maxScroll;
+    sidebarEl.scrollTop = scrollPos;
+  })();
+</script>
 
     <div class="sidebar__footer">
        <a href="settings.html" class="sidebar__footer-settings" title="Settings">
