@@ -4208,10 +4208,20 @@ body.event-details-page .nav-back {
 }
 
     /* --- Dashboard container becomes a column, room made for topbar --- */
+    /* CHANGED: overflow was "auto" here, which made body its own scroll
+       container stacked inside <html> (also overflow:auto from the global
+       html,body reset). Two nested auto-overflow containers is a known
+       trigger for touch-scroll getting captured by the inner element and
+       never reaching the outer one on real mobile browsers — the page
+       LOOKS unscrollable even though the CSS numbers check out in
+       DevTools. events-public-view.html never had this problem because
+       it only ever lets <html> scroll. Matching that here: body just
+       flows naturally (visible) and <html> is the single scroll owner. */
     body.dashboard-page {
         height: auto;
         min-height: 100vh;
-        overflow: auto;
+        overflow: visible;
+        overflow-x: hidden;
     }
 
     body.dashboard-page .dashboard__content {
