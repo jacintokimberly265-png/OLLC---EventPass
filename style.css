@@ -1132,9 +1132,18 @@ body.events-public-page .events {
     }
 }
 
+/* Flexbox instead of CSS Grid: grid's auto-fit reserves an empty track
+   whenever the item count doesn't evenly divide the column count (e.g.
+   3 events at a 2-column tablet width -> 2 fill row 1, the 3rd sits
+   alone in row 2 with an unfilled, unstretched track beside it — that
+   shows up as a large empty block of the section's background). Flexbox
+   wrapping + justify-content:center doesn't reserve phantom tracks, so
+   an incomplete last row just centers its card(s) instead of leaving a
+   void — same responsive column count at every width, no dead space. */
 .events__container {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* Responsive columns */
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 2rem;
     max-width: 1200px;
     margin: 0 auto;
@@ -1148,6 +1157,8 @@ body.events-public-page .events {
     display: flex;
     flex-direction: column;
     padding: 16px 16px 0;
+    flex: 1 1 300px;
+    max-width: 360px;
 }
 
 .events__img-wrap {
