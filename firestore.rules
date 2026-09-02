@@ -30,16 +30,29 @@ service cloud.firestore {
     }
 
     // USERS
+    // Course must always be stored fully uppercase (e.g. "BSIT", not
+    // "bsit" or "Bsit") — the admin dashboard's attendance/registrations/
+    // tickets pages group and filter by this field, and mixed casing
+    // causes the same course to be treated as separate values. Client
+    // code (signup.js, profile-edit.js) already uppercases before
+    // writing; this rule is the backstop that makes a lowercase course
+    // value impossible to persist regardless of write path.
+    function isValidCourse(course) {
+      return course is string && course.size() > 0 && course == course.upper();
+    }
+
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
 
       allow create: if isSignedIn() && request.auth.uid == userId &&
         request.resource.data.role == 'attendee' &&
-        !('status' in request.resource.data);
+        !('status' in request.resource.data) &&
+        (!('course' in request.resource.data) || isValidCourse(request.resource.data.course));
 
       allow update: if isSignedIn() && request.auth.uid == userId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['role', 'status']);
+          .hasAny(['role', 'status']) &&
+        (!('course' in request.resource.data) || isValidCourse(request.resource.data.course));
 
       allow write: if isAdmin();
     }
@@ -183,18 +196,19 @@ service cloud.firestore {
     // only edit/delete their own. Published posts are public (for the
     // announcements feed); drafts/scheduled stay staff+admin only.
     function postsKnownFields() {
-      return ['content', 'mediaUrls', 'authorUid', 'authorName', 'status', 'date', 'createdAt'];
+      return ['title', 'content', 'mediaUrls', 'authorUid', 'authorName', 'status', 'date', 'publishAt', 'createdAt'];
     }
 
     function postsIsValidShape(data) {
-      return data.keys().hasAll(['content', 'authorUid', 'authorName', 'status', 'date', 'createdAt']) &&
+            return data.keys().hasAll(['title', 'content', 'authorUid', 'authorName', 'status', 'date', 'publishAt', 'createdAt']) &&
              data.keys().hasOnly(postsKnownFields()) &&
+              data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
              data.content is string && data.content.size() > 0 &&
              (!('mediaUrls' in data) || (data.mediaUrls is list && data.mediaUrls.size() <= 10)) &&
              data.authorUid is string && data.authorUid.size() > 0 &&
              data.authorName is string && data.authorName.size() > 0 &&
              data.status in ['draft', 'scheduled', 'published'] &&
-             data.date is string;
+             data.date is string && data.publishAt is string;
     }
 
     function postsIsValidCreate(data) {
@@ -364,6 +378,19 @@ service cloud.firestore {
              after.lastMessageAt == request.time;
     }
 
+    // Shared by the /thread create rule below: a non-admin "user" message
+    // may only land on a thread the caller actually owns — either it's
+    // anonymous (userId == null, matching the public support form's own
+    // logic) or the caller's uid matches the thread's userId — and only
+    // while the thread is still open. This stops someone from writing
+    // into a thread that isn't theirs just by knowing/guessing its
+    // threadId.
+    function threadOwnedByCaller(threadData) {
+      return threadData.status == 'open' &&
+             (threadData.userId == null ||
+              (isSignedIn() && threadData.userId == request.auth.uid));
+    }
+
     match /messages/{threadId} {
       allow read: if isAdmin() ||
         (isSignedIn() && 'userId' in resource.data && resource.data.userId == request.auth.uid);
@@ -395,11 +422,15 @@ service cloud.firestore {
            get(/databases/$(database)/documents/messages/$(threadId)).data.userId == request.auth.uid);
 
         // Admin replies come in as from:"admin"; the original visitor's
-        // first message (and the form doesn't allow further messages
-        // from them after that) comes in as from:"user" — never let a
-        // non-admin write "admin" here.
+        // first message comes in as from:"user". A non-admin "user"
+        // message is only allowed onto a thread they actually own (or an
+        // anonymous thread, matching how the support form itself works) —
+        // this stops someone from writing into a thread that isn't theirs
+        // just by knowing/guessing its threadId.
         allow create: if threadMsgIsValidShape(request.resource.data) &&
-          (request.resource.data.from == 'admin' ? isAdmin() : true);
+          (request.resource.data.from == 'admin'
+            ? isAdmin()
+            : threadOwnedByCaller(get(/databases/$(database)/documents/messages/$(threadId)).data));
 
         allow update, delete: if false; // append-only, same pattern as activityLogs
       }
