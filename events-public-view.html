@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events - OLLC EventPass</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/images/logo-cropped.png">
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+</head>
+
+<!-- Scoped just to this page: gives the fixed back button room at the
+     top so it doesn't sit on top of the "Explore Events" heading. -->
+<style>
+    body.events-public-page .events {
+        padding-top: 90px;
+    }
+
+    .events-public-back {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 50;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        font-size: 16px;
+        text-decoration: none;
+        backdrop-filter: blur(6px);
+        transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .events-public-back:hover,
+    .events-public-back:focus-visible {
+        background: rgba(255, 255, 255, 0.18);
+        transform: translateX(-2px);
+    }
+
+    @media (max-width: 600px) {
+        body.events-public-page .events {
+            padding-top: 74px;
+        }
+
+        .events-public-back {
+            top: 14px;
+            left: 14px;
+            width: 38px;
+            height: 38px;
+            font-size: 14px;
+        }
+    }
+</style>
+
+<body class="events-page events-public-page">
+
+<!-- No header/navbar on this page by design — just a back button to
+     return to the homepage. -->
+<a href="index.html" class="events-public-back" aria-label="Back to home">
+    <i class="fa-solid fa-arrow-left"></i>
+</a>
+
+<section class="events">
+    <h1>Explore Events</h1>
+
+    <!-- Same mount point / data shape as browse-events.html, so
+         script.js renders these exactly the same way (image, name,
+         date, description, price/venue, and a "View Details" link to
+         event-details.html?id=...). Signed-out visitors can browse and
+         open details freely; buying/registering is gated on
+         event-details.html itself, not here. -->
+    <div class="events__container" data-events-mount="full"></div>
+</section>
+
+<!--
+    script.js is intentionally NOT statically included here, same reason
+    as browse-events.html: events-public-view.js (module below) loads
+    events first and sets window.EVENTS, THEN injects script.js. A static
+    tag here would run script.js before window.EVENTS exists.
+-->
+<script type="module" src="events-public-view.js"></script>
+</body>
+</html>
