@@ -45,7 +45,6 @@ function initAdminDashboard(userData) {
   wireFilterTabs();
   wireSearch();
   initSeasonCapacityWidget();
-  initTopbarNotifications();
 }
 
 // ---------------------------------------------------------------------------

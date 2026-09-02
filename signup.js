@@ -12,6 +12,18 @@ function buildFullName(firstName, middleName, surname) {
   return `${firstName} ${middleInitial}${surname}`.replace(/\s+/g, ' ').trim();
 }
 
+// If #signupCourse is a free-text input (not a <select>), force it
+// uppercase live as the user types so what they see matches what gets
+// saved. Harmless no-op if the field doesn't exist or is a <select>.
+const signupCourseEl = document.getElementById('signupCourse');
+if (signupCourseEl && signupCourseEl.tagName === 'INPUT') {
+  signupCourseEl.addEventListener('input', (e) => {
+    const pos = e.target.selectionStart;
+    e.target.value = e.target.value.toUpperCase();
+    e.target.setSelectionRange(pos, pos);
+  });
+}
+
 if (!form) {
   console.warn('signup.js: #signupForm not found on this page — skipping signup handler.');
 } else {
@@ -25,7 +37,11 @@ if (!form) {
     const email = document.getElementById('signupEmail').value.trim();
     const password = document.getElementById('signupPassword').value;
     const confirmPassword = document.getElementById('signupConfirmPassword').value;
-    const course = document.getElementById('signupCourse').value.trim();
+    // Course must always be stored uppercase (e.g. "BSIT") — this is what
+    // the admin dashboard groups/filters by, and firestore.rules now
+    // rejects any lowercase course write outright, so normalizing here
+    // avoids a signup failing with a cryptic permission error.
+    const course = document.getElementById('signupCourse').value.trim().toUpperCase();
     const yearLevel = document.getElementById('signupYearLevel').value.trim();
     const section = document.getElementById('signupSection').value.trim().toUpperCase();
     const agreedToTerms = document.getElementById('terms').checked;

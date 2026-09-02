@@ -39,7 +39,7 @@
     </div>
 
     <div class="sidebar__pulse">
-      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-ring" id="seasonCapacityRing" data-pct="0"></div>
       <div class="sidebar__pulse-text">
         <div class="t">Season Capacity</div>
         <div class="d" id="seasonCapacityDetail">Loading…</div>
@@ -74,7 +74,7 @@
         <a href="tickets.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
         </a>
-        <a href="payment-history-admin.html" class="sidebar__link">          <!-- ADD THIS -->
+        <a href="payment-history-admin.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-receipt"></i></span> Payment History
         </a>
          <a href="scan-logs.html" class="sidebar__link">
@@ -94,49 +94,32 @@
           <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
         </a>
       </div>
-
-      <div class="sidebar__label">Content & Media</div>
-      <div class="sidebar__menu">
-        <a href="official-page.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-flag"></i></span> Official Page
-        </a>
-         <a href="messages.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
-        </a>
-        <a href="media.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
-        </a>
-      </div>
     </div>
 
-    
     <script>
       (function () {
-        var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
-        if (!s) return;
+        // Runs synchronously right after the sidebar markup — before first
+        // paint — so scrollTop can be set directly with no rAF delay and
+        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
+        // in admin-style.css, so there's no smooth-scroll to fight either.
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
 
-        var key = "admin_sidebar_scroll_" + window.location.pathname;
-        var raw = sessionStorage.getItem(key);
-        if (raw === null) return;
-
-        function restore() {
-          var saved = parseInt(raw, 10);
-          if (Number.isNaN(saved)) return;
-
-          var maxScroll = Math.max(s.scrollHeight - s.clientHeight, 0);
-          if (saved < 0 || saved > maxScroll) return;
-
-          requestAnimationFrame(function () {
-            s.style.scrollBehavior = "auto";
-            s.scrollTop = saved;
-          });
+        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem(storageKey);
+        } catch (error) {
+          return;
         }
 
-        if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", restore, { once: true });
-        } else {
-          restore();
-        }
+        if (savedValue === null) return;
+        var scrollPos = parseInt(savedValue, 10);
+        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
+
+        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+        if (scrollPos > maxScroll) return;
+        sidebarEl.scrollTop = scrollPos;
       })();
     </script>
 
@@ -150,8 +133,12 @@
           <div class="who" id="adminNameLabel">Admin</div>
           <script>
             (function () {
-              var cached = sessionStorage.getItem('adminDisplayName');
-              if (cached) document.getElementById('adminNameLabel').textContent = cached;
+              try {
+                var cached = sessionStorage.getItem('adminDisplayName');
+                if (cached) document.getElementById('adminNameLabel').textContent = cached;
+              } catch (error) {
+                // Storage blocked/unavailable — label just stays "Admin".
+              }
             })();
           </script>
           <div class="role">Administrator</div>
@@ -300,25 +287,7 @@
   </div>
 </div>
 
-<!-- Media Library picker — sourced from the same "media" Firestore
-     collection the Media page manages, so choosing a banner here reuses
-     an existing upload instead of duplicating it via a fresh Cloudinary
-     upload. -->
-<div class="modal-overlay" id="mediaPickerOverlay">
-  <div class="modal" style="max-width:640px;">
-    <div class="modal-header">
-      <h2>Choose a banner image</h2>
-      <button type="button" id="closeMediaPicker"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="modal-body">
-      <div class="media-grid" id="mediaPickerGrid" style="max-height:440px; overflow-y:auto;">
-        <p class="empty-row">Loading images…</p>
-      </div>
-    </div>
-  </div>
-</div>
 
-<script type="module" src="script.js"></script>
 <script type="module" src="add-new-event.js"></script>
 
 </body>

@@ -104,7 +104,10 @@ async function loadProfile() {
     // have the old combined "course" string (e.g. "BSIT 3-A") with no
     // structured yearLevel/section. Prefill what we can and let the user
     // confirm/correct the rest — this doubles as a one-time backfill.
-    courseInput.value = currentUserData.course || '';
+    // Uppercase here too in case this is a legacy account whose course
+    // was saved lowercase before this fix existed — otherwise re-saving
+    // this form unchanged would fail against the new firestore.rules check.
+    courseInput.value = (currentUserData.course || '').toUpperCase();
     yearLevelInput.value = currentUserData.yearLevel ? String(currentUserData.yearLevel) : '1';
     sectionInput.value = currentUserData.section || 'A';
     twoFactorInput.checked = currentUserData.two_factor !== false;
@@ -154,6 +157,17 @@ async function loadStats() {
     } catch (err) {
         console.error("Failed to load ticket stats:", err);
     }
+}
+
+// If courseInput is a free-text input (not a <select>), force it
+// uppercase live as the user types so what they see matches what gets
+// saved. Harmless no-op if it's a <select>.
+if (courseInput && courseInput.tagName === 'INPUT') {
+    courseInput.addEventListener('input', (e) => {
+        const pos = e.target.selectionStart;
+        e.target.value = e.target.value.toUpperCase();
+        e.target.setSelectionRange(pos, pos);
+    });
 }
 
 // ---- Avatar upload (stored as base64 directly in Firestore) ----
@@ -212,7 +226,10 @@ profileForm.addEventListener('submit', async (e) => {
     const email = emailInput.value.trim();
     const phone = phoneInput.value.trim();
     const location = locationInput.value.trim();
-    const course = courseInput.value.trim();
+    // Course must always be stored uppercase (e.g. "BSIT") — firestore.rules
+    // now rejects any lowercase course write, so normalize here rather
+    // than let the save fail with a permission error.
+    const course = courseInput.value.trim().toUpperCase();
     const yearLevel = Number(yearLevelInput.value);
     const section = sectionInput.value;
     const twoFactor = twoFactorInput.checked;

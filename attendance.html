@@ -39,7 +39,7 @@
     </div>
 
     <div class="sidebar__pulse">
-      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-ring" id="seasonCapacityRing" data-pct="0"></div>
       <div class="sidebar__pulse-text">
         <div class="t">Season Capacity</div>
         <div class="d" id="seasonCapacityDetail">Loading…</div>
@@ -83,9 +83,6 @@
         <a href="attendance.html" class="sidebar__link active">
           <span class="sidebar__link-icon"><i class="fa-solid fa-clipboard-user"></i></span> Attendance
         </a>
-        <a href="messages.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
-        </a>
       </div>
 
       <div class="sidebar__label">Add-Ons</div>
@@ -97,66 +94,54 @@
           <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
         </a>
       </div>
-
-      <div class="sidebar__label">Content & Media</div>
-      <div class="sidebar__menu">
-          <a href="official-page.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-flag"></i></span> Official Page
-        </a>
-        <a href="media.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
-        </a>
-      </div>
-
-      <div class="sidebar__label">Others</div>
-      <div class="sidebar__menu">
-        <a href="settings.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-gear"></i></span> Settings
-        </a>
-      </div>
     </div>
 
     <script>
       (function () {
-        var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
-        if (!s) return;
+        // Runs synchronously right after the sidebar markup — before first
+        // paint — so scrollTop can be set directly with no rAF delay and
+        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
+        // in admin-style.css, so there's no smooth-scroll to fight either.
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
 
-        var key = "admin_sidebar_scroll_" + window.location.pathname;
-        var raw = sessionStorage.getItem(key);
-        if (raw === null) return;
-
-        function restore() {
-          var saved = parseInt(raw, 10);
-          if (Number.isNaN(saved)) return;
-
-          var maxScroll = Math.max(s.scrollHeight - s.clientHeight, 0);
-          if (saved < 0 || saved > maxScroll) return;
-
-          requestAnimationFrame(function () {
-            s.style.scrollBehavior = "auto";
-            s.scrollTop = saved;
-          });
+        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem(storageKey);
+        } catch (error) {
+          return;
         }
 
-        if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", restore, { once: true });
-        } else {
-          restore();
-        }
+        if (savedValue === null) return;
+        var scrollPos = parseInt(savedValue, 10);
+        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
+
+        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+        if (scrollPos > maxScroll) return;
+        sidebarEl.scrollTop = scrollPos;
       })();
     </script>
 
     <div class="sidebar__footer">
+     <a href="settings.html" class="sidebar__footer-settings" title="Settings">
+  <i class="fa-solid fa-gear"></i>
+</a>
+
       <div class="sidebar__admin">
         <div class="sidebar__admin-avatar"> </div>
         <div class="sidebar__admin-info">
           <div class="who" id="adminNameLabel">Admin</div>
           <script>
-  (function () {
-    var cached = sessionStorage.getItem('adminDisplayName');
-    if (cached) document.getElementById('adminNameLabel').textContent = cached;
-  })();
-</script>
+            (function () {
+              try {
+                var cached = sessionStorage.getItem('adminDisplayName');
+                if (cached) document.getElementById('adminNameLabel').textContent = cached;
+              } catch (error) {
+                // Storage blocked/unavailable — label just stays "Admin".
+              }
+            })();
+          </script>
           <div class="role">Administrator</div>
         </div>
       </div>

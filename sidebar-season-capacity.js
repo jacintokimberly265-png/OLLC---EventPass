@@ -35,7 +35,8 @@ export function initSeasonCapacityWidget() {
       hasCache = true;
     }
   } catch (err) {
-    // Corrupt/old cache shape — ignore and just wait for the real listener.
+    // Corrupt/old cache shape, or storage blocked/unavailable — ignore
+    // and just wait for the real listener.
   }
 
   // Non-dashboard pages stop here: show whatever's cached (or a neutral
@@ -62,10 +63,15 @@ export function initSeasonCapacityWidget() {
 
       paint(ring, detailLabel, pct, totalRegistered, totalCapacity);
 
-      sessionStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({ pct, registered: totalRegistered, capacity: totalCapacity })
-      );
+      try {
+        sessionStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({ pct, registered: totalRegistered, capacity: totalCapacity })
+        );
+      } catch (err) {
+        // Non-fatal — just means the ring won't have a cached value on
+        // the next page load (private mode / blocked / quota exceeded).
+      }
     },
     (err) => {
       console.error("sidebar-season-capacity: failed to load events", err);

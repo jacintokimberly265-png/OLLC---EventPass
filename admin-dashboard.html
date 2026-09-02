@@ -109,34 +109,30 @@
       </div>  
     </div>
 
-
     <script>
       (function () {
-        var s = document.querySelector(".sidebar__scroll, .admin-sidebar");
-        if (!s) return;
+        // Runs synchronously right after the sidebar markup — before first
+        // paint — so scrollTop can be set directly with no rAF delay and
+        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
+        // in admin-style.css, so there's no smooth-scroll to fight either.
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
 
-        var key = "admin_sidebar_scroll_" + window.location.pathname;
-        var raw = sessionStorage.getItem(key);
-        if (raw === null) return;
-
-        function restore() {
-          var saved = parseInt(raw, 10);
-          if (Number.isNaN(saved)) return;
-
-          var maxScroll = Math.max(s.scrollHeight - s.clientHeight, 0);
-          if (saved < 0 || saved > maxScroll) return;
-
-          requestAnimationFrame(function () {
-            s.style.scrollBehavior = "auto";
-            s.scrollTop = saved;
-          });
+        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem(storageKey);
+        } catch (error) {
+          return;
         }
 
-        if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", restore, { once: true });
-        } else {
-          restore();
-        }
+        if (savedValue === null) return;
+        var scrollPos = parseInt(savedValue, 10);
+        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
+
+        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+        if (scrollPos > maxScroll) return;
+        sidebarEl.scrollTop = scrollPos;
       })();
     </script>
 
@@ -150,8 +146,12 @@
           <div class="who" id="adminNameLabel">Admin</div>
           <script>
   (function () {
-    var cached = sessionStorage.getItem('adminDisplayName');
-    if (cached) document.getElementById('adminNameLabel').textContent = cached;
+    try {
+      var cached = sessionStorage.getItem('adminDisplayName');
+      if (cached) document.getElementById('adminNameLabel').textContent = cached;
+    } catch (error) {
+      // Storage blocked/unavailable — label just stays "Admin".
+    }
   })();
 </script>
           <div class="role">Administrator</div>
@@ -169,9 +169,6 @@
         <div class="topbar__sub">Welcome back — here's what's happening across your events.</div>
       </div>
       <div class="topbar__actions">
-        <!-- Notifications bell: real data (open support messages + events
-             near capacity), combined into one dropdown. See
-             topbar-notifications.js. -->
         <div class="topbar__notif-wrap">
           <button class="icon-btn" id="notificationsBtn" title="Notifications">
             <i class="fa-regular fa-bell"></i>
@@ -185,30 +182,9 @@
           </div>
         </div>
 
-        <!-- Messages: badge = count of open support threads. No longer a
-             direct link — clicking opens a preview dropdown instead; only
-             the "View All" link inside it navigates to messages.html. -->
-        <div class="topbar__notif-wrap">
-          <button class="icon-btn" id="messagesBtn" title="Messages">
-            <i class="fa-regular fa-envelope"></i>
-            <span class="icon-btn__badge" id="messagesBadge">0</span>
-          </button>
-          <div class="topbar-dropdown" id="messagesDropdown">
-            <div class="topbar-dropdown__head">
-              Messages
-              <a href="messages.html" class="topbar-dropdown__viewall">View All</a>
-            </div>
-            <div class="topbar-dropdown__list" id="messagesList">
-              <p class="empty-row">No open messages.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <div class="content">
 
-      <!-- Stat cards -->
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-card__top">
@@ -244,7 +220,6 @@
         </div>
       </div>
 
-      <!-- Events table -->
       <div class="panel">
         <div class="panel__head">
           <div>
@@ -273,12 +248,10 @@
             </tr>
           </thead>
           <tbody id="eventsTableBody">
-            <!-- rows injected by admin-dashboard.js -->
           </tbody>
         </table>
       </div>
 
-      <!-- Bottom two-column -->
       <div class="grid-2">
         <div class="panel">
           <div class="panel__head">
@@ -288,7 +261,6 @@
             </div>
           </div>
           <div id="activityList">
-            <!-- items injected by admin-dashboard.js -->
           </div>
         </div>
 
@@ -300,12 +272,10 @@
             </div>
           </div>
           <div id="venueCapacityList">
-            <!-- items injected by admin-dashboard.js -->
           </div>
         </div>
       </div>
 
-      <!-- Scan activity preview -->
       <div class="panel">
         <div class="panel__head">
           <div>
@@ -317,7 +287,6 @@
           </a>
         </div>
         <div id="scanActivityList">
-          <!-- items injected by admin-dashboard.js -->
         </div>
       </div>
 

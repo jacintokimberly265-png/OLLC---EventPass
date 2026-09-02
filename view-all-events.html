@@ -39,7 +39,7 @@
     </div>
 
     <div class="sidebar__pulse">
-      <div class="sidebar__pulse-ring"></div>
+      <div class="sidebar__pulse-ring" id="seasonCapacityRing" data-pct="0"></div>
       <div class="sidebar__pulse-text">
         <div class="t">Season Capacity</div>
         <div class="d" id="seasonCapacityDetail">Loading…</div>
@@ -74,7 +74,7 @@
         <a href="tickets.html" class="sidebar__link">
           <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
         </a>
-        <a href="payment-history-admin.html" class="sidebar__link">          <!-- ADD THIS -->
+        <a href="payment-history-admin.html" class="sidebar__link">
          <span class="sidebar__link-icon"><i class="fa-solid fa-receipt"></i></span> Payment History
        </a>
          <a href="scan-logs.html" class="sidebar__link">
@@ -94,50 +94,34 @@
           <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
         </a>
       </div>
-
-      <div class="sidebar__label">Content & Media</div>
-      <div class="sidebar__menu">
-          <a href="official-page.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-flag"></i></span> Official Page
-        </a>
-         <a href="messages.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-envelope"></i></span> Messages
-        </a>
-        <a href="media.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-photo-film"></i></span> Media
-        </a>
-      </div>
     </div>
 
     <script>
-  (function () {
-    var el = document.querySelector(".sidebar__scroll, .admin-sidebar");
-    if (!el) return;
+      (function () {
+        // Runs synchronously right after the sidebar markup — before first
+        // paint — so scrollTop can be set directly with no rAF delay and
+        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
+        // in admin-style.css, so there's no smooth-scroll to fight either.
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
 
-    var key = "admin_sidebar_scroll_" + window.location.pathname;
-    var raw = sessionStorage.getItem(key);
-    if (raw === null) return;
+        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem(storageKey);
+        } catch (error) {
+          return;
+        }
 
-    function restore() {
-      var saved = parseInt(raw, 10);
-      if (Number.isNaN(saved)) return;
+        if (savedValue === null) return;
+        var scrollPos = parseInt(savedValue, 10);
+        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
 
-      var maxScroll = Math.max(el.scrollHeight - el.clientHeight, 0);
-      if (saved < 0 || saved > maxScroll) return;
-
-      requestAnimationFrame(function () {
-        el.style.scrollBehavior = "auto";
-        el.scrollTop = saved;
-      });
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", restore, { once: true });
-    } else {
-      restore();
-    }
-  })();
-</script>
+        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+        if (scrollPos > maxScroll) return;
+        sidebarEl.scrollTop = scrollPos;
+      })();
+    </script>
 
     <div class="sidebar__footer">
        <a href="settings.html" class="sidebar__footer-settings" title="Settings">
@@ -148,11 +132,15 @@
         <div class="sidebar__admin-info">
           <div class="who" id="adminNameLabel">Admin</div>
           <script>
-  (function () {
-    var cached = sessionStorage.getItem('adminDisplayName');
-    if (cached) document.getElementById('adminNameLabel').textContent = cached;
-  })();
-</script>
+            (function () {
+              try {
+                var cached = sessionStorage.getItem('adminDisplayName');
+                if (cached) document.getElementById('adminNameLabel').textContent = cached;
+              } catch (error) {
+                // Storage blocked/unavailable — label just stays "Admin".
+              }
+            })();
+          </script>
           <div class="role">Administrator</div>
         </div>
       </div>
@@ -180,22 +168,6 @@
     </div>
   </div>
 </div>
-
-<div class="topbar__notif-wrap">
-  <button class="icon-btn" id="messagesBtn" title="Messages">
-    <i class="fa-regular fa-envelope"></i>
-    <span class="icon-btn__badge" id="messagesBadge">0</span>
-  </button>
-  <div class="topbar-dropdown" id="messagesDropdown">
-    <div class="topbar-dropdown__head">
-      Messages
-      <a href="messages.html" class="topbar-dropdown__viewall">View All</a>
-    </div>
-    <div class="topbar-dropdown__list" id="messagesList">
-      <p class="empty-row">No open messages.</p>
-    </div>
-  </div>
-</div>
       </div>
     </div>
 
@@ -219,7 +191,6 @@
   </div>
 </div>
 
-<script type="module" src="script.js"></script>
 <script type="module" src="view-all-events.js"></script>
 
 </body>

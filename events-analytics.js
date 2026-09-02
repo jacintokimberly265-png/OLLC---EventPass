@@ -211,7 +211,7 @@ function renderTopEvents(tickets) {
         <div class="rank-item__num">${i + 1}</div>
         <div class="rank-item__body">
           <div class="rank-item__top">
-            <span class="rank-item__name">${name}</span>
+            <span class="rank-item__name">${escapeHtml(name)}</span>
             <span class="rank-item__count">${count} tickets</span>
           </div>
           <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${(count / maxCount) * 100}%"></div></div>
@@ -260,7 +260,7 @@ function renderVenueUtilization(events, tickets) {
           <div class="venue-item">
             <div style="width:100%">
               <div style="display:flex; justify-content:space-between;">
-                <span class="name">${venue}</span>
+                <span class="name">${escapeHtml(venue)}</span>
                 <span class="cap">${count} tickets</span>
               </div>
               <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${(count / max) * 100}%"></div></div>
@@ -291,7 +291,7 @@ function renderVenueUtilization(events, tickets) {
         <div class="venue-item">
           <div style="width:100%">
             <div style="display:flex; justify-content:space-between;">
-              <span class="name">${venue}</span>
+              <span class="name">${escapeHtml(venue)}</span>
               <span class="cap">${stats.registered} / ${stats.capacity || "?"}</span>
             </div>
             <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${pct}%"></div></div>
@@ -299,4 +299,10 @@ function renderVenueUtilization(events, tickets) {
         </div>`;
     })
     .join("");
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
 }

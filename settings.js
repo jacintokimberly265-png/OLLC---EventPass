@@ -20,7 +20,12 @@ function initSettings(userData) {
   let accountName = userData?.name || userData?.displayName || userData?.email || "Admin";
 
   // Same cache key used by admin-guard.js.
-  sessionStorage.setItem("adminDisplayName", sidebarName);
+  try {
+    sessionStorage.setItem("adminDisplayName", sidebarName);
+  } catch (error) {
+    // Storage blocked/unavailable — sidebar label just won't be
+    // pre-cached for the next page load.
+  }
 
   setText("adminNameLabel", sidebarName);
   setText("settingsAdminName", accountName);

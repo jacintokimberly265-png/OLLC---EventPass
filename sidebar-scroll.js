@@ -18,7 +18,11 @@
 
   // One-time cleanup: remove the old global stale key (without pathname)
   // that was used before the fix. Pages now use page-specific keys.
-  sessionStorage.removeItem(STORAGE_KEY);
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    // Storage blocked/unavailable — nothing to clean up.
+  }
 
   function getPageStorageKey() {
     return STORAGE_KEY + "_" + window.location.pathname;
@@ -29,7 +33,12 @@
     if (!sidebar) return;
 
     var save = function () {
-      sessionStorage.setItem(getPageStorageKey(), String(sidebar.scrollTop));
+      try {
+        sessionStorage.setItem(getPageStorageKey(), String(sidebar.scrollTop));
+      } catch (error) {
+        // Ignore storage failures (private mode / blocked access) — worst
+        // case, the next page load just doesn't restore scroll position.
+      }
     };
 
     // Covers scrolling with the mouse/trackpad directly...

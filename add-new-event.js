@@ -75,7 +75,11 @@ showStatus('info', 'Checking your admin access...');
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    sessionStorage.removeItem('adminDisplayName');
+    try {
+      sessionStorage.removeItem('adminDisplayName');
+    } catch (error) {
+      // Storage blocked/unavailable — nothing to clean up.
+    }
     showStatus('error', 'You must be signed in as an admin to add events.');
     setTimeout(() => { window.location.href = 'login.html'; }, 1200);
     return;
@@ -87,7 +91,11 @@ onAuthStateChanged(auth, async (user) => {
     const role = userData ? userData.role : null;
 
     if (role !== 'admin') {
-      sessionStorage.removeItem('adminDisplayName');
+      try {
+        sessionStorage.removeItem('adminDisplayName');
+      } catch (error) {
+        // Storage blocked/unavailable — nothing to clean up.
+      }
       showStatus('error', "Your account doesn't have admin access to add events.");
       setFormEnabled(false);
       return;
@@ -96,7 +104,12 @@ onAuthStateChanged(auth, async (user) => {
     // Same cache key used by admin-guard.js, so the sidebar name painted
     // from sessionStorage stays correct whether the admin lands here
     // first or on a page that uses protectAdminPage().
-    sessionStorage.setItem('adminDisplayName', user.email);
+    try {
+      sessionStorage.setItem('adminDisplayName', user.email);
+    } catch (error) {
+      // Storage blocked/unavailable — sidebar label just won't be
+      // pre-cached for the next page load.
+    }
     const label = document.getElementById('adminNameLabel');
     if (label) label.textContent = user.email;
 

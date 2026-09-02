@@ -51,4 +51,9 @@
 //
 // One-time cleanup: drop the old key so it doesn't linger in sessions
 // that loaded the previous version of this file before this fix.
-sessionStorage.removeItem("ollc_admin_sidebar_scroll");
+try {
+  sessionStorage.removeItem("ollc_admin_sidebar_scroll");
+} catch (error) {
+  // Ignore storage failures (private mode / blocked access) — this is
+  // just cleanup, not required for the page to function correctly.
+}
