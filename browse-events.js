@@ -144,44 +144,24 @@ function loadScriptJs() {
     script.src = 'script.js';
     document.body.appendChild(script);
 }
-// Mobile hamburger toggle for the off-canvas sidebar.
-// Deliberately self-contained here (not delegated to script.js): script.js
-// on this page is injected dynamically *after* auth + Firestore resolve,
-// which is well after DOMContentLoaded has already fired. If script.js's
-// toggle wiring is gated on DOMContentLoaded (as is typical), it silently
-// never runs on this page. browse-events.js, by contrast, is a normal
-// static <script type="module"> tag that always executes at page-load
-// time, so binding the toggle here guarantees it works regardless of
-// script.js's internal timing.
-(function () {
-    const toggleBtn = document.getElementById('sidebarToggle');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    if (!toggleBtn || !sidebar || !overlay) return;
-
-    function openSidebar() {
-        sidebar.classList.add('is-open');
-        overlay.classList.add('is-visible');
-        toggleBtn.setAttribute('aria-expanded', 'true');
-    }
-
-    function closeSidebar() {
-        sidebar.classList.remove('is-open');
-        overlay.classList.remove('is-visible');
-        toggleBtn.setAttribute('aria-expanded', 'false');
-    }
-
-    toggleBtn.addEventListener('click', () => {
-        if (sidebar.classList.contains('is-open')) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
-    });
-
-    overlay.addEventListener('click', closeSidebar);
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeSidebar();
-    });
-})();
+// NOTE: the mobile hamburger toggle used to be re-implemented here as a
+// self-contained IIFE, because script.js's own toggle wiring is gated on
+// DOMContentLoaded, and script.js is injected into this page dynamically
+// *after* auth + Firestore resolve — usually after DOMContentLoaded has
+// already fired, making that listener dead on arrival.
+//
+// The problem: that timing isn't a guarantee, only a common case. On a
+// fast/cached load (warm Firestore IndexedDB cache, warm HTTP cache),
+// DOMContentLoaded can still be pending when script.js's listener
+// registers — so BOTH this file's handler and script.js's handler would
+// end up bound to the same #sidebarToggle/#sidebarOverlay. script.js's
+// version sets document.body.style.overflow = 'hidden' while the drawer
+// is open; having two independent handlers racing on the same elements
+// risked that inline style getting set without a guaranteed matching
+// reset, which permanently blocks page scroll (inline styles override
+// every CSS rule, including the mobile overflow:auto fix in style.css).
+//
+// Fixed properly instead: script.js now uses the same document.readyState
+// check as renderEvents() below, so it reliably binds exactly once no
+// matter when it's injected. It's the single source of truth for the
+// drawer on every dashboard page now, so no duplicate wiring is needed here.

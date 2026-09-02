@@ -37,7 +37,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // --- Mobile sidebar toggle (User Dashboard, My Tickets, Browse Events, Profile) ---
-document.addEventListener('DOMContentLoaded', () => {
+// CHANGED: script.js can be loaded dynamically (e.g. by browse-events.js, after
+// Firestore data has already arrived), so DOMContentLoaded may already have fired
+// by the time this runs — same readyState guard used for renderEvents() below.
+// This makes script.js the single, reliable owner of the drawer's open/close
+// state (including the body scroll lock) on every page, so no other file needs
+// its own duplicate toggle wiring — a second handler on the same button risks
+// setting document.body.style.overflow = 'hidden' without a matching cleanup,
+// which permanently blocks page scroll since inline styles beat every CSS rule.
+function initSidebarToggle() {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebarOverlay');
     const openBtn = document.getElementById('sidebarToggle');
@@ -45,6 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Guard clause: only run this on pages that actually have the sidebar markup
     if (!sidebar || !overlay || !openBtn) return;   // CHANGED: removed !closeBtn from this check
+    if (openBtn.dataset.toggleBound) return; // safety net: never bind twice on the same button
+    openBtn.dataset.toggleBound = 'true';
 
     function openSidebar() {
         sidebar.classList.add('is-open');
@@ -76,7 +86,13 @@ document.addEventListener('DOMContentLoaded', () => {
             closeSidebar();
         }
     });
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSidebarToggle);
+} else {
+    initSidebarToggle();
+}
 // ============================================
 // EVENTS DATA
 // NOTE: The EVENTS array is now defined per-page (in an inline <script>
