@@ -129,7 +129,7 @@
             track.classList.toggle('features__track--collapsed');
             var collapsed = track.classList.contains('features__track--collapsed');
             viewAllBtn.classList.toggle('is-open', !collapsed);
-            viewAllBtn.innerHTML = (collapsed ? 'View all' : 'View less') +
+            viewAllBtn.innerHTML = (collapsed ? 'View less' : 'View all') +
                 ' <i class="fa-solid fa-chevron-down"></i>';
         });
     }
