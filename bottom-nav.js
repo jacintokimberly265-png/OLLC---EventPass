@@ -1,7 +1,10 @@
 // Keeps the mobile bottom tab bar's "active" highlight in sync with
 // whichever same-page section (#home / #features) is currently selected.
-// The markup hardcodes Home as active by default, so without this the
-// highlight never moves when Features (or Home again) is tapped.
+//
+// Intentionally does NOT highlight any tab on initial page load — even
+// if the URL already has a hash like #home. The highlight only appears
+// once the user actually taps a tab (or navigates via hash afterward),
+// so a fresh page load shows no tab pre-selected.
 document.addEventListener('DOMContentLoaded', function () {
     var links = document.querySelectorAll('.bottom-nav__link');
     if (!links.length) return;
@@ -13,20 +16,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function setActive(hash) {
-        var target = hash && hash !== '#' ? hash : '#home';
         links.forEach(function (link) {
             var linkHash = hashOf(link);
             if (linkHash === null) return; // links to other pages (e.g. Events) are left alone
-            link.classList.toggle('active', linkHash === target);
+            link.classList.toggle('active', linkHash === hash);
         });
     }
 
-    // Set the correct tab active on initial load (handles direct links
-    // like index.html#features, and plain index.html/#home).
-    setActive(window.location.hash);
+    function clearActive() {
+        links.forEach(function (link) {
+            link.classList.remove('active');
+        });
+    }
 
-    // Give instant feedback the moment a same-page tab is tapped, rather
-    // than waiting on the browser's hashchange/scroll timing.
+    // No tab starts active — clear anything the markup might set, and do
+    // NOT call setActive() here on load, on purpose.
+    clearActive();
+
+    // Give instant feedback the moment a same-page tab is tapped.
     links.forEach(function (link) {
         link.addEventListener('click', function () {
             var linkHash = hashOf(link);
@@ -38,8 +45,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Stay in sync if the hash changes some other way (back/forward
-    // buttons, manual URL edits, etc.).
+    // Stay in sync if the hash changes some other way after the initial
+    // load (back/forward buttons, manual URL edits, etc.) — this only
+    // fires on a CHANGE, so it still never runs on first load.
     window.addEventListener('hashchange', function () {
         setActive(window.location.hash);
     });

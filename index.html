@@ -63,9 +63,11 @@
 </header>
 
 <!-- Mobile-only bottom tab bar (app-style). Replaces the hamburger drawer
-     on small screens; hidden on tablet/desktop via CSS. -->
+     on small screens; hidden on tablet/desktop via CSS. No tab is
+     pre-highlighted on load — a tab only lights up once the user taps
+     it (see bottom-nav.js). -->
 <nav class="bottom-nav" id="bottomNav" aria-label="Primary">
-    <a href="index.html#home" class="bottom-nav__link active">
+    <a href="index.html#home" class="bottom-nav__link">
         <i class="fa-solid fa-house"></i>
         <span>Home</span>
     </a>
