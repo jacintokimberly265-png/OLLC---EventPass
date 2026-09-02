@@ -1041,6 +1041,97 @@ body.dashboard-page .events--embedded .events__card p {
     font-size: clamp(2rem, 4vw, 2.6rem);
 }
 
+/* ==================== PUBLIC EVENTS PAGE (events-public-view.html) ====================
+   This page has no fixed navbar, but the global body rule above reserves
+   80px of top padding for one on other pages — override it to 0 here so
+   the banner sits flush against the very top edge. */
+body.events-public-page {
+    padding-top: 0;
+}
+
+body.events-public-page .events {
+    padding-top: 2.5rem;
+}
+
+.events-public-back {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 16px;
+    text-decoration: none;
+    backdrop-filter: blur(6px);
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.events-public-back:hover,
+.events-public-back:focus-visible {
+    background: rgba(255, 255, 255, 0.18);
+    transform: translateX(-2px);
+}
+
+/* Banner: full-bleed image at the very top of the page, edge to edge,
+   with a bottom gradient so the dark page background it sits on top of
+   (and the fixed back button floating over it) stay readable. Height
+   steps down at tablet/mobile so it doesn't dominate small screens. */
+.events-banner {
+    position: relative;
+    width: 100%;
+    height: 320px;
+    overflow: hidden;
+    background: #02030d; /* shows while the image loads */
+}
+
+.events-banner__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.events-banner__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(2, 3, 13, 0.15) 0%, rgba(2, 3, 13, 0.35) 55%, #02030d 100%);
+}
+
+@media (max-width: 900px) {
+    .events-banner {
+        height: 240px;
+    }
+
+    body.events-public-page .events {
+        padding-top: 2.25rem;
+    }
+}
+
+@media (max-width: 600px) {
+    body.events-public-page .events {
+        padding-top: 1.75rem;
+    }
+
+    .events-public-back {
+        top: 14px;
+        left: 14px;
+        width: 38px;
+        height: 38px;
+        font-size: 14px;
+    }
+
+    .events-banner {
+        height: 190px;
+    }
+}
+
 .events__container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* Responsive columns */
@@ -4385,15 +4476,20 @@ body.dashboard-page .stat-card p { font-size: 11px; }
    / .home-events__grid--collapsed / .home-events__card--extra. */
 @media (min-width: 901px) {
     .features__track {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
         overflow: visible;
         cursor: default;
         scroll-snap-type: none;
     }
 
+    /* 3 equal columns via flex-basis (gap counted twice per row, split
+       across 3 cards) so incomplete rows (e.g. 2 leftover cards) center
+       instead of sitting left-aligned with an empty gap, which a fixed
+       3-column CSS grid would otherwise leave. */
     .feature-card {
-        flex: unset;
+        flex: 0 1 calc(33.333% - 13.333px);
     }
 
     .features__spacer {

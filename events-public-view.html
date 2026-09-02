@@ -9,61 +9,19 @@
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 </head>
 
-<!-- Scoped just to this page: gives the fixed back button room at the
-     top so it doesn't sit on top of the "Explore Events" heading. -->
-<style>
-    body.events-public-page .events {
-        padding-top: 90px;
-    }
-
-    .events-public-back {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 50;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #ffffff;
-        font-size: 16px;
-        text-decoration: none;
-        backdrop-filter: blur(6px);
-        transition: background 0.2s ease, transform 0.15s ease;
-    }
-
-    .events-public-back:hover,
-    .events-public-back:focus-visible {
-        background: rgba(255, 255, 255, 0.18);
-        transform: translateX(-2px);
-    }
-
-    @media (max-width: 600px) {
-        body.events-public-page .events {
-            padding-top: 74px;
-        }
-
-        .events-public-back {
-            top: 14px;
-            left: 14px;
-            width: 38px;
-            height: 38px;
-            font-size: 14px;
-        }
-    }
-</style>
-
-<body class="events-page events-public-page">
 
 <!-- No header/navbar on this page by design — just a back button to
      return to the homepage. -->
 <a href="index.html" class="events-public-back" aria-label="Back to home">
     <i class="fa-solid fa-arrow-left"></i>
 </a>
+
+<!-- Image banner, sits above the "Explore Events" heading. Swap the src
+     for the actual banner asset (e.g. images/events-banner.jpg). -->
+<div class="events-banner">
+    <img src="images/events-banner.jpg" alt="OLLC Events banner" class="events-banner__img">
+    <div class="events-banner__overlay"></div>
+</div>
 
 <section class="events">
     <h1>Explore Events</h1>
