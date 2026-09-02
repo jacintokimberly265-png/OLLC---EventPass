@@ -4398,7 +4398,8 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 /* ==================== FEATURES SECTION ON THE PUBLIC HOMEPAGE ====================
    Reuses the dashboard's .features/.feature-card styling as-is, scoped with
    this extra class so dashboard behavior is untouched. Sits inside the hero,
-   right below the search bar, on desktop/tablet only. */
+   right below the search bar, on all screen sizes (phone sizing below via
+   the body.home-page phone block near the end of this file). */
 .home-features {
     width: 100%;
     max-width: 900px;
@@ -4411,14 +4412,17 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 
 @media (max-width: 767px) {
     .home-features {
-        display: none;
+        margin-top: 32px;
+        max-width: 100%;
+        padding: 0 4px;
     }
 }
 
 /* ==================== ONGOING/UPCOMING EVENTS ON THE PUBLIC HOMEPAGE ====================
    Reuses the dashboard's .home-events styling as-is (already white-text/
    transparent-background, so it fits the hero's navy backdrop without
-   changes). Sits right after Features, desktop/tablet only. */
+   changes). Sits right after Features, on all screen sizes (phone sizing
+   below via the body.home-page phone block near the end of this file). */
 .home-events--public {
     width: 100%;
     max-width: 1100px;
@@ -4426,7 +4430,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 
 @media (max-width: 767px) {
     .home-events--public {
-        display: none;
+        max-width: 100%;
     }
 }
 
@@ -7157,6 +7161,86 @@ body.payment-success-page {
     }
 }
 
+/* ==================== HOME PAGE: PHONE FEATURES + EVENTS RESIZE ====================
+   Phones (<=767px) now show the Features carousel and Ongoing/Upcoming
+   Events sections too (previously hidden entirely at this width). This
+   shrinks their fonts, spacing, and card padding down further than the
+   tablet block above, so both fit comfortably on small screens instead
+   of rendering at desktop-sized text/layout. The card grid itself
+   already collapses to a single (swipeable) column below 900px via the
+   existing .home-events__grid rules, so only text/spacing needs
+   shrinking here. */
+@media screen and (max-width: 767px) {
+
+    /* ---- Features carousel ---- */
+    body.home-page .home-features {
+        margin-top: 28px;
+    }
+
+    body.home-page .features__header h2 {
+        font-size: 1.05rem;
+    }
+
+    body.home-page .features__viewall {
+        font-size: 0.78rem;
+        gap: 6px;
+    }
+
+    body.home-page .features__viewall i {
+        font-size: 0.7rem;
+    }
+
+    /* ---- Ongoing / Upcoming Events ---- */
+    body.home-page .home-events__heading {
+        font-size: 1.25rem;
+        margin-bottom: 20px;
+    }
+
+    body.home-page .home-events__subrow {
+        margin: 24px 0 14px;
+    }
+
+    body.home-page .home-events__subrow:first-of-type {
+        margin-top: 24px;
+    }
+
+    body.home-page .home-events__subheading {
+        font-size: 0.95rem;
+    }
+
+    body.home-page .home-events__viewall {
+        font-size: 0.78rem;
+        gap: 6px;
+    }
+
+    body.home-page .home-events__grid {
+        gap: 14px;
+    }
+
+    body.home-page .home-events__info {
+        padding: 12px 14px 14px;
+    }
+
+    body.home-page .home-events__title {
+        font-size: 0.95rem;
+    }
+
+    body.home-page .home-events__meta {
+        font-size: 0.78rem;
+    }
+
+    body.home-page .home-events__link {
+        font-size: 0.78rem;
+    }
+
+    body.home-page .home-events__status {
+        font-size: 0.6rem;
+        padding: 3px 9px;
+        top: 8px;
+        right: 8px;
+    }
+}
+
 /* ==================== HOME PAGE: PHONE SEARCH + SIGN UP ROW ====================
    On phones the navbar's own search box and Sign Up button are both
    hidden (search never showed below tablet width, and Sign Up used to
@@ -7203,6 +7287,19 @@ body.payment-success-page {
 
     body.home-page .hero__signup-btn {
         padding: 9px 12px;
+        font-size: 0.72rem;
+    }
+
+    body.home-page .home-events__heading {
+        font-size: 1.1rem;
+    }
+
+    body.home-page .home-events__title {
+        font-size: 0.88rem;
+    }
+
+    body.home-page .home-events__meta,
+    body.home-page .home-events__link {
         font-size: 0.72rem;
     }
 }
