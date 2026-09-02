@@ -1269,8 +1269,8 @@ textarea:focus {
 /* ============================================
    REGISTRATIONS
    NOTE: this section still contains leftover CSS from an earlier,
-   unused sidebar-based page design (.reg-sidebar/.reg-topbar/.stats/
-   .capacity-card/.ring/.nav*/etc.) — registrations.html actually uses
+  unused sidebar-based page design (.reg-sidebar/.reg-topbar/.stats/
+  .capacity-card/.ring/.nav-related/etc.) — registrations.html actually uses
    the shared .sidebar/.panel/.tag-chip chrome above instead. Left
    untouched here since it's unrelated to the posts/comments/pages/
    messages/media removal; flagging for a future pass if you want it
