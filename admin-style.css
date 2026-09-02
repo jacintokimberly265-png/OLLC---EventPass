@@ -13,7 +13,7 @@
   --border:#e6e8f5;
   --radius:16px;
   --shadow:0 1px 2px rgba(11,18,87,.04), 0 10px 30px -14px rgba(11,18,87,.16);
-  /* status colors used by calendar/comments pages — kept as-is, they don't clash with the palette */
+  /* status colors used by calendar page — kept as-is, they don't clash with the palette */
   --danger:#e0503c;
   --danger-bg:#fdeceb;
   --amber:#d9a441;
@@ -1106,170 +1106,6 @@ tbody tr:hover{background:#fafbff;}
 }
 
 /* ============================================
-   COMMENTS PAGE
-   Only the rules unique to this page are included here —
-   .admin-page/.admin-sidebar/.menu-group/.admin-content/.page-head/
-   .btn/.btn-primary/.btn-outline/.btn-danger-outline/.btn-success-outline
-   are already covered above and shared as-is.
-
-   Two real conflicts with existing rules, resolved:
-     - .search-box already means something different in the main
-       dashboard (icon overlaid on a plain input). Renamed this
-       page's version to .toolbar-search-box — update comments.html
-       to use that class instead of .search-box.
-     - .empty-state already exists for the calendar (compact). This
-       page needs a roomier one, so it's scoped to .comments-card
-       instead of redefining the base class.
-   ============================================ */
-
-.toolbar-search-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--card);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
-  padding: 9px 14px;
-  flex: 1;
-  max-width: 320px;
-}
-.toolbar-search-box i { color: var(--ink-500); font-size: 13px; }
-.toolbar-search-box input {
-  border: none;
-  outline: none;
-  font-size: 13.5px;
-  font-family: inherit;
-  width: 100%;
-  background: transparent;
-  color: var(--ink-900);
-}
-
-.filter-tabs {
-  display: flex;
-  background: var(--card);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
-  padding: 4px;
-  gap: 2px;
-}
-.filter-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  background: transparent;
-  padding: 7px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-500);
-  border-radius: 6px;
-  cursor: pointer;
-  transition: .15s ease;
-  font-family: inherit;
-}
-.filter-tabs button:hover { color: var(--ink-900); }
-.filter-tabs button.active { background: var(--crimson-600); color: #fff; }
-.filter-tabs .count {
-  font-size: 10.5px;
-  background: rgba(0,0,0,0.08);
-  padding: 1px 6px;
-  border-radius: 999px;
-}
-.filter-tabs button.active .count { background: rgba(255,255,255,0.25); }
-
-.selection-bar {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--accent-tint);
-  border: 1px solid var(--crimson-600);
-  border-radius: 10px;
-  padding: 10px 16px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--navy-900);
-}
-.selection-bar.show { display: flex; }
-.selection-bar .sb-actions { display: flex; gap: 8px; }
-
-/* Comments list */
-.comments-card {
-  background: var(--card);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-.comment-row {
-  display: flex;
-  gap: 14px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--border);
-  transition: background .12s ease;
-}
-.comment-row:last-child { border-bottom: none; }
-.comment-row:hover { background: #fafbfd; }
-.comment-row.pending { background: var(--amber-bg); }
-.comment-row.pending:hover { background: #f9edd6; }
-.comment-row.spam { opacity: .6; }
-
-.comment-select { padding-top: 3px; }
-.avatar {
-  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px;
-}
-.comment-main { flex: 1; min-width: 0; }
-.comment-head {
-  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 2px;
-}
-.comment-author { font-weight: 700; font-size: 13.5px; }
-.comment-email { font-size: 11.5px; color: var(--ink-500); }
-.comment-time { font-size: 11.5px; color: var(--ink-500); margin-left: auto; }
-.comment-body { font-size: 13.5px; color: var(--ink-900); margin: 6px 0 8px; line-height: 1.5; }
-.comment-context {
-  font-size: 11.5px;
-  color: var(--ink-500);
-  margin-bottom: 10px;
-}
-.comment-context a { color: var(--crimson-600); text-decoration: none; font-weight: 600; }
-.comment-context a:hover { text-decoration: underline; }
-
-.badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 700; margin-left: 8px;
-}
-.badge.pending { background: var(--amber-bg); color: var(--amber); }
-.badge.spam { background: var(--danger-bg); color: var(--danger); }
-
-.comment-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.reply-box { display: none; margin-top: 10px; }
-.reply-box.show { display: block; }
-.reply-box textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 13px;
-  font-family: inherit;
-  resize: vertical;
-  min-height: 70px;
-  color: var(--ink-900);
-  background: #fbfcfe;
-}
-.reply-box textarea:focus {
-  outline: none; border-color: var(--crimson-600); box-shadow: 0 0 0 3px var(--accent-tint); background: #fff;
-}
-.reply-box .reply-actions { display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end; }
-
-.comments-card .empty-state { padding: 60px 20px; }
-.comments-card .empty-state i { font-size: 30px; }
-
-@media (max-width: 780px) {
-  .comment-time { margin-left: 0; }
-}
-
-/* ============================================
    EVENTS PAGE (event cards grid)
    ============================================ */
 
@@ -1330,40 +1166,13 @@ tbody tr:hover{background:#fafbff;}
 @media (max-width: 1200px){ .event-grid{grid-template-columns:repeat(2,1fr);} }
 @media (max-width: 860px){ .event-grid{grid-template-columns:1fr;} }
 
-/* =======MEDIA PAGE — additions only===========*/
+/* ============================================
+   MEDIA PICKER — used by add-new-event.html's "Choose from Media
+   Library" modal (#mediaPickerOverlay). The standalone Media library
+   page has been removed, but this embedded picker still lives in
+   add-new-event.js and depends on the classes below.
+   ============================================ */
 
-/* Upload dropzone */
-.dropzone {
-  background: var(--card);
-  border: 2px dashed var(--border);
-  border-radius: 12px;
-  padding: 28px 20px;
-  text-align: center;
-  margin-bottom: 22px;
-  transition: border-color .15s ease, background .15s ease;
-  cursor: pointer;
-}
-.dropzone.dragover { border-color: var(--crimson-600); background: var(--accent-tint); }
-.dropzone i { font-size: 26px; color: var(--crimson-600); margin-bottom: 8px; display: block; }
-.dropzone p { font-size: 13.5px; font-weight: 600; }
-.dropzone span { font-size: 12px; color: var(--ink-500); }
-.dropzone input[type="file"] { display: none; }
-
-.toolbar-right { display: flex; gap: 10px; align-items: center; }
-
-/* Solid danger button — your shared file only had .btn-danger-outline */
-.btn-danger { background: var(--danger); color: #fff; }
-.btn-danger:hover { background: #c9432f; }
-
-/* Grid/list view toggle */
-.view-toggle { display: flex; background: var(--card); border-radius: 8px; box-shadow: var(--shadow); padding: 4px; gap: 2px; }
-.view-toggle button {
-  width: 32px; height: 30px; border: none; background: transparent; border-radius: 6px;
-  color: var(--ink-500); cursor: pointer; display: flex; align-items: center; justify-content: center;
-}
-.view-toggle button.active { background: var(--accent-tint); color: var(--crimson-600); }
-
-/* Grid view */
 .media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -1379,58 +1188,15 @@ tbody tr:hover{background:#fafbff;}
   transition: transform .1s ease, box-shadow .15s ease;
 }
 .media-card:hover { box-shadow: 0 4px 14px rgba(20,30,50,0.12); }
-.media-card.selected { outline: 2px solid var(--crimson-600); outline-offset: -2px; }
 .media-thumb {
   height: 110px;
   display: flex; align-items: center; justify-content: center;
   font-size: 30px; color: #fff;
 }
-.media-check {
-  position: absolute; top: 8px; left: 8px;
-  width: 20px; height: 20px;
-  border-radius: 5px;
-  background: rgba(255,255,255,0.9);
-  border: 1.5px solid var(--border);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11px; color: var(--crimson-600);
-}
-.media-card.selected .media-check { background: var(--crimson-600); color: #fff; border-color: var(--crimson-600); }
 .media-info { padding: 10px 12px; }
 .media-name { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-meta { font-size: 11px; color: var(--ink-500); margin-top: 2px; }
 
-/* List view */
-.media-list { display: none; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
-.media-list.show { display: block; }
-.media-grid.hide { display: none; }
-.list-thumb {
-  width: 34px; height: 34px; border-radius: 6px;
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 13px;
-}
-.list-name-cell { display: flex; align-items: center; gap: 12px; }
-
-/* Small transparent action icon — renamed from .icon-btn to avoid the
-   topbar .icon-btn already defined elsewhere in admin-styles.css */
-.media-icon-btn {
-  width: 30px; height: 30px; border: none; border-radius: 7px; background: transparent;
-  color: var(--ink-500); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-  transition: background .15s ease, color .15s ease;
-}
-.media-icon-btn:hover { background: var(--accent-tint); color: var(--crimson-600); }
-.media-icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); }
-
-/* Roomier empty-state, scoped to media views only — the bare .empty-state
-   in admin-styles.css is the compact calendar version (24px padding);
-   this keeps that untouched and only applies here. */
-.media-grid .empty-state,
-.media-list .empty-state {
-  text-align: center; padding: 60px 20px; color: var(--ink-500);
-}
-.media-grid .empty-state i,
-.media-list .empty-state i { font-size: 30px; display: block; margin-bottom: 10px; color: #c3cbd6; }
-
-/* Detail modal */
+/* Modal shell — also used by the media picker above */
 .modal-overlay {
   display: none;
   position: fixed; inset: 0;
@@ -1446,11 +1212,6 @@ tbody tr:hover{background:#fafbff;}
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(20,30,50,0.25);
 }
-.modal-preview {
-  height: 200px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 50px; color: #fff;
-}
 .modal-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 18px 22px; border-bottom: 1px solid var(--border);
@@ -1463,72 +1224,23 @@ tbody tr:hover{background:#fafbff;}
 .modal-body .row:last-child { border-bottom: none; }
 .modal-body .row span:first-child { color: var(--ink-500); }
 .modal-body .row span:last-child { font-weight: 600; }
-.modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--border); }
+
+/* Small transparent action icon — also used by settings.html's
+   "edit name" pencil button (#nameEditBtn). */
+.media-icon-btn {
+  width: 30px; height: 30px; border: none; border-radius: 7px; background: transparent;
+  color: var(--ink-500); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  transition: background .15s ease, color .15s ease;
+}
+.media-icon-btn:hover { background: var(--accent-tint); color: var(--crimson-600); }
 
 @media (max-width: 780px) {
   .media-list { overflow-x: auto; }
 }
 
-/* ============================================
-   PAGES 
-   ============================================ */
-
-.media-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
-.media-icon-btn:disabled:hover { background: transparent; color: var(--ink-500); }
-
-/* Table wrapper card */
-.table-card {
-  background: var(--card);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.page-title-cell { display: flex; align-items: center; gap: 10px; }
-.page-icon {
-  width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px;
-}
-.page-title { font-weight: 700; }
-.child-indent { padding-left: 22px; color: var(--ink-500); font-size: 12px; }
-
-.slug {
-  font-family: 'Cascadia Code', Consolas, monospace;
-  font-size: 12px;
-  color: var(--crimson-600);
-  background: var(--accent-tint);
-  padding: 2px 8px;
-  border-radius: 5px;
-}
-
-.home-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--amber);
-  background: var(--amber-bg);
-  padding: 2px 7px;
-  border-radius: 999px;
-  margin-left: 8px;
-}
-
-/* Right-align action icons only inside table cards, so the dashboard's
-   existing bare .row-actions (left-aligned) is untouched */
-.table-card .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
-
-.empty-row td { text-align: center; padding: 48px 20px; color: var(--ink-500); }
-.empty-row i { font-size: 26px; display: block; margin-bottom: 10px; color: #c3cbd6; }
-
-/* Wider modal variant, for forms (vs the 480px media preview modal) */
-.modal-lg { max-width: 560px; max-height: 90vh; overflow-y: auto; }
-
 /* Generic form fields — reusable by any future modal/form page */
-.form-group { display: flex; flex-direction: column; gap: 6px; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-label { font-size: 12.5px; font-weight: 700; color: var(--ink-900); }
-.hint { font-size: 11.5px; color: var(--ink-500); font-weight: 400; }
+label{ font-size:12.5px; font-weight:700; color:var(--ink-900); }
+.hint{ font-size:11.5px; color:var(--ink-500); font-weight:400; }
 input[type="text"], select {
   padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
   font-size: 13.5px; font-family: inherit; color: var(--ink-900); background: #fbfcfe;
@@ -1536,62 +1248,6 @@ input[type="text"], select {
 input:focus, select:focus {
   outline: none; border-color: var(--crimson-600); box-shadow: 0 0 0 3px var(--accent-tint); background: #fff;
 }
-
-@media (max-width: 780px) {
-  .table-card { overflow-x: auto; }
-  table { min-width: 620px; }
-  .form-row { grid-template-columns: 1fr; }
-}
-
-/* ============================================
-   POSTS
-   ============================================ */
-
-.stat-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 22px;
-}
-.stat-card-sm {
-  background: var(--card);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.stat-icon-sm {
-  width: 42px; height: 42px;
-  border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 16px;
-  flex-shrink: 0;
-}
-.stat-icon-sm.blue { background: var(--accent-tint); color: var(--crimson-600); }
-.stat-icon-sm.green { background: var(--green-bg); color: var(--green); }
-.stat-icon-sm.amber { background: var(--amber-bg); color: var(--amber); }
-.stat-icon-sm.gray { background: #eef1f5; color: var(--ink-500); }
-.stat-value { font-size: 20px; font-weight: 700; line-height: 1.1; }
-.stat-label { font-size: 12px; color: var(--ink-500); margin-top: 2px; }
-
-/* Third status state, alongside the existing .status-live / .status-draft */
-.status-pill.status-scheduled { background: var(--amber-bg); color: var(--amber); }
-.status-pill.status-scheduled::before { background: var(--amber); }
-
-.post-title-cell { display: flex; align-items: center; gap: 12px; }
-.post-thumb {
-  width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;
-}
-.post-title { font-weight: 700; }
-.post-excerpt {
-  font-size: 12px; color: var(--ink-500); margin-top: 2px;
-  max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-/* Pages-additions only styled input/select — textarea needed here too */
 textarea {
   padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
   font-size: 13.5px; font-family: inherit; color: var(--ink-900); background: #fbfcfe;
@@ -1601,15 +1257,24 @@ textarea:focus {
   outline: none; border-color: var(--crimson-600); box-shadow: 0 0 0 3px var(--accent-tint); background: #fff;
 }
 
-@media (max-width: 1000px) {
-  .stat-row { grid-template-columns: repeat(2, 1fr); }
-}
+/* Shared empty-state row for admin tables — used by payment-history-admin.js
+   and registrations.js (`<tr class="empty-row"><td colspan="...">`). */
+.empty-row td { text-align: center; padding: 48px 20px; color: var(--ink-500); }
+.empty-row i { font-size: 26px; display: block; margin-bottom: 10px; color: #c3cbd6; }
+
 @media (max-width: 780px) {
   table { min-width: 640px; }
 }
 
 /* ============================================
-   REGISTRATIONS 
+   REGISTRATIONS
+   NOTE: this section still contains leftover CSS from an earlier,
+   unused sidebar-based page design (.reg-sidebar/.reg-topbar/.stats/
+   .capacity-card/.ring/.nav*/etc.) — registrations.html actually uses
+   the shared .sidebar/.panel/.tag-chip chrome above instead. Left
+   untouched here since it's unrelated to the posts/comments/pages/
+   messages/media removal; flagging for a future pass if you want it
+   cleaned up too.
    ============================================ */
 
 body.reg-page {
@@ -1747,13 +1412,6 @@ body.reg-page {
   cursor: pointer; font-family: inherit;
 }
 .pill.active { background: var(--navy-900); color: #fff; border-color: var(--navy-900); }
-
-/* Checkbox + right-aligned actions columns, scoped so it only
-   applies to tables that opt in (doesn't affect posts/pages tables) */
-.table-card.has-checkbox-col th:first-child { padding-left: 28px; width: 40px; }
-.table-card.has-checkbox-col th:last-child { text-align: right; padding-right: 28px; }
-.table-card.has-checkbox-col td:first-child { padding-left: 28px; }
-.table-card.has-checkbox-col td:last-child { text-align: right; padding-right: 28px; }
 
 .student { display: flex; align-items: center; gap: 10px; }
 .student-avatar {
@@ -2103,98 +1761,12 @@ body.reg-page {
 }
 .field.has-error .field-error{ display:block; }
 
-/*---------------Messages-----------------*/
+/* ============================================
+   SHARED TICKET/PAYMENT STATUS BADGE
+   Used by tickets.js (.badge.valid/.used/.voided) and
+   payment-history-admin.js (same classes, different labels).
+   ============================================ */
 
-.inbox-container {
-  display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 20px;
-  height: calc(100vh - 180px);
-  min-height: 520px;
-}
-
-/* ---------------------------------------------------------------------
-   LEFT — thread list
---------------------------------------------------------------------- */
-.inbox-list {
-  background: #fff;
-  border: 1px solid #e4e6ee;
-  border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-  overflow-y: auto;
-  padding: 8px;
-  position: relative;
-}
-
-/* A header row so the panel reads as its own box, matching the bold
-   section headers used elsewhere ("Manage Events", "Recent Activity", etc). */
-.inbox-list::before {
-  content: "Inbox";
-  display: block;
-  position: sticky;
-  top: 0;
-  background: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  color: #0b1257;
-  padding: 12px 12px 14px;
-  margin: -8px -8px 4px;
-  border-bottom: 1px solid #eef0f5;
-  z-index: 1;
-}
-
-.inbox-row {
-  padding: 14px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-  margin-bottom: 2px;
-  border: 1px solid transparent;
-}
-
-.inbox-row:hover {
-  background: #f6f7fb;
-}
-
-.inbox-row--active {
-  background: #fdecf3;
-  border-color: #f6c7da;
-}
-
-.inbox-row--active .inbox-row__name {
-  color: #e30b5c;
-}
-
-.inbox-row__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.inbox-row__name {
-  font-weight: 600;
-  font-size: 14px;
-  color: #1a1a2e;
-}
-
-.inbox-row__subject {
-  font-size: 13px;
-  color: #333;
-  margin-bottom: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inbox-row__email {
-  font-size: 12px;
-  color: #888;
-}
-
-/* Status badge — reused visual language: open (needs reply) = red/danger,
-   replied = green/success, anything else = neutral amber. */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -2236,127 +1808,9 @@ body.reg-page {
   font-size: 14px;
 }
 
-/* ---------------------------------------------------------------------
-   RIGHT — conversation panel
---------------------------------------------------------------------- */
-.conversation-panel {
-  background: #fff;
-  border: 1px solid #e4e6ee;
-  border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.conversation__placeholder {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: #9aa0b4;
-  text-align: center;
-  padding: 40px;
-}
-
-.conversation__placeholder i {
-  font-size: 44px;
-  color: #c3c7d6;
-}
-
-.conversation__placeholder p {
-  font-size: 14px;
-  font-weight: 500;
-  margin: 0;
-}
-
-.conversation__header {
-  padding: 20px 24px;
-  border-bottom: 1px solid #eee;
-}
-
-.conversation__header h3 {
-  margin: 0 0 4px;
-  font-size: 17px;
-  color: #1a1a2e;
-}
-
-.conversation__header p {
-  margin: 0;
-  font-size: 13px;
-  color: #888;
-}
-
-.conversation__messages {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.conversation__bubble {
-  max-width: 70%;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.conversation__bubble p {
-  margin: 0;
-}
-
-.conversation__bubble--user {
-  align-self: flex-start;
-  background: #f1f2f6;
-  color: #1a1a2e;
-  border-bottom-left-radius: 4px;
-}
-
-.conversation__bubble--admin {
-  align-self: flex-end;
-  background: #e30b5c;
-  color: #fff;
-  border-bottom-right-radius: 4px;
-}
-
-.conversation__reply {
-  display: flex;
-  gap: 10px;
-  align-items: flex-end;
-  padding: 16px 20px;
-  border-top: 1px solid #eee;
-}
-
-.conversation__reply textarea {
-  flex: 1;
-  resize: none;
-  min-height: 44px;
-  max-height: 140px;
-  padding: 10px 14px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.conversation__reply textarea:focus {
-  outline: none;
-  border-color: #e30b5c;
-}
-
-.conversation__reply .primary-btn {
-  white-space: nowrap;
-}
-
- /* topbar-notifications.css
-   Styles for the dynamic bell + messages icons in every admin page's
-   topbar. Link this after admin-style.css. */
+/* topbar-notifications.css
+   Styles for the notifications bell in every admin page's topbar.
+   Link this after admin-style.css. */
 
 .topbar__notif-wrap {
   position: relative;
@@ -2415,17 +1869,6 @@ body.reg-page {
   font-weight: 700;
   font-size: 14px;
   color: #0b1257;
-}
-
-.topbar-dropdown__viewall {
-  font-size: 12px;
-  font-weight: 600;
-  color: #e30b5c;
-  text-decoration: none;
-}
-
-.topbar-dropdown__viewall:hover {
-  text-decoration: underline;
 }
 
 .topbar-dropdown__list {
