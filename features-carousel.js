@@ -108,8 +108,21 @@
         updateUI();
     });
 
-    updateSpacer();
-    updateUI();
+    // ---- Initial layout ----
+    // Run once immediately (covers the common case), and again after the
+    // full page load (covers late-loading fonts/icons — e.g. Font Awesome —
+    // that can shift the measured card width after the first pass, and
+    // guards against the browser restoring a non-zero scrollLeft on this
+    // track from a previous visit/reload, which otherwise desyncs the
+    // active dot from where the carousel visually starts).
+    function initLayout() {
+        track.scrollLeft = 0;
+        updateSpacer();
+        updateUI();
+    }
+
+    initLayout();
+    window.addEventListener('load', initLayout);
 
     // ---- Desktop: collapsible grid with a "View all" toggle ----
     // CSS only applies this visually above 900px (see .features__track--
