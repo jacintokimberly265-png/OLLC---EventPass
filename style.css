@@ -1015,6 +1015,18 @@ body.home-page .navbar__btn.desktop {
     background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     padding: 2rem 2rem 4rem;
     color: #fff;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    width: 100%;
+    /* Overrides the legacy .events rule above (min-height: calc(100vh -
+       220px)), which isn't reset here otherwise since this selector
+       doesn't redeclare min-height — that stray value was forcing this
+       section to a minimum viewport-relative height on top of its
+       actual (often taller) card content, adding unwanted extra scroll
+       space below the last card. browse-events.html already resets this
+       via .events--embedded; events-public-view.html uses plain .events
+       and needs the same reset. */
+    min-height: auto;
 }
 
 body.dashboard-page .events--embedded {
@@ -1147,6 +1159,9 @@ body.events-public-page .events {
     gap: 2rem;
     max-width: 1200px;
     margin: 0 auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .events__card {
@@ -1159,6 +1174,8 @@ body.events-public-page .events {
     padding: 16px 16px 0;
     flex: 1 1 300px;
     max-width: 360px;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .events__img-wrap {
@@ -1206,11 +1223,14 @@ body.dashboard-page .events__img {
     align-items: baseline;
     gap: 12px;
     margin-bottom: 0.5rem;
+    min-width: 0;
 }
 
 .events__info h3 {
     font-size: 1.1rem;
     margin: 0;
+    min-width: 0;
+    overflow-wrap: break-word;
 }
 
 .events__price {
