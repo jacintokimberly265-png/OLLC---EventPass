@@ -4168,6 +4168,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 .feature-card h3 {
     margin: 0 0 8px;
     font-size: 16px;
+    color: #1a1a1a;
 }
 
 .feature-card p {
