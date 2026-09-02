@@ -12,24 +12,36 @@ const eventContainer = document.getElementById('eventContainer');
 
 let currentEventId = null; // kept in scope so the Register button handler can read it
 
+// This page is public — anyone can view event details without being
+// signed in (firestore.rules already allows public read on /events).
+// Only the Buy Ticket action (handleRegisterClick, below) requires an
+// account; a guest who clicks it gets a warning instead of the page
+// being blocked outright. The sidebar is already hidden entirely on
+// this page via the event-details-embedded CSS, so there's no
+// dashboard chrome to adjust for guests — the only thing that differs
+// is where the "back" link goes.
+let isSignedIn = false;
+
 onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-        window.location.href = "login.html";
-        return;
-    }
+    isSignedIn = !!user;
 
-    // Load user profile info for the sidebar
-    try {
-        const userSnap = await getDoc(doc(db, "users", user.uid));
-        if (userSnap.exists()) {
-            const userData = userSnap.data();
-            sidebarName.textContent = userData.name || user.email || "User";
-            setAvatarDisplay(sidebarAvatar, userData.name, userData.avatar);
+    if (user) {
+        // Load user profile info for the sidebar. The sidebar itself is
+        // hidden via CSS on this page, but keep this in sync in case
+        // that ever changes.
+        try {
+            const userSnap = await getDoc(doc(db, "users", user.uid));
+            if (userSnap.exists()) {
+                const userData = userSnap.data();
+                sidebarName.textContent = userData.name || user.email || "User";
+                setAvatarDisplay(sidebarAvatar, userData.name, userData.avatar);
+            }
+        } catch (err) {
+            console.error("Failed to load user profile:", err);
         }
-    } catch (err) {
-        console.error("Failed to load user profile:", err);
     }
 
+    // Always load the event, signed in or not — this page is public.
     await loadEvent();
 });
 
@@ -46,7 +58,7 @@ async function loadEvent() {
         const eventSnap = await getDoc(doc(db, "events", eventId));
 
         if (!eventSnap.exists()) {
-            showError('Event not found. <a href="browse-events.html">Back to events</a>');
+            showError(`Event not found. <a href="${backLinkHref()}">Back to events</a>`);
             return;
         }
 
@@ -55,6 +67,14 @@ async function loadEvent() {
         console.error("Failed to load event:", err);
         showError("Something went wrong loading this event. Please try again later.");
     }
+}
+
+// Signed-in users came from the dashboard's Browse Events page and
+// should go back there; guests came from the public events-public-view
+// page (or a direct/shared link) and don't have access to the
+// login-gated dashboard, so they go back to the public list instead.
+function backLinkHref() {
+    return isSignedIn ? 'browse-events.html' : 'events-public-view.html';
 }
 
 function formatEventDate(timestamp) {
@@ -81,7 +101,7 @@ function renderEvent(eventId, event) {
     const priceDisplay = hasPrice ? `₱${Number(event.price).toFixed(2)}` : 'Free';
 
     eventContainer.innerHTML = `
-        <a href="browse-events.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
+        <a href="${backLinkHref()}" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
         <div class="event-hero" style="background-image: url('${escapeHtml(event.image || '')}');" aria-label="Event details">
            <div class="event-hero__overlay"></div>
            <div class="event-hero__fold"></div>
@@ -110,7 +130,13 @@ async function handleRegisterClick() {
     const user = auth.currentUser;
 
     if (!user) {
-        window.location.href = "login.html";
+        // Guest tried to buy — warn them instead of silently blocking the
+        // page. They dismiss the alert, then land on signup.html with a
+        // redirect back to this exact event (harmless no-op if
+        // signup.html doesn't read/use that param).
+        alert('You need to sign up or log in first to buy a ticket.');
+        const backTo = window.location.pathname + window.location.search;
+        window.location.href = `signup.html?redirect=${encodeURIComponent(backTo)}`;
         return;
     }
 
@@ -169,7 +195,7 @@ async function handleRegisterClick() {
 
 function showError(message) {
     eventContainer.innerHTML = `
-        <a href="browse-events.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
+        <a href="${backLinkHref()}" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
         <p style="padding: 24px 0;">${message}</p>
     `;
 }
