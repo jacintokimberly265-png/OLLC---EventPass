@@ -40,16 +40,16 @@ module.exports = async (req, res) => {
     }
 
     try {
-        // CHANGED: accept either ?q= or ?search= so this endpoint works
-        // no matter which param name the calling frontend script uses
-        // (script.js's Enter-key handler currently sets `search`, while
-        // this endpoint originally only read `q`).
         const rawSearch = req.query.q || req.query.search || '';
         const search = rawSearch.trim().toLowerCase();
 
+        // FIXED: Firestore field is "createdAt" (camelCase), not
+        // "created_at" — orderBy() silently drops any document missing
+        // the exact field it's given, so the old snake_case name was
+        // excluding every event from the result set.
         const snapshot = await db
             .collection('events')
-            .orderBy('created_at', 'desc')
+            .orderBy('createdAt', 'desc')
             .limit(50)
             .get();
 
@@ -61,7 +61,8 @@ module.exports = async (req, res) => {
                 description: data.description,
                 image: data.image,
                 status: data.status,
-                date: data.event_date,
+                // FIXED: Firestore field is "eventDate", not "event_date".
+                date: data.eventDate,
                 venue: data.venue,
             };
         });
