@@ -4050,8 +4050,8 @@ body.event-details-page .nav-back {
         justify-content: space-around;
         position: fixed;
         left: 0;
-        right: 0;
-        width: 100%;
+        right: auto;
+        width: 100vw;
         max-width: 100vw;
         bottom: 0;
         height: 64px;
@@ -4088,6 +4088,23 @@ body.event-details-page .nav-back {
     .bottom-nav__link:focus,
     .bottom-nav__link.active {
         color: #007bff;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    html,
+    body.home-page {
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: clip;
+    }
+
+    body.home-page .page-wrapper,
+    body.home-page main,
+    body.home-page .hero {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
     }
 }
 
