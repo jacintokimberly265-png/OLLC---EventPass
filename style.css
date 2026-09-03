@@ -503,21 +503,6 @@ body.home-page {
     right: -150px;
 }
 
-html { height: 100%; overflow-y: auto; }
-/* FIX: body must NOT also be an auto-overflow scroll container — with
-   overflow-x:hidden already forcing html's overflow-y to auto (see the
-   global reset above), giving body its own explicit overflow-y:auto
-   here stacked two independently-scrollable auto-overflow boxes inside
-   each other (html, then body). On mobile touch browsers the touch
-   gesture gets captured by whichever box the finger lands in and does
-   NOT bubble to the other, so the page can look/feel completely frozen
-   even though it scrolls fine with a mouse wheel on desktop. This is
-   the exact bug already diagnosed and fixed for body.dashboard-page
-   (see that class's mobile override further down) — home-page and
-   events-public-page never had an equivalent override, so they
-   inherited this broken generic rule. html is now the single scroll
-   owner; body just flows naturally underneath it. */
-body { overflow-y: visible; height: auto; }
 
 /* Push footer to the bottom of short pages using a flex column layout */
 body {
@@ -2701,7 +2686,7 @@ body.ollie-page-body {
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    background-attachment: scroll;
+    background-attachment: fixed;
     min-height: 100vh;
 }
 
