@@ -4069,6 +4069,32 @@ body.event-details-page .nav-back {
    no hamburger), but the row is heavily optimized so nothing gets squeezed,
    overlapped, or clipped out of view at the narrower tablet width. */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
+    html:has(body.home-page) {
+        height: auto;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.65) rgba(255, 255, 255, 0.12);
+    }
+
+    html:has(body.home-page)::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    html:has(body.home-page)::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    html:has(body.home-page)::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.65);
+        border-radius: 999px;
+    }
+
+    body.home-page {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: visible;
+    }
+
     .navbar {
         height: 70px; /* Reduce navbar height slightly on tablet */
     }
