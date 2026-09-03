@@ -23,6 +23,19 @@
 <link rel="icon" type="image/png" href="/images/logo-cropped.png">
 </head>
 <body>
+<script>
+  (function () {
+    try {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    } catch (error) {}
+    try {
+      sessionStorage.removeItem('admin_sidebar_scroll_' + window.location.pathname);
+    } catch (error) {}
+    try {
+      window.scrollTo(0, 0);
+    } catch (error) {}
+  })();
+</script>
 
 <div class="layout">
 
@@ -107,12 +120,8 @@
 
     var pageName = window.location.pathname.split('/').pop() || '';
     if (pageName === 'attendance.html' || pageName === 'people-admin.html' || pageName === 'settings.html') {
-      try {
-        sessionStorage.removeItem("admin_sidebar_scroll_" + window.location.pathname);
-      } catch (error) {
-        // Ignore storage failures; the page just stays at the natural top.
-      }
-      sidebarEl.scrollTop = 0;
+      var bottomScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+      sidebarEl.scrollTop = bottomScroll;
       return;
     }
 
