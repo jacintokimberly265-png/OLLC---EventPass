@@ -20,6 +20,7 @@
 
 html, body {
     overscroll-behavior-y: none;
+    overscroll-behavior-x: none;
     height: 100%;
     background-color: #02062a;
     max-width: 100%;
@@ -4038,6 +4039,8 @@ body.event-details-page .nav-back {
    where the full navbar row is used instead. */
 .bottom-nav {
     display: none;
+    transform: translateZ(0);   /* forces its own compositing layer so it isn't dragged as part of the page's bounce layer */
+    overscroll-behavior: none;
 }
 
 @media screen and (max-width: 767px) {
@@ -4413,6 +4416,8 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     /* hide scrollbar visually while keeping it scrollable/swipeable */
     scrollbar-width: none;
     -ms-overflow-style: none;
+    overscroll-behavior-x: contain;   /* ADD */
+    touch-action: pan-y;
 }
 
 .features__track.is-dragging {
@@ -5021,6 +5026,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     .home-events__grid.swiper {
         overflow: hidden;
         padding: 20px 0 36px;
+        overscroll-behavior-x: contain;   /* ADD */
     }
 
     @media (max-width: 900px) {
