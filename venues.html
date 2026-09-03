@@ -96,7 +96,7 @@
       </div>
     </div>
 
-     <script>
+      <script>
       (function () {
         // Runs synchronously right after the sidebar markup — before first
         // paint — so scrollTop can be set directly with no rAF delay and
@@ -118,7 +118,12 @@
         if (Number.isNaN(scrollPos) || scrollPos < 0) return;
 
         var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
-        if (scrollPos > maxScroll) return;
+        // Clamp instead of aborting: if this page's content is now shorter
+        // than it was when scrollPos was saved (e.g. after removing sidebar
+        // links), scrolling to the new bottom is correct — snapping back to
+        // the very top (the old "give up and leave at 0" behavior) is what
+        // read as an unwanted jump.
+        if (scrollPos > maxScroll) scrollPos = maxScroll;
         sidebarEl.scrollTop = scrollPos;
       })();
     </script>
