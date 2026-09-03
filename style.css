@@ -1336,7 +1336,7 @@ body.profile-page {
 }
 
 .profile { 
-  padding: 0 0 90px; /* top padding removed so the card starts at the very top edge */
+  padding: 0; /* top padding removed so the card starts at the very top edge */
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
