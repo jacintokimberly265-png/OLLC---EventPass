@@ -7412,9 +7412,35 @@ body.payment-success-page {
     }
 
     body.home-page .home-events__grid {
-        grid-template-columns: repeat(2, minmax(0, 280px));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         justify-content: center;
-        gap: 16px;
+        gap: 12px;
+    }
+
+    body.home-page .home-events__image {
+        aspect-ratio: 16 / 8;
+    }
+
+    body.home-page .home-events__info {
+        padding: 10px 12px 12px;
+    }
+
+    body.home-page .home-events__title {
+        font-size: 0.9rem;
+        margin-bottom: 3px;
+    }
+
+    body.home-page .home-events__meta {
+        font-size: 0.72rem;
+        gap: 5px;
+    }
+
+    body.home-page .home-events__grid.swiper {
+        padding-bottom: 44px;
+    }
+
+    body.home-page .home-events__grid.swiper .swiper-slide {
+        width: 52%;
     }
 
     body.home-page .home-events__info {
