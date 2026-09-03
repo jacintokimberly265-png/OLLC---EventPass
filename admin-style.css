@@ -163,6 +163,8 @@ button{font-family:inherit;}
   top:0;
   height:100vh;
   flex-shrink:0;
+  overflow:visible;
+  min-height:0;
 }
 
 .sidebar__brand{
@@ -225,7 +227,7 @@ button{font-family:inherit;}
   display:block;
 }
 
-.sidebar__scroll{flex:1; overflow-y:auto; padding-right:2px; overflow-anchor:none; scroll-behavior:auto;}
+.sidebar__scroll{flex:1; overflow-y:auto; padding-right:2px; overflow-anchor:none; scroll-behavior:auto; min-height:0;}
 
 .sidebar__label{
   color:#5a629a;
