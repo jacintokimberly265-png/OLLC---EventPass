@@ -4113,6 +4113,11 @@ body.event-details-page .nav-back {
    no hamburger), but the row is heavily optimized so nothing gets squeezed,
    overlapped, or clipped out of view at the narrower tablet width. */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
+    body.home-page {
+        min-height: 100vh;
+        background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
+    }
+
     body.home-page .page-wrapper,
     body.home-page main,
     body.home-page .hero {
@@ -4121,8 +4126,26 @@ body.event-details-page .nav-back {
         min-width: 0;
     }
 
+    body.home-page .page-wrapper {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    body.home-page main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
     body.home-page .hero {
+        flex: 1;
         min-height: calc(100dvh - 70px);
+    }
+
+    body.home-page .footer {
+        width: 100vw;
+        margin-top: auto;
     }
 
     .navbar {
