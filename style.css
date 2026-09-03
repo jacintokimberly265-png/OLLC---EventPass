@@ -482,9 +482,15 @@ body.home-page {
 .page-wrapper {
     position: relative;
     width: 100%;
-    /* FIX: Allow vertical scrolling, only hide horizontal overflow */
-    overflow-x: hidden; 
-    overflow-y: visible; 
+    /* FIX: html is the single scroll owner (see the html/body rule
+       further down this file) — page-wrapper must stay fully visible
+       on both axes, not just overflow-y, or the overflow-x:hidden +
+       overflow-y:visible pairing gets silently converted by the
+       browser into overflow-y:auto, making page-wrapper its own scroll
+       container nested inside html and re-introducing the same
+       touch-scroll-capture bug. html already clips horizontal overflow
+       at the outer level, so nothing leaks sideways without this. */
+    overflow: visible;
 }
 
 /* Base style for watermarks */
@@ -503,6 +509,31 @@ body.home-page {
     right: -150px;
 }
 
+html { height: 100%; overflow-y: auto; }
+/* FIX: body must NOT also be an auto-overflow scroll container — with
+   overflow-x:hidden already forcing html's overflow-y to auto (see the
+   global reset above), giving body its own explicit overflow-y:auto
+   here stacked two independently-scrollable auto-overflow boxes inside
+   each other (html, then body). On mobile touch browsers the touch
+   gesture gets captured by whichever box the finger lands in and does
+   NOT bubble to the other, so the page can look/feel completely frozen
+   even though it scrolls fine with a mouse wheel on desktop. This is
+   the exact bug already diagnosed and fixed for body.dashboard-page
+   (see that class's mobile override further down) — home-page and
+   events-public-page never had an equivalent override, so they
+   inherited this broken generic rule. html is now the single scroll
+   owner; body just flows naturally underneath it.
+
+   GOTCHA: body still has overflow-x:hidden set earlier in this file.
+   Per the CSS overflow spec, pairing overflow-x:hidden with
+   overflow-y:visible on the SAME element makes the browser silently
+   convert that "visible" back into "auto" as the used value — so just
+   setting overflow-y:visible here is NOT enough on its own, body would
+   still secretly be a scroll container. Setting overflow-x:visible too
+   (neither axis left non-visible) is what actually stops that
+   conversion. html's own overflow-x:hidden still clips any horizontal
+   overflow at the outer level, so nothing leaks sideways. */
+body { overflow: visible; height: auto; }
 
 /* Push footer to the bottom of short pages using a flex column layout */
 body {
@@ -1104,15 +1135,8 @@ body.events-public-page .events {
 .events-banner__img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: center top;
+    object-fit: cover;
     display: block;
-}
-
-@media (min-width: 768px) {
-    .events-banner__img {
-        object-fit: cover;
-    }
 }
 
 .events-banner__overlay {
@@ -1128,12 +1152,6 @@ body.events-public-page .events {
 
     body.events-public-page .events {
         padding-top: 2.25rem;
-    }
-}
-
-@media (min-width: 768px) and (max-width: 1024px) {
-    .events__container {
-        justify-content: flex-start;
     }
 }
 
@@ -2701,9 +2719,7 @@ body.ollie-page-body {
     background-repeat: no-repeat;
     background-attachment: fixed;
     min-height: 100vh;
-    
 }
-
 
 .signup__wrapper {
     display: flex;
@@ -4071,32 +4087,6 @@ body.event-details-page .nav-back {
    no hamburger), but the row is heavily optimized so nothing gets squeezed,
    overlapped, or clipped out of view at the narrower tablet width. */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
-    html:has(body.home-page) {
-        height: auto;
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.65) rgba(255, 255, 255, 0.12);
-    }
-
-    html:has(body.home-page)::-webkit-scrollbar {
-        width: 8px;
-    }
-
-    html:has(body.home-page)::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.12);
-    }
-
-    html:has(body.home-page)::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.65);
-        border-radius: 999px;
-    }
-
-    body.home-page {
-        height: auto;
-        min-height: 100vh;
-        overflow-y: visible;
-    }
-
     .navbar {
         height: 70px; /* Reduce navbar height slightly on tablet */
     }
@@ -4253,20 +4243,22 @@ body.event-details-page .nav-back {
        trigger for touch-scroll getting captured by the inner element and
        never reaching the outer one on real mobile browsers — the page
        LOOKS unscrollable even though the CSS numbers check out in
-       DevTools. events-public-view.html never had this problem because
-       it only ever lets <html> scroll. Matching that here: body just
-       flows naturally (visible) and <html> is the single scroll owner. */
+       DevTools. Matching that here: body just flows naturally (visible)
+       and <html> is the single scroll owner.
+
+       GOTCHA (found later): this used to also set overflow-x:hidden
+       here alongside overflow:visible. Per the CSS overflow spec,
+       pairing overflow-x:hidden with overflow-y:visible on the SAME
+       element makes the browser silently convert that "visible" back
+       into "auto" as the used value — so body was still secretly a
+       scroll container the whole time, despite this comment's intent.
+       Dropping the overflow-x:hidden here (html already clips
+       horizontal overflow at the outer level, so nothing leaks
+       sideways) is what actually makes body stop scrolling. */
     body.dashboard-page {
         height: auto;
         min-height: 100vh;
         overflow: visible;
-        overflow-x: clip;
-    }
-
-    html {
-        height: auto;
-        overflow-y: auto;
-        overflow-x: clip;
     }
 
     body.dashboard-page .dashboard__content {
@@ -4278,7 +4270,6 @@ body.event-details-page .nav-back {
         body.dashboard-page .dashboard__container {
         height: auto;
         min-height: 100vh;
-        overflow-x: clip;
     }
 
     /* --- Sidebar becomes an off-canvas drawer --- */
@@ -4522,50 +4513,6 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     }
     .feature-card p {
         font-size: 11px;
-    }
-
-    /* Keep the page scrollbar discoverable on phones without changing the
-       feature carousel's intentionally hidden horizontal scrollbar. */
-    @media screen and (max-width: 767px) {
-        html:has(body.dashboard-page) {
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255, 255, 255, 0.65) rgba(255, 255, 255, 0.12);
-        }
-
-        html:has(body.dashboard-page)::-webkit-scrollbar {
-            width: 7px;
-        }
-
-        html:has(body.dashboard-page)::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.12);
-        }
-
-        html:has(body.dashboard-page)::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.65);
-            border-radius: 999px;
-        }
-    }
-}
-
-/* Keep the document scrollbar visible on tablet dashboard pages, including
-   iPad Mini and iPad Air widths. The feature carousel remains unchanged. */
-@media screen and (min-width: 768px) and (max-width: 1024px) {
-    html:has(body.dashboard-page) {
-        scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.65) rgba(255, 255, 255, 0.12);
-    }
-
-    html:has(body.dashboard-page)::-webkit-scrollbar {
-        width: 8px;
-    }
-
-    html:has(body.dashboard-page)::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.12);
-    }
-
-    html:has(body.dashboard-page)::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.65);
-        border-radius: 999px;
     }
 }
 
@@ -5626,13 +5573,6 @@ body.dashboard-page .sidebar {
 
 body.dashboard-page .dashboard__container {
     overflow-x: hidden;
-}
-
-@media screen and (max-width: 900px) {
-    body.dashboard-page .sidebar,
-    body.dashboard-page .dashboard__container {
-        overflow-x: clip;
-    }
 }
 
 @media (min-width: 900px) {
