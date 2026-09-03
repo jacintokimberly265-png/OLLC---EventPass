@@ -110,16 +110,18 @@
 
     <script>
   (function () {
-    // Keep this page's own active sidebar link in view on load. Landing
-    // on the active link (rather than restoring a remembered scroll
-    // pixel) means navigation always feels continuous, regardless of
-    // how long the previous or current page's menu is, or whether this
-    // exact page has ever been visited in this session before.
+    // Keep the current bottom-of-sidebar selection visible without
+    // restoring an old scroll pixel from a previous page. This keeps the
+    // Add-Ons section anchored instead of jumping back toward the top.
     var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebarEl) return;
-    var activeLink = sidebarEl.querySelector(".sidebar__link.active");
-    if (!activeLink) return;
-    activeLink.scrollIntoView({ block: "nearest" });
+
+    var target = sidebarEl.querySelector(".sidebar__link.active")
+      || document.querySelector(".sidebar__footer-settings.active")
+      || document.querySelector(".sidebar__footer-settings");
+
+    if (!target) return;
+    target.scrollIntoView({ block: "nearest" });
   })();
 </script>
 
