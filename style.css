@@ -4519,6 +4519,28 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     }
 }
 
+/* Keep the document scrollbar visible on tablet dashboard pages, including
+   iPad Mini and iPad Air widths. The feature carousel remains unchanged. */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    html:has(body.dashboard-page) {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.65) rgba(255, 255, 255, 0.12);
+    }
+
+    html:has(body.dashboard-page)::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    html:has(body.dashboard-page)::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    html:has(body.dashboard-page)::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.65);
+        border-radius: 999px;
+    }
+}
+
 /* "View all" toggle — desktop/tablet only, lives in .features__header
    (which is already display:flex; justify-content:space-between), so
    it sits at the right edge next to the "Features" heading — same
