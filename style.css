@@ -4219,7 +4219,13 @@ body.event-details-page .nav-back {
         height: auto;
         min-height: 100vh;
         overflow: visible;
-        overflow-x: hidden;
+        overflow-x: clip;
+    }
+
+    html {
+        height: auto;
+        overflow-y: visible;
+        overflow-x: clip;
     }
 
     body.dashboard-page .dashboard__content {
@@ -4231,6 +4237,7 @@ body.event-details-page .nav-back {
         body.dashboard-page .dashboard__container {
         height: auto;
         min-height: 100vh;
+        overflow-x: clip;
     }
 
     /* --- Sidebar becomes an off-canvas drawer --- */
@@ -5534,6 +5541,13 @@ body.dashboard-page .sidebar {
 
 body.dashboard-page .dashboard__container {
     overflow-x: hidden;
+}
+
+@media screen and (max-width: 900px) {
+    body.dashboard-page .sidebar,
+    body.dashboard-page .dashboard__container {
+        overflow-x: clip;
+    }
 }
 
 @media (min-width: 900px) {
