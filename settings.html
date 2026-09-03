@@ -105,6 +105,11 @@
     var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebarEl) return;
 
+    var pageName = window.location.pathname.split('/').pop() || '';
+    if (pageName === 'attendance.html' || pageName === 'people-admin.html' || pageName === 'settings.html') {
+      return;
+    }
+
     var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
     var savedValue;
     try {
