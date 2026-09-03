@@ -4113,6 +4113,18 @@ body.event-details-page .nav-back {
    no hamburger), but the row is heavily optimized so nothing gets squeezed,
    overlapped, or clipped out of view at the narrower tablet width. */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
+    body.home-page .page-wrapper,
+    body.home-page main,
+    body.home-page .hero {
+        width: 100vw;
+        max-width: 100vw;
+        min-width: 0;
+    }
+
+    body.home-page .hero {
+        min-height: calc(100dvh - 70px);
+    }
+
     .navbar {
         height: 70px; /* Reduce navbar height slightly on tablet */
     }
