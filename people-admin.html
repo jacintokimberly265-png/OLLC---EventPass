@@ -215,9 +215,10 @@
 
     <script>
   (function () {
-    // Keep the current bottom-of-sidebar selection visible without
-    // restoring an old scroll pixel from a previous page. This keeps the
-    // Add-Ons section anchored instead of jumping back toward the top.
+    // This page lives at the bottom of the sidebar menu, so the safest
+    // behavior is to keep the active link in view instead of restoring a
+    // stale scroll position from a previous page. This avoids the jump to
+    // the top while leaving all other admin pages untouched.
     var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebarEl) return;
 

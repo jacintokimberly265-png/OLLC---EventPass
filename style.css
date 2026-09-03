@@ -2701,7 +2701,9 @@ body.ollie-page-body {
     background-repeat: no-repeat;
     background-attachment: fixed;
     min-height: 100vh;
+    
 }
+
 
 .signup__wrapper {
     display: flex;
