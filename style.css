@@ -7640,3 +7640,35 @@ body.payment-success-page {
         font-size: 0.72rem;
     }
 }
+
+/* iPad Mini only: keep the event carousel and its pagination clear of the
+   fixed tablet footer in the shorter 768px-wide viewport. */
+@media screen and (min-width: 768px) and (max-width: 799px) {
+    body.home-page .home-events__grid.swiper {
+        padding-bottom: 30px;
+    }
+
+    body.home-page .home-events__grid.swiper .swiper-slide {
+        width: 48%;
+    }
+
+    body.home-page .home-events__grid.swiper .swiper-pagination {
+        bottom: 6px;
+    }
+
+    body.home-page .home-events__image {
+        aspect-ratio: 16 / 7;
+    }
+
+    body.home-page .home-events__info {
+        padding: 10px 12px 11px;
+    }
+
+    body.home-page .home-events__title {
+        font-size: 0.9rem;
+    }
+
+    body.home-page .home-events__meta {
+        font-size: 0.72rem;
+    }
+}
