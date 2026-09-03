@@ -4051,6 +4051,8 @@ body.event-details-page .nav-back {
         position: fixed;
         left: 0;
         right: 0;
+        width: 100%;
+        max-width: 100vw;
         bottom: 0;
         height: 64px;
         padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -4060,10 +4062,12 @@ body.event-details-page .nav-back {
         z-index: 1000;
         transform: translateZ(0);   /* ADD — gives it its own compositing layer so it can't get dragged along with the page bounce */
         overscroll-behavior: none;  /* ADD */
+        overflow-x: hidden;
     }
 
     .bottom-nav__link {
         flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
