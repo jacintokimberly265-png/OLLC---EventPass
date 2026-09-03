@@ -515,7 +515,7 @@ saveDraftBtn.addEventListener('click', () => {
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  handleFormSubmit('upcoming');
+  handleFormSubmit();
 });
 
 updateSummary();
