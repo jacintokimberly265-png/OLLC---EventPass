@@ -4114,6 +4114,8 @@ body.event-details-page .nav-back {
    overlapped, or clipped out of view at the narrower tablet width. */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
     html {
+        overflow-x: hidden;
+        overflow-y: overlay;
         scrollbar-width: none;
     }
 
@@ -4123,6 +4125,9 @@ body.event-details-page .nav-back {
 
     body.home-page {
         min-height: 100vh;
+        width: 100vw;
+        max-width: 100vw;
+        overflow-x: hidden;
         background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     }
 
@@ -4156,6 +4161,7 @@ body.event-details-page .nav-back {
         left: 0;
         bottom: 0;
         width: 100vw;
+        max-width: 100vw;
         margin-top: 0;
         z-index: 900;
     }
