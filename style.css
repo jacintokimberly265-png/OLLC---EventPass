@@ -7412,6 +7412,8 @@ body.payment-success-page {
     }
 
     body.home-page .home-events__grid {
+        grid-template-columns: repeat(2, minmax(0, 280px));
+        justify-content: center;
         gap: 16px;
     }
 
