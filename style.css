@@ -4058,6 +4058,8 @@ body.event-details-page .nav-back {
         border-top: 1px solid rgba(0, 0, 0, 0.08);
         box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
         z-index: 1000;
+        transform: translateZ(0);   /* ADD — gives it its own compositing layer so it can't get dragged along with the page bounce */
+        overscroll-behavior: none;  /* ADD */
     }
 
     .bottom-nav__link {
@@ -4411,13 +4413,14 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
+    overscroll-behavior-x: contain;   /* ADD */
+    touch-action: pan-y;
     padding: 4px 4px 12px;
     cursor: grab;
     /* hide scrollbar visually while keeping it scrollable/swipeable */
     scrollbar-width: none;
     -ms-overflow-style: none;
-    overscroll-behavior-x: contain;   /* ADD */
-    touch-action: pan-y;
+   
 }
 
 .features__track.is-dragging {
