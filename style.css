@@ -5020,7 +5020,6 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 @media (max-width: 900px) {
     .home-events__grid.swiper {
         overflow: hidden;
-        touch-action: pan-y;
         padding: 20px 0 36px;
     }
 
