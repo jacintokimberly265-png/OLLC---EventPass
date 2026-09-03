@@ -107,6 +107,12 @@
 
     var pageName = window.location.pathname.split('/').pop() || '';
     if (pageName === 'attendance.html' || pageName === 'people-admin.html' || pageName === 'settings.html') {
+      try {
+        sessionStorage.removeItem("admin_sidebar_scroll_" + window.location.pathname);
+      } catch (error) {
+        // Ignore storage failures; the page just stays at the natural top.
+      }
+      sidebarEl.scrollTop = 0;
       return;
     }
 
