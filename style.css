@@ -7645,7 +7645,7 @@ body.payment-success-page {
    fixed tablet footer in the shorter 768px-wide viewport. */
 @media screen and (min-width: 768px) and (max-width: 799px) {
     body.home-page .home-events__grid.swiper {
-        padding-bottom: 30px;
+        padding-bottom: 56px;
     }
 
     body.home-page .home-events__grid.swiper .swiper-slide {
@@ -7653,15 +7653,15 @@ body.payment-success-page {
     }
 
     body.home-page .home-events__grid.swiper .swiper-pagination {
-        bottom: 6px;
+        bottom: 14px;
     }
 
     body.home-page .home-events__image {
-        aspect-ratio: 16 / 7;
+        aspect-ratio: 16 / 6;
     }
 
     body.home-page .home-events__info {
-        padding: 10px 12px 11px;
+        padding: 8px 10px 9px;
     }
 
     body.home-page .home-events__title {
