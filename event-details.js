@@ -12,38 +12,66 @@ const eventContainer = document.getElementById('eventContainer');
 
 let currentEventId = null; // kept in scope so the Register button handler can read it
 
-// This page is public — anyone can view event details without being
-// signed in (firestore.rules already allows public read on /events).
-// Only the Buy Ticket action (handleRegisterClick, below) requires an
-// account; a guest who clicks it gets a warning instead of the page
-// being blocked outright. The sidebar is already hidden entirely on
-// this page via the event-details-embedded CSS, so there's no
-// dashboard chrome to adjust for guests — the only thing that differs
-// is where the "back" link goes.
+// CHANGED: this page is now GATED — a guest (not signed in) never sees
+// the actual event content, only a "please sign up / log in" prompt.
+// Firestore's rules still allow public read on /events (unchanged, and
+// left that way deliberately — see below), but this file simply never
+// issues that read for a guest, so nothing loads. This matches the
+// request: unsigned users should never reach the event details view,
+// only a warning + links to sign up or log in.
 let isSignedIn = false;
 
 onAuthStateChanged(auth, async (user) => {
     isSignedIn = !!user;
 
-    if (user) {
-        // Load user profile info for the sidebar. The sidebar itself is
-        // hidden via CSS on this page, but keep this in sync in case
-        // that ever changes.
-        try {
-            const userSnap = await getDoc(doc(db, "users", user.uid));
-            if (userSnap.exists()) {
-                const userData = userSnap.data();
-                sidebarName.textContent = userData.name || user.email || "User";
-                setAvatarDisplay(sidebarAvatar, userData.name, userData.avatar);
-            }
-        } catch (err) {
-            console.error("Failed to load user profile:", err);
-        }
+    if (!user) {
+        showGuestGate();
+        return;
     }
 
-    // Always load the event, signed in or not — this page is public.
+    // Load user profile info for the sidebar. The sidebar itself is
+    // hidden via CSS on this page, but keep this in sync in case
+    // that ever changes.
+    try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        if (userSnap.exists()) {
+            const userData = userSnap.data();
+            sidebarName.textContent = userData.name || user.email || "User";
+            setAvatarDisplay(sidebarAvatar, userData.name, userData.avatar);
+        }
+    } catch (err) {
+        console.error("Failed to load user profile:", err);
+    }
+
     await loadEvent();
 });
+
+// The event id needs to survive the sign-up/login round trip, so a
+// guest who signs up from here lands back on the SAME event instead of
+// a blank details page. signup.html / login.html should read
+// ?redirect= the same way handleRegisterClick already relies on it
+// doing for the Buy Ticket flow.
+function currentUrl() {
+    return window.location.pathname + window.location.search;
+}
+
+function showGuestGate() {
+    const redirect = encodeURIComponent(currentUrl());
+    eventContainer.innerHTML = `
+        <a href="events-public-view.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
+        <div class="guest-gate" style="padding: 48px 24px; text-align: center; max-width: 420px; margin: 0 auto;">
+            <i class="fa-solid fa-lock" style="font-size: 32px; margin-bottom: 16px;"></i>
+            <h2 style="margin-bottom: 8px;">Sign in to view this event</h2>
+            <p style="margin-bottom: 24px; opacity: 0.8;">
+                Please sign up or log in first to see event details and register.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <a href="signup.html?redirect=${redirect}" class="btn-register">Sign Up</a>
+                <a href="login.html?redirect=${redirect}" class="btn-register" style="background: transparent; border: 1px solid currentColor;">Log In</a>
+            </div>
+        </div>
+    `;
+}
 
 async function loadEvent() {
     const params = new URLSearchParams(window.location.search);
@@ -69,12 +97,11 @@ async function loadEvent() {
     }
 }
 
-// Signed-in users came from the dashboard's Browse Events page and
-// should go back there; guests came from the public events-public-view
-// page (or a direct/shared link) and don't have access to the
-// login-gated dashboard, so they go back to the public list instead.
+// Signed-in users always came from the dashboard's Browse Events page
+// now (guests can no longer reach this page at all), so this always
+// points back there.
 function backLinkHref() {
-    return isSignedIn ? 'browse-events.html' : 'events-public-view.html';
+    return 'browse-events.html';
 }
 
 function formatEventDate(timestamp) {
@@ -129,11 +156,12 @@ async function handleRegisterClick() {
     const btn = document.getElementById('registerBtn');
     const user = auth.currentUser;
 
+    // NOTE: this guard is now effectively unreachable in normal use,
+    // since a guest can no longer even load this far to see the button
+    // (showGuestGate() runs instead). Left in place as a defense-in-depth
+    // backstop in case auth state changes between page load and click
+    // (e.g. the user's session expires mid-visit).
     if (!user) {
-        // Guest tried to buy — warn them instead of silently blocking the
-        // page. They dismiss the alert, then land on signup.html with a
-        // redirect back to this exact event (harmless no-op if
-        // signup.html doesn't read/use that param).
         alert('You need to sign up or log in first to buy a ticket.');
         const backTo = window.location.pathname + window.location.search;
         window.location.href = `signup.html?redirect=${encodeURIComponent(backTo)}`;
