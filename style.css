@@ -4232,9 +4232,13 @@ body.event-details-page .nav-back {
     }
 
     /* Show search bar in the hero section on tablets instead */
+    body.home-page .hero__search-row {
+        display: flex;
+        margin-top: 48px; /* Spacing below the hero text */
+    }
+
     body.home-page .hero__search-wrapper {
         display: block;
-        margin-top: 48px; /* Spacing below the hero text */
         width: min(100%, 420px);
     }
 
