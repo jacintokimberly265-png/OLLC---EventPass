@@ -6,7 +6,6 @@ import {
   onAuthStateChanged,
   collection,
   query,
-  where,
   orderBy,
   getDocs,
   doc,
@@ -20,6 +19,7 @@ const form = document.getElementById('addEventForm');
 
 const titleInput = document.getElementById('eventTitle');
 const dateInput = document.getElementById('eventDate');
+const endTimeInput = document.getElementById('eventEndTime'); // optional — same calendar day as eventDate
 const venueInput = document.getElementById('eventVenue');
 const capacityInput = document.getElementById('eventCapacity');
 const priceInput = document.getElementById('eventPrice');
@@ -237,6 +237,13 @@ async function loadExistingEvent(id) {
     document.getElementById('eventTime').value = hasTime ? toTimeInputValue(d) : '';
   }
 
+  // End time is stored as a full Timestamp but the form only has a
+  // single date field, so we just pull the time-of-day portion back out
+  // and assume it lands on the same calendar day as the start.
+  if (endTimeInput && ev.eventEndDate && ev.eventEndDate.toDate) {
+    endTimeInput.value = toTimeInputValue(ev.eventEndDate.toDate());
+  }
+
   // Case-insensitive match against whatever's actually stored (handles
   // legacy docs saved before status was normalized to lowercase). This
   // form only has draft/upcoming toggles — a 'closed' doc has no matching
@@ -277,6 +284,10 @@ function updateSummary() {
   el.addEventListener('input', updateSummary);
   el.addEventListener('change', updateSummary);
 });
+if (endTimeInput) {
+  endTimeInput.addEventListener('input', updateSummary);
+  endTimeInput.addEventListener('change', updateSummary);
+}
 form.querySelectorAll('input[name="eventStatus"]').forEach(el => {
   el.addEventListener('change', updateSummary);
 });
@@ -288,77 +299,7 @@ bannerInput.addEventListener('change', () => {
   bannerPreview.style.backgroundImage = `url('${url}')`;
   bannerPreview.style.display = 'block';
   bannerDropText.textContent = 'Click to replace the banner image';
-  // A freshly-picked file always wins over anything chosen from the
-  // Media Library — clear that source so uploadBannerIfPresent() uses
-  // this new file, not a stale library selection.
   existingImageUrl = null;
-});
-
-// ---------------------------------------------------------------------
-// MEDIA LIBRARY PICKER
-// Reuses the same Firestore "media" collection the Media page manages —
-// picking an image here just points the event at that image's existing
-// Cloudinary URL, no new upload. Selecting from here sets
-// existingImageUrl directly, which uploadBannerIfPresent() already
-// falls back to whenever no new file was chosen via the upload input.
-// ---------------------------------------------------------------------
-const chooseFromMediaBtn = document.getElementById('chooseFromMediaBtn');
-const mediaPickerOverlay = document.getElementById('mediaPickerOverlay');
-const mediaPickerGrid = document.getElementById('mediaPickerGrid');
-const closeMediaPicker = document.getElementById('closeMediaPicker');
-
-let mediaLibraryLoaded = false;
-
-async function openMediaPicker() {
-  mediaPickerOverlay.classList.add('show');
-  if (mediaLibraryLoaded) return; // already fetched — no need to refetch every open
-
-  try {
-    const mediaRef = collection(db, 'media');
-    const q = query(mediaRef, where('type', '==', 'image'), orderBy('date', 'desc'));
-    const snapshot = await getDocs(q);
-
-    if (snapshot.empty) {
-      mediaPickerGrid.innerHTML = `<p class="empty-row">No images in your Media Library yet — upload one on the Media page first.</p>`;
-      return;
-    }
-
-    mediaPickerGrid.innerHTML = snapshot.docs
-      .map((docSnap) => {
-        const f = docSnap.data();
-        return `
-          <div class="media-card" data-url="${f.secureUrl}" data-name="${f.name || ''}" style="cursor:pointer;">
-            <div class="media-thumb" style="background-image:url('${f.secureUrl}'); background-size:cover; background-position:center;"></div>
-            <div class="media-info">
-              <div class="media-name">${f.name || 'Untitled'}</div>
-            </div>
-          </div>`;
-      })
-      .join('');
-
-    mediaPickerGrid.querySelectorAll('.media-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const url = card.dataset.url;
-        existingImageUrl = url;
-        bannerInput.value = ''; // clear any picked file — library selection takes priority
-        bannerPreview.style.backgroundImage = `url('${url}')`;
-        bannerPreview.style.display = 'block';
-        bannerDropText.textContent = 'Click to replace the banner image';
-        mediaPickerOverlay.classList.remove('show');
-      });
-    });
-
-    mediaLibraryLoaded = true;
-  } catch (err) {
-    console.error('Failed to load media library:', err);
-    mediaPickerGrid.innerHTML = `<p class="empty-row">Couldn't load your Media Library. Please try again.</p>`;
-  }
-}
-
-chooseFromMediaBtn.addEventListener('click', openMediaPicker);
-closeMediaPicker.addEventListener('click', () => mediaPickerOverlay.classList.remove('show'));
-mediaPickerOverlay.addEventListener('click', (e) => {
-  if (e.target === mediaPickerOverlay) mediaPickerOverlay.classList.remove('show');
 });
 
 function clearErrors() {
@@ -381,6 +322,15 @@ function validate() {
       el.closest('.field').classList.add('has-error');
     }
   });
+
+  // End time is optional, but if given it must be after the start time
+  // (same-day events only — no wraparound-past-midnight support yet).
+  const startTimeVal = document.getElementById('eventTime')?.value;
+  if (endTimeInput && endTimeInput.value && startTimeVal && endTimeInput.value <= startTimeVal) {
+    valid = false;
+    endTimeInput.closest('.field')?.classList.add('has-error');
+  }
+
   return valid;
 }
 
@@ -460,6 +410,13 @@ function collectEventData(status, imagePath) {
     ? new Date(`${dateInput.value}T${document.getElementById('eventTime').value || '00:00'}:00`)
     : null;
 
+  // Optional end time — same calendar day as the start date. Null when
+  // not provided; view-all-events.js falls back to "no explicit end"
+  // behavior in that case.
+  const eventEndDateTime = dateInput.value && endTimeInput && endTimeInput.value
+    ? new Date(`${dateInput.value}T${endTimeInput.value}:00`)
+    : null;
+
   // Always lowercase — 'draft' | 'upcoming' | 'closed' — to match the
   // enum enforced in firestore.rules and the calendar's status lookup.
   const finalStatus = (status || (checkedStatus ? checkedStatus.value : 'draft')).toLowerCase();
@@ -468,6 +425,7 @@ function collectEventData(status, imagePath) {
     name: titleInput.value.trim(),
     description: document.getElementById('eventDescription').value.trim(),
     eventDate: eventDateTime,
+    eventEndDate: eventEndDateTime,
     venue: venueInput.value,
     price: Number(priceInput.value) || 0,
     status: finalStatus,
@@ -481,7 +439,16 @@ async function handleFormSubmit(status) {
     showStatus('error', 'You must be signed in as an admin to add events.');
     return;
   }
-  if (!validate()) return;
+
+  // Validation failure used to just return silently — the button looked
+  // completely dead. Now it tells the user why and jumps to the first
+  // invalid field.
+  if (!validate()) {
+    showStatus('error', 'Please fill in the highlighted fields before saving.');
+    const firstError = form.querySelector('.field.has-error');
+    if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
 
   setSaving(true);
   showStatus('info', 'Saving event...');

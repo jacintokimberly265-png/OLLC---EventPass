@@ -35,16 +35,21 @@ async function loadEvents() {
         allEvents = [];
         snapshot.forEach((docSnap) => {
             const e = docSnap.data();
+            const startDate = e.eventDate?.toDate ? e.eventDate.toDate() : null;
+            const endDate = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : null;
+
             allEvents.push({
                 id: docSnap.id,
                 name: e.name,
                 banner: e.image || '',
-                status: e.status || 'draft',
+                status: e.status || 'draft', // raw Firestore status: draft | upcoming | closed
                 venue: e.venue || e.location || '',
                 capacity: e.capacity ?? 0,
                 registered: e.registered ?? 0,
-                date: e.eventDate?.toDate
-                    ? e.eventDate.toDate().toLocaleDateString('en-US', {
+                startDate,
+                endDate,
+                date: startDate
+                    ? startDate.toLocaleDateString('en-US', {
                           month: 'short', day: 'numeric', year: 'numeric'
                       })
                     : e.eventDate
@@ -61,17 +66,38 @@ async function loadEvents() {
     }
 }
 
+// Turns a raw Firestore status ('draft' | 'upcoming' | 'closed') into
+// the label actually shown/filtered on this page: 'draft', 'ongoing',
+// 'upcoming', or 'closed'.
+//
+// draft/closed are explicit, admin-set states and pass through as-is.
+// A published event (status === 'upcoming') is split by real time:
+//   - now < start        -> 'upcoming' (hasn't started yet)
+//   - now >= start        -> 'ongoing'  (has started)
+// There's no automatic "finished" bucket once the end time passes —
+// an event stays 'ongoing' until an admin explicitly marks it Closed,
+// same manual-close pattern the rest of this app already uses.
+function computeDisplayStatus(e) {
+    if (e.status === 'draft' || e.status === 'closed') return e.status;
+
+    if (!e.startDate) return 'upcoming'; // no date info — safest default
+    const now = new Date();
+    return now < e.startDate ? 'upcoming' : 'ongoing';
+}
+
 function renderTagFilter() {
     if (!tagFilter) return;
 
-    const counts = { all: allEvents.length, live: 0, draft: 0, closed: 0 };
+    const counts = { all: allEvents.length, ongoing: 0, upcoming: 0, draft: 0, closed: 0 };
     allEvents.forEach(e => {
-        if (counts[e.status] !== undefined) counts[e.status]++;
+        const key = computeDisplayStatus(e);
+        if (counts[key] !== undefined) counts[key]++;
     });
 
     tagFilter.innerHTML = `
         <span class="tag-chip${activeStatus === 'all' ? ' active' : ''}" data-status="all">All Events (${counts.all})</span>
-        <span class="tag-chip${activeStatus === 'live' ? ' active' : ''}" data-status="live">Live (${counts.live})</span>
+        <span class="tag-chip${activeStatus === 'ongoing' ? ' active' : ''}" data-status="ongoing">Ongoing (${counts.ongoing})</span>
+        <span class="tag-chip${activeStatus === 'upcoming' ? ' active' : ''}" data-status="upcoming">Upcoming (${counts.upcoming})</span>
         <span class="tag-chip${activeStatus === 'draft' ? ' active' : ''}" data-status="draft">Draft (${counts.draft})</span>
         <span class="tag-chip${activeStatus === 'closed' ? ' active' : ''}" data-status="closed">Closed (${counts.closed})</span>
     `;
@@ -90,6 +116,13 @@ function escapeHtml(str) {
     div.textContent = str ?? '';
     return div.innerHTML;
 }
+
+const STATUS_LABELS = {
+    draft: 'Draft',
+    ongoing: 'Ongoing',
+    upcoming: 'Upcoming',
+    closed: 'Closed'
+};
 
 // ---- Banner preview modal (used by the "View" eye icon) ----
 // Fully inline-styled so it renders correctly regardless of which
@@ -201,7 +234,7 @@ function renderEvents() {
 
     const visible = activeStatus === 'all'
         ? allEvents
-        : allEvents.filter(e => e.status === activeStatus);
+        : allEvents.filter(e => computeDisplayStatus(e) === activeStatus);
 
     if (visible.length === 0) {
         eventGrid.innerHTML = `<p class="empty-state">No events in this category.</p>`;
@@ -210,10 +243,12 @@ function renderEvents() {
 
     eventGrid.innerHTML = visible.map(e => {
         const pct = e.capacity > 0 ? Math.round((e.registered / e.capacity) * 100) : 0;
+        const displayStatus = computeDisplayStatus(e);
+        const statusLabel = STATUS_LABELS[displayStatus] || displayStatus;
         return `
             <div class="event-card" data-id="${escapeHtml(e.id)}">
                 <div class="event-card__banner" style="background-image:url('${escapeHtml(e.banner)}')">
-                    <span class="event-card__status status-${escapeHtml(e.status)}">${escapeHtml(e.status.charAt(0).toUpperCase() + e.status.slice(1))}</span>
+                    <span class="event-card__status status-${escapeHtml(displayStatus)}">${escapeHtml(statusLabel)}</span>
                 </div>
                 <div class="event-card__body">
                     <div class="event-card__title">${escapeHtml(e.name)}</div>
