@@ -46,12 +46,13 @@ function peso(amount) {
   return `₱${Number(amount || 0).toLocaleString("en-PH", { maximumFractionDigits: 0 })}`;
 }
 
-// Loose pattern matching since exact status strings aren't confirmed yet.
+// Exact match — firestore.rules' ticketStatusTransitionValid() confirms
+// the only possible status values are "issued", "used", and "void".
 function isVoided(status) {
-  return typeof status === "string" && /void|cancel/i.test(status);
+  return status === "void";
 }
 function isUsed(status) {
-  return typeof status === "string" && /used|checked/i.test(status);
+  return status === "used";
 }
 
 function getTicketAmount(t) {
@@ -153,24 +154,58 @@ function renderRevenueByEvent(tickets) {
 // ---------------------------------------------------------------------------
 // TICKET STATUS BREAKDOWN (donut chart) — groups by whatever status
 // strings actually appear in the data, rather than assuming fixed values.
+//
+// Colors match firestore.rules' ticketStatusTransitionValid(), which is
+// the actual source of truth for ticket status values: a ticket starts
+// as "issued" and can only ever move to "used" or "void" — there is no
+// "valid"/"voided" field value anywhere, those are just CSS class names
+// used elsewhere for display. Keep this map in sync with that function.
+//   issued -> blue-violet (#8b3fd1) — active, not yet scanned
+//   used   -> amber       (#b8860b) — scanned/checked in
+//   void   -> red         (#c0392b) — cancelled/voided
+// Any other/unexpected status string falls back to a fixed palette
+// instead of colliding with these three.
 // ---------------------------------------------------------------------------
+const STATUS_COLORS = {
+  issued: "#8b3fd1",
+  used: "#b8860b",
+  void: "#c0392b",
+};
+const FALLBACK_COLORS = ["#3b6ee0", "#0fa968", "#6b7189", "#f5a623"];
+
+function getStatusColor(status, fallbackIndex) {
+  const key = String(status || "").toLowerCase();
+  if (STATUS_COLORS[key]) return STATUS_COLORS[key];
+  return FALLBACK_COLORS[fallbackIndex % FALLBACK_COLORS.length];
+}
+
 function renderStatusBreakdown(tickets) {
   const counts = {};
   tickets.forEach((t) => {
-    const status = t.status || "unknown";
+    // Normalize casing so "Used"/"used"/"USED" count as one slice instead
+    // of silently splitting into separate wedges of the same status.
+    const status = String(t.status || "unknown").toLowerCase();
     counts[status] = (counts[status] || 0) + 1;
   });
 
-  const palette = ["#0fa968", "#3b6ee0", "#e0345c", "#f5a623", "#8b3fd1", "#6b7189"];
   const entries = Object.entries(counts);
+  let fallbackIndex = 0;
 
   new Chart(document.getElementById("statusChart"), {
     type: "doughnut",
     data: {
-      labels: entries.length ? entries.map(([status]) => status) : ["No data yet"],
+      labels: entries.length
+        ? entries.map(([status]) => status.charAt(0).toUpperCase() + status.slice(1))
+        : ["No data yet"],
       datasets: [{
         data: entries.length ? entries.map(([, count]) => count) : [1],
-        backgroundColor: entries.map((_, i) => palette[i % palette.length]),
+        backgroundColor: entries.length
+          ? entries.map(([status]) => {
+              const color = getStatusColor(status, fallbackIndex);
+              if (!STATUS_COLORS[status]) fallbackIndex++;
+              return color;
+            })
+          : ["#e6e8f5"],
         borderWidth: 0,
       }],
     },
