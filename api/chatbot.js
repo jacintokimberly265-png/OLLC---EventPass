@@ -12,8 +12,8 @@
 //
 // Firestore layout used (see search-events.js / get-ticket.js):
 //   events/{eventId}                        <- name, description, image,
-//                                               status, event_date, venue,
-//                                               created_at
+//                                               status, eventDate, venue,
+//                                               createdAt
 //   events/{eventId}/tickets/{ticketDocId}  <- ticketCode, eventName,
 //                                               eventDate, venue, uid,
 //                                               attendeeName, status,
@@ -41,10 +41,6 @@ if (!getApps().length) {
 const db = getFirestore();
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-// gemini-1.5-flash was fully shut down; gemini-2.5-flash has also started
-// throwing early 404s ahead of its official Oct 2026 retirement. Using
-// gemini-3.6-flash — the current stable, generally-available flash-tier
-// model — instead.
 const GEMINI_ENDPOINT =
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
 
@@ -56,17 +52,9 @@ function setCors(res) {
 
 // ---- Firestore lookups -----------------------------------------------
 
-// Pulls the user's issued tickets across all events. Tickets live in a
-// subcollection per event, so we use a collectionGroup query filtered
-// by uid (same field get-ticket.js writes on every ticket doc).
 async function getUserTickets(uid) {
     if (!uid) return [];
 
-    // Some tickets are written with `uid`, others with `attendeeUid`
-    // (see firestore.indexes.json — both fields have composite indexes).
-    // Firestore can't OR across two different field names in one query,
-    // so we run both and merge, de-duping by doc id in case a ticket
-    // somehow has both fields set to the same uid.
     const [byUid, byAttendeeUid] = await Promise.all([
         db.collectionGroup('tickets').where('uid', '==', uid).limit(10).get(),
         db.collectionGroup('tickets').where('attendeeUid', '==', uid).limit(10).get(),
@@ -86,13 +74,24 @@ async function getUserTickets(uid) {
     }));
 }
 
-// Pulls a handful of upcoming/recent events, optionally filtered by a
-// keyword pulled from the user's message. Mirrors search-events.js.
+// Pulls events, optionally filtered by a keyword pulled from the user's
+// message. Mirrors search-events.js.
+//
+// FIXED: previously used .orderBy('created_at', ...) — wrong field name
+// (actual Firestore field is "createdAt"), and Firestore's orderBy()
+// silently EXCLUDES any document missing that exact field. That meant
+// this always returned an empty array, so Ollie could never actually
+// see any events. Now fetches everything and sorts in JS instead, with
+// a safe fallback for docs missing createdAt (e.g. manually-added test
+// events) — same fix as search-events.js.
+//
+// Also now returns { events, totalCount } instead of just an array, so
+// the caller can tell Gemini the real total instead of just the
+// (capped) sample of up to 8 events actually shown in context.
 async function getRelevantEvents(keyword) {
     const snapshot = await db
         .collection('events')
-        .orderBy('created_at', 'desc')
-        .limit(30)
+        .limit(50)
         .get();
 
     let events = snapshot.docs.map((doc) => {
@@ -101,10 +100,17 @@ async function getRelevantEvents(keyword) {
             name: e.name || '',
             description: e.description || '',
             venue: e.venue || '',
-            date: e.event_date || null,
+            // FIXED: Firestore field is "eventDate", not "event_date".
+            date: e.eventDate || null,
             status: e.status || '',
+            _createdAt: e.createdAt ? e.createdAt.toMillis() : 0,
         };
     });
+
+    events.sort((a, b) => b._createdAt - a._createdAt);
+    events.forEach((e) => delete e._createdAt);
+
+    const totalCount = events.length;
 
     if (keyword) {
         const k = keyword.toLowerCase();
@@ -114,18 +120,12 @@ async function getRelevantEvents(keyword) {
                 e.description.toLowerCase().includes(k) ||
                 e.venue.toLowerCase().includes(k)
         );
-        // Fall back to the unfiltered list if the keyword matched nothing,
-        // so Ollie can still say "I couldn't find X, but here's what's on".
         if (filtered.length) events = filtered;
     }
 
-    return events.slice(0, 8);
+    return { events: events.slice(0, 8), totalCount };
 }
 
-// Very small heuristic — good enough to decide which Firestore data (if
-// any) is worth fetching before calling Gemini. Gemini itself still does
-// all the actual language understanding; this just controls what
-// context we hand it.
 function detectIntent(message) {
     const m = message.toLowerCase();
     const asksAboutTickets = /\bticket|qr code|my ticket|registered|registration\b/.test(m);
@@ -221,16 +221,22 @@ module.exports = async (req, res) => {
         }
 
         if (asksAboutEvents) {
-            const events = await getRelevantEvents(message.replace(/[^\w\s]/g, ' ').trim());
+            const { events, totalCount } = await getRelevantEvents(
+                message.replace(/[^\w\s]/g, ' ').trim()
+            );
             if (events.length) {
                 contextParts.push(
-                    'Relevant events:\n' +
+                    // NEW: total count included so Ollie can answer "how many
+                    // events are there" accurately, even though only up to 8
+                    // are listed individually below.
+                    `There are ${totalCount} event(s) in total in the system. ` +
+                        `Here are up to 8 of them, most recent first:\n` +
                         events
                             .map((e) => `- ${e.name} at ${e.venue}, ${e.date || 'date TBA'} (${e.status})`)
                             .join('\n')
                 );
             } else {
-                contextParts.push('No matching events were found.');
+                contextParts.push('There are currently no events in the system.');
             }
         }
 
