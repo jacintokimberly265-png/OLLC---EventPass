@@ -238,6 +238,29 @@ button{font-family:inherit;}
   scroll-behavior:auto;
 }
 
+/* Visible scrollbar variant — opt-in via .sidebar__scroll--visible.
+   Used only on pages whose menu tends to need scrolling and benefits
+   from a clearly visible thumb (Calendar, Attendance, People Admin).
+   Every other page keeps the default subtle site-wide scrollbar
+   defined later in this file. */
+.sidebar__scroll--visible {
+  scrollbar-width: thin;                                   /* Firefox */
+  scrollbar-color: rgba(255,255,255,.28) rgba(255,255,255,.06);
+}
+.sidebar__scroll--visible::-webkit-scrollbar {
+  width: 9px;
+}
+.sidebar__scroll--visible::-webkit-scrollbar-track {
+  background: rgba(255,255,255,.06);
+}
+.sidebar__scroll--visible::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.28);
+  border-radius: 5px;
+}
+.sidebar__scroll--visible::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,.45);
+}
+
 .sidebar__label{
   color:#5a629a;
   font-size:10px;
@@ -1907,6 +1930,17 @@ body.reg-page {
   font-weight: 700;
   font-size: 14px;
   color: #0b1257;
+}
+
+.topbar-dropdown__viewall {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e30b5c;
+  text-decoration: none;
+}
+
+.topbar-dropdown__viewall:hover {
+  text-decoration: underline;
 }
 
 .topbar-dropdown__list {
