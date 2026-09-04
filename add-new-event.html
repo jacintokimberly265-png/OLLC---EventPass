@@ -191,7 +191,15 @@
               <div class="form-card__title"><i class="fa-solid fa-calendar-days"></i> Schedule & Venue</div>
               <p class="form-card__hint">When and where the event will take place.</p>
 
-              <div class="field-row">
+              <!--
+                Inline grid-template-columns override so this specific row
+                shows 3 fields (Date / Time / End Time) instead of the
+                usual 2 that .field-row is styled for elsewhere. Keeps the
+                fix self-contained here without needing to touch
+                admin-style.css and risk affecting other .field-row usages
+                on this page or others.
+              -->
+              <div class="field-row" style="grid-template-columns: 1fr 1fr 1fr;">
                 <div class="field">
                   <label for="eventDate">Date</label>
                   <input type="date" id="eventDate" name="eventDate" autocomplete="off" required>
@@ -200,6 +208,11 @@
                 <div class="field">
                   <label for="eventTime">Time <span class="optional">(optional)</span></label>
                   <input type="time" id="eventTime" name="eventTime" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="eventEndTime">End Time <span class="optional">(optional)</span></label>
+                  <input type="time" id="eventEndTime" name="eventEndTime" autocomplete="off">
+                  <span class="field-error">End time must be after the start time.</span>
                 </div>
               </div>
 
@@ -256,9 +269,13 @@
                 <div class="d">PNG or JPG, up to 5MB</div>
               </label>
               <input type="file" id="eventBanner" name="eventBanner" accept="image/png, image/jpeg" style="display:none;">
-              <button type="button" class="ghost-btn" id="chooseFromMediaBtn" style="width:100%; margin-top:10px;">
-                <i class="fa-solid fa-photo-film"></i> Choose from Media Library
-              </button>
+              <!--
+                "Choose from Media Library" button removed — the Media
+                Library feature (media picker modal + its Firestore
+                "media" collection query) was deleted from
+                add-new-event.js, so this button had no click handler
+                and did nothing.
+              -->
             </div>
           </div>
 
