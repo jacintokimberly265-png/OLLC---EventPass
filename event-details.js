@@ -20,6 +20,7 @@ let currentEventId = null; // kept in scope so the Register button handler can r
 let isSignedIn = false;
 
 onAuthStateChanged(auth, async (user) => {
+    console.log('AUTH STATE:', user); // TEMP — remove after checking
     isSignedIn = !!user;
 
     if (user) {
