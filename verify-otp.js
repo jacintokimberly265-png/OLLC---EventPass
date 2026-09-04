@@ -21,6 +21,23 @@ const resendLink  = document.getElementById('resendLink');
 let codeSentThisSession = false;
 let resendOnCooldown = false;
 
+// NEW: carry the ?redirect= param through from login.js/signup.js, so a
+// guest who was sent here after trying to buy a ticket lands back on
+// that exact event once OTP succeeds, instead of always landing on
+// user-dashboard.html. Read once on load and reused at verify time —
+// this page's own URL never changes mid-flow, so no need to re-read it.
+function getRedirectParam() {
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect');
+    // Only accept a same-site relative path — never forward to an
+    // absolute/external URL a query param could otherwise inject.
+    if (redirect && redirect.startsWith('/') === false && !redirect.includes('://')) {
+        return redirect;
+    }
+    return null;
+}
+const redirectTo = getRedirectParam();
+
 function maskEmail(email) {
     if (!email) return '—';
     const [name, domain] = email.split('@');
@@ -53,7 +70,12 @@ async function sendCode(user) {
 // ---- On load: confirm the user is signed in, then auto-send a code ----
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
-        window.location.href = "login.html";
+        // FIXED: preserve the redirect through the "not signed in, go log
+        // in" bounce too — e.g. if someone opens this URL directly
+        // without ever completing password sign-in first.
+        window.location.href = redirectTo
+            ? `login.html?redirect=${encodeURIComponent(redirectTo)}`
+            : "login.html";
         return;
     }
 
@@ -86,7 +108,9 @@ otpForm.addEventListener('submit', async (e) => {
     try {
         const user = auth.currentUser;
         if (!user) {
-            window.location.href = "login.html";
+            window.location.href = redirectTo
+                ? `login.html?redirect=${encodeURIComponent(redirectTo)}`
+                : "login.html";
             return;
         }
 
@@ -104,6 +128,13 @@ otpForm.addEventListener('submit', async (e) => {
         if (data.status === 'success') {
             // Redirect based on role — matches this project's actual
             // Firestore role values: admin, staff, attendee
+            //
+            // FIXED: an attendee with a ?redirect= param (e.g. sent here
+            // after trying to buy a ticket while signed out) now goes
+            // back to that exact page instead of always landing on
+            // user-dashboard.html. Staff and admin still always go to
+            // their fixed destinations regardless — a ticket-purchase
+            // redirect never makes sense for those roles.
             switch (data.role) {
                 case 'admin':
                     window.location.href = "admin-dashboard.html";
@@ -112,7 +143,7 @@ otpForm.addEventListener('submit', async (e) => {
                     window.location.href = "staff-scanner.html";
                     break;
                 default:
-                    window.location.href = "user-dashboard.html";
+                    window.location.href = redirectTo || "user-dashboard.html";
             }
         } else {
             showError(data.message || 'Invalid or expired code. Please try again.');

@@ -45,7 +45,22 @@ form.addEventListener('submit', async (e) => {
     // and verify-otp.js re-check status server-side, since this client
     // check alone doesn't stop someone from calling those endpoints
     // directly with a valid ID token.)
-    window.location.href = "verify-otp.html";
+    //
+    // FIXED: this used to always send everyone to a bare
+    // "verify-otp.html" with no memory of where they came from. A guest
+    // who got sent here from event-details.js's guest gate (via
+    // login.html?redirect=event-details.html%3Fid%3D...) would
+    // therefore land on their dashboard after verifying, not back on
+    // the event they actually wanted. Now: if this page itself was
+    // opened with a ?redirect= param, forward that same param onto
+    // verify-otp.html so it can carry it the rest of the way through
+    // OTP verification. If there's no redirect param (the normal
+    // top-level login flow), this is a no-op and behavior is unchanged.
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect');
+    window.location.href = redirect
+      ? `verify-otp.html?redirect=${encodeURIComponent(redirect)}`
+      : "verify-otp.html";
 
   } catch (error) {
     if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {

@@ -107,7 +107,16 @@ if (!form) {
         createdAt: serverTimestamp()
       });
 
-      window.location.href = "user-dashboard.html";
+      // FIXED: this used to always send to "user-dashboard.html"
+      // regardless of how the person got here. Signup intentionally
+      // skips OTP (only login requires it) — that part is unchanged.
+      // The only fix here: if this page was opened with a ?redirect=
+      // param (e.g. a guest sent here from event-details.js after
+      // trying to buy a ticket while signed out), send them back to
+      // that exact page instead of always landing on the dashboard.
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect');
+      window.location.href = redirect || "user-dashboard.html";
     } catch (error) {
       console.error("Signup error code:", error.code, error.message);
 
