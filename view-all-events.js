@@ -124,6 +124,33 @@ const STATUS_LABELS = {
     closed: 'Closed'
 };
 
+// Builds the date line shown on each card, e.g. "Aug 11, 2026 · 8:00 AM"
+// or "Aug 11, 2026 · 8:00 AM – 5:00 PM" when an end time was set.
+// Time is a genuinely optional field on the form (midnight/00:00 is used
+// as "no time entered"), so a bare midnight start is treated as
+// "no time" and only the date is shown — matches add-new-event.js's own
+// hasTime check when it reloads an event for editing.
+function formatEventDateTime(e) {
+    if (!e.startDate) return e.date || '—';
+
+    const dateStr = e.startDate.toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric'
+    });
+
+    const hasStartTime = e.startDate.getHours() !== 0 || e.startDate.getMinutes() !== 0;
+    if (!hasStartTime) return dateStr;
+
+    const timeOpts = { hour: 'numeric', minute: '2-digit' };
+    const startTimeStr = e.startDate.toLocaleTimeString('en-US', timeOpts);
+
+    if (e.endDate) {
+        const endTimeStr = e.endDate.toLocaleTimeString('en-US', timeOpts);
+        return `${dateStr} · ${startTimeStr} – ${endTimeStr}`;
+    }
+
+    return `${dateStr} · ${startTimeStr}`;
+}
+
 // ---- Banner preview modal (used by the "View" eye icon) ----
 // Fully inline-styled so it renders correctly regardless of which
 // stylesheet the page loads (this page only loads admin-style.css,
@@ -253,7 +280,7 @@ function renderEvents() {
                 <div class="event-card__body">
                     <div class="event-card__title">${escapeHtml(e.name)}</div>
                     <div class="event-card__meta">
-                        <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> ${escapeHtml(e.date)}</div>
+                        <div class="event-card__meta-row"><i class="fa-solid fa-calendar-days"></i> ${escapeHtml(formatEventDateTime(e))}</div>
                         <div class="event-card__meta-row"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(e.venue)}</div>
                     </div>
                     <div class="event-card__cap">
