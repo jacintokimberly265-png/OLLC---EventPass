@@ -121,17 +121,150 @@ function renderEvent(eventId, event) {
     document.getElementById('registerBtn').addEventListener('click', handleRegisterClick);
 }
 
+// ---------------------------------------------------------------------
+// Guest-warning modal (replaces the native browser alert()).
+// Styled inline so it doesn't depend on style.css having matching
+// classes yet — safe to move these rules into style.css later if you'd
+// rather keep styling centralized there.
+// ---------------------------------------------------------------------
+function injectGuestModalStyles() {
+    if (document.getElementById('guestModalStyles')) return; // only once
+
+    const style = document.createElement('style');
+    style.id = 'guestModalStyles';
+    style.textContent = `
+        .guest-modal__overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 6, 30, 0.65);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            transition: opacity 0.18s ease;
+        }
+        .guest-modal__overlay.guest-modal--visible {
+            opacity: 1;
+        }
+        .guest-modal__card {
+            background: linear-gradient(160deg, #1b1240 0%, #120b2e 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 28px 26px 22px;
+            width: min(360px, 88vw);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            transform: translateY(8px) scale(0.98);
+            transition: transform 0.18s ease;
+            text-align: center;
+        }
+        .guest-modal__overlay.guest-modal--visible .guest-modal__card {
+            transform: translateY(0) scale(1);
+        }
+        .guest-modal__icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .guest-modal__title {
+            color: #fff;
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0 0 8px;
+        }
+        .guest-modal__message {
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0 0 22px;
+        }
+        .guest-modal__actions {
+            display: flex;
+            gap: 10px;
+        }
+        .guest-modal__btn {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+        .guest-modal__btn:active {
+            transform: scale(0.97);
+        }
+        .guest-modal__btn--primary {
+            background: #4f46e5;
+            color: #fff;
+        }
+        .guest-modal__btn--primary:hover {
+            opacity: 0.92;
+        }
+        .guest-modal__btn--secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .guest-modal__btn--secondary:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function showGuestSignupModal(redirectTo) {
+    injectGuestModalStyles();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'guest-modal__overlay';
+    overlay.innerHTML = `
+        <div class="guest-modal__card" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
+            <div class="guest-modal__icon"><i class="fa-solid fa-ticket"></i></div>
+            <p class="guest-modal__title" id="guestModalTitle">Sign in to buy a ticket</p>
+            <p class="guest-modal__message">You'll need an OLLC EventPass account to purchase and receive your QR ticket.</p>
+            <div class="guest-modal__actions">
+                <button type="button" class="guest-modal__btn guest-modal__btn--secondary" id="guestModalCancel">Cancel</button>
+                <button type="button" class="guest-modal__btn guest-modal__btn--primary" id="guestModalSignup">Sign Up / Log In</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('guest-modal--visible'));
+
+    function close() {
+        overlay.classList.remove('guest-modal--visible');
+        setTimeout(() => overlay.remove(), 180);
+    }
+
+    overlay.querySelector('#guestModalCancel').addEventListener('click', close);
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) close();
+    });
+    overlay.querySelector('#guestModalSignup').addEventListener('click', () => {
+        window.location.href = `signup.html?redirect=${encodeURIComponent(redirectTo)}`;
+    });
+}
+
 async function handleRegisterClick() {
     const btn = document.getElementById('registerBtn');
     const user = auth.currentUser;
 
     if (!user) {
-        // Guest tried to buy — warn them instead of silently blocking the
-        // page. They dismiss the alert, then land on signup.html with a
-        // redirect back to this exact event.
-        alert('You need to sign up or log in first to buy a ticket.');
+        // Guest tried to buy — show a styled in-app modal instead of the
+        // native browser alert(). They can dismiss it or continue to
+        // signup.html with a redirect back to this exact event.
         const backTo = window.location.pathname + window.location.search;
-        window.location.href = `signup.html?redirect=${encodeURIComponent(backTo)}`;
+        showGuestSignupModal(backTo);
         return;
     }
 
