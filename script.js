@@ -97,7 +97,7 @@ if (document.readyState === 'loading') {
 // EVENTS DATA
 // NOTE: The EVENTS array is now defined per-page (in an inline <script>
 // tag before this file loads, OR fetched from Firestore by that page's
-// own JS file, e.g. events-public-preview.js), not here. This lets each
+// own JS file, e.g. events-public-view.js), not here. This lets each
 // page supply real data — Firestore-backed or hardcoded — without
 // conflicting with this shared script.
 // ============================================
@@ -106,7 +106,7 @@ if (document.readyState === 'loading') {
 // RENDER EVENTS
 // Two card "modes" rendered from the EVENTS data above:
 //
-//   compact -> image + name + status dot only (events-public-preview.html / navbar previews)
+//   compact -> image + name + status dot only (events-public-view.html / navbar previews)
 //   full    -> image + date badge + title/price + venue + Buy Ticket Now button (user-dashboard.html)
 //
 // Usage: add a container with the attribute data-events-mount="compact"
@@ -211,11 +211,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 window.history.replaceState({}, '', url);
                 renderEvents();
             } else {
-                // CHANGED: redirect target updated from events-public-view.html
-                // to events-public-preview.html (Firebase-backed events page)
+                // FIXED: events-public-preview.html doesn't exist (dead code —
+                // was a leftover name from before the Firebase migration and
+                // was never actually deployed). The real Firestore-backed
+                // events page, linked everywhere else in the site (navbar,
+                // bottom nav, etc.), is events-public-view.html.
                 window.location.href = term
-                    ? 'events-public-preview.html?search=' + encodeURIComponent(term)
-                    : 'events-public-preview.html';
+                    ? 'events-public-view.html?search=' + encodeURIComponent(term)
+                    : 'events-public-view.html';
             }
         });
     });

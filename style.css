@@ -4489,7 +4489,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
     overscroll-behavior-x: contain;   /* ADD */
-    touch-action: pan-y;
+    touch-action: pan-x;
     padding: 4px 4px 12px;
     cursor: grab;
     /* hide scrollbar visually while keeping it scrollable/swipeable */
