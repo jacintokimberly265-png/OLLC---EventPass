@@ -198,7 +198,13 @@ function injectGuestModalStyles() {
             font-weight: 600;
             border: none;
             cursor: pointer;
+            text-decoration: none !important;
             transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+        .guest-modal__btn:hover,
+        .guest-modal__btn:focus,
+        .guest-modal__btn:active {
+            text-decoration: none !important;
         }
         .guest-modal__btn:active {
             transform: scale(0.97);
