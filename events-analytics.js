@@ -4,7 +4,8 @@ import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
 import { Chart, registerables } from "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/+esm";
-Chart.register(...registerables);
+import ChartDataLabels from "https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/dist/chartjs-plugin-datalabels.esm.js";
+Chart.register(...registerables, ChartDataLabels);
 
 protectAdminPage(() => {
   initSeasonCapacityWidget();
@@ -109,7 +110,7 @@ function renderRegistrationsOverTime(tickets) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, datalabels: { display: false } },
       scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
     },
   });
@@ -145,7 +146,7 @@ function renderRevenueByEvent(tickets) {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: "y",
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, datalabels: { display: false } },
       scales: { x: { beginAtZero: true, ticks: { callback: (v) => peso(v) } } },
     },
   });
@@ -173,10 +174,25 @@ const STATUS_COLORS = {
 };
 const FALLBACK_COLORS = ["#3b6ee0", "#0fa968", "#6b7189", "#f5a623"];
 
-function getStatusColor(status, fallbackIndex) {
+// Any status other than issued/used/void is unexpected — a typo, a manual
+// Firestore edit, or a future status that hasn't been added to
+// STATUS_COLORS yet. Its color is picked by hashing the status text
+// itself, not by where it happens to land in Object.entries(counts) —
+// entry order depends on the order Firestore returns documents in, which
+// isn't guaranteed stable across reloads. Hashing means the same unknown
+// status string always gets the same color, every time.
+function hashStatusToIndex(status, arrayLength) {
+  let hash = 0;
+  for (let i = 0; i < status.length; i++) {
+    hash = (hash * 31 + status.charCodeAt(i)) >>> 0;
+  }
+  return hash % arrayLength;
+}
+
+function getStatusColor(status) {
   const key = String(status || "").toLowerCase();
   if (STATUS_COLORS[key]) return STATUS_COLORS[key];
-  return FALLBACK_COLORS[fallbackIndex % FALLBACK_COLORS.length];
+  return FALLBACK_COLORS[hashStatusToIndex(key, FALLBACK_COLORS.length)];
 }
 
 function renderStatusBreakdown(tickets) {
@@ -189,7 +205,6 @@ function renderStatusBreakdown(tickets) {
   });
 
   const entries = Object.entries(counts);
-  let fallbackIndex = 0;
 
   new Chart(document.getElementById("statusChart"), {
     type: "doughnut",
@@ -200,11 +215,7 @@ function renderStatusBreakdown(tickets) {
       datasets: [{
         data: entries.length ? entries.map(([, count]) => count) : [1],
         backgroundColor: entries.length
-          ? entries.map(([status]) => {
-              const color = getStatusColor(status, fallbackIndex);
-              if (!STATUS_COLORS[status]) fallbackIndex++;
-              return color;
-            })
+          ? entries.map(([status]) => getStatusColor(status))
           : ["#e6e8f5"],
         borderWidth: 0,
       }],
@@ -212,13 +223,14 @@ function renderStatusBreakdown(tickets) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom" } },
+      plugins: { legend: { position: "bottom" }, datalabels: { display: false } },
     },
   });
 }
 
 // ---------------------------------------------------------------------------
-// TOP EVENTS BY ATTENDANCE (ranked list)
+// TOP EVENTS BY ATTENDANCE (horizontal bar chart, teal — matches the
+// "Top Ranking Booths" reference style)
 // ---------------------------------------------------------------------------
 function renderTopEvents(tickets) {
   const countByEvent = {};
@@ -231,39 +243,69 @@ function renderTopEvents(tickets) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
-  const container = document.getElementById("topEventsList");
-
-  if (ranked.length === 0) {
-    container.innerHTML = `<p class="empty-row">No ticket data yet.</p>`;
-    return;
-  }
-
-  const maxCount = ranked[0][1];
-
-  container.innerHTML = ranked
-    .map(([name, count], i) => `
-      <div class="rank-item">
-        <div class="rank-item__num">${i + 1}</div>
-        <div class="rank-item__body">
-          <div class="rank-item__top">
-            <span class="rank-item__name">${escapeHtml(name)}</span>
-            <span class="rank-item__count">${count} tickets</span>
-          </div>
-          <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${(count / maxCount) * 100}%"></div></div>
-        </div>
-      </div>`)
-    .join("");
+  new Chart(document.getElementById("topEventsChart"), {
+    type: "bar",
+    data: {
+      labels: ranked.length ? ranked.map(([name]) => name) : ["No data yet"],
+      datasets: [{
+        label: "Tickets issued",
+        data: ranked.length ? ranked.map(([, count]) => count) : [0],
+        backgroundColor: "#0aa38a",
+        borderRadius: 6,
+        barThickness: 22,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: "y",
+      plugins: { legend: { display: false }, datalabels: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { precision: 0 } },
+        y: { grid: { display: false } },
+      },
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
-// VENUE UTILIZATION
+// VENUE UTILIZATION (stacked horizontal bar chart — orange "Seats Filled"
+// segment + gray "Total Capacity" segment, matching the reference design)
 // Capacity field existence is unconfirmed, so this checks a few common
 // names on the event doc. If NONE of your events have any of these fields,
-// it falls back to showing ticket counts per venue (relative bar, no
-// percentage) instead of breaking or showing misleading 0% everywhere.
+// it falls back to a single-color bar of ticket counts (no percentage,
+// since there's no capacity to measure against) instead of breaking or
+// showing misleading 0% everywhere.
 // ---------------------------------------------------------------------------
 function getEventCapacity(ev) {
   return ev.capacity ?? ev.seatCapacity ?? ev.maxCapacity ?? ev.seats ?? ev.totalSeats ?? null;
+}
+
+// Draws the "70%" style label just past the end of each stacked bar.
+// This has to be a manual canvas draw (not chartjs-plugin-datalabels)
+// because the label sits outside the bar entirely, anchored to the
+// venue's capacity value rather than to either dataset's own segment.
+function makePercentageLabelPlugin(percentages) {
+  return {
+    id: "venuePercentageLabels",
+    afterDatasetsDraw(chart) {
+      const meta = chart.getDatasetMeta(0);
+      const xScale = chart.scales.x;
+      if (!xScale) return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = "800 13px Inter, sans-serif";
+      ctx.fillStyle = "#0b1257";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      meta.data.forEach((bar, i) => {
+        const pct = percentages[i];
+        if (pct == null) return;
+        ctx.fillText(`${pct}%`, xScale.right + 10, bar.y);
+      });
+      ctx.restore();
+    },
+  };
 }
 
 function renderVenueUtilization(events, tickets) {
@@ -274,34 +316,45 @@ function renderVenueUtilization(events, tickets) {
   });
 
   const anyCapacityFound = events.some((ev) => getEventCapacity(ev) != null);
-  const container = document.getElementById("venueUtilizationList");
+  const canvas = document.getElementById("venueUtilizationChart");
 
   if (!anyCapacityFound) {
-    // Fallback: relative ticket counts per venue, no capacity data available.
+    // Fallback: no seat capacity field anywhere yet, so there's nothing
+    // to compute a percentage against — show ticket counts as a plain
+    // single-color bar instead of a misleading 0%-everywhere stacked bar.
     const entries = Object.entries(ticketCountByVenue).sort((a, b) => b[1] - a[1]);
 
-    if (entries.length === 0) {
-      container.innerHTML = `<p class="empty-row">No venue data yet.</p>`;
-      return;
-    }
-
-    const max = entries[0][1];
-    container.innerHTML = `
-      <p style="font-size:12.5px; color:var(--muted,#6b7189); margin:0 0 12px;">
-        No seat capacity field found on your events yet — showing ticket counts per venue instead.
-      </p>` +
-      entries
-        .map(([venue, count]) => `
-          <div class="venue-item">
-            <div style="width:100%">
-              <div style="display:flex; justify-content:space-between;">
-                <span class="name">${escapeHtml(venue)}</span>
-                <span class="cap">${count} tickets</span>
-              </div>
-              <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${(count / max) * 100}%"></div></div>
-            </div>
-          </div>`)
-        .join("");
+    new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: entries.length ? entries.map(([venue]) => venue) : ["No data yet"],
+        datasets: [{
+          label: "Tickets",
+          data: entries.length ? entries.map(([, count]) => count) : [0],
+          backgroundColor: "#e08e00",
+          borderRadius: 6,
+          barThickness: 22,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: "y",
+        layout: { padding: { right: 10 } },
+        plugins: {
+          legend: { display: false },
+          datalabels: {
+            color: "#fff",
+            font: { weight: "700" },
+            formatter: (value) => (value > 0 ? value.toLocaleString("en-PH") : ""),
+          },
+        },
+        scales: {
+          x: { beginAtZero: true, ticks: { precision: 0 } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
     return;
   }
 
@@ -319,25 +372,67 @@ function renderVenueUtilization(events, tickets) {
   });
 
   const entries = Object.entries(byVenue);
-  container.innerHTML = entries
-    .map(([venue, stats]) => {
-      const pct = stats.capacity ? Math.min(100, Math.round((stats.registered / stats.capacity) * 100)) : 0;
-      return `
-        <div class="venue-item">
-          <div style="width:100%">
-            <div style="display:flex; justify-content:space-between;">
-              <span class="name">${escapeHtml(venue)}</span>
-              <span class="cap">${stats.registered} / ${stats.capacity || "?"}</span>
-            </div>
-            <div class="capacity-bar"><div class="capacity-bar__fill" style="width:${pct}%"></div></div>
-          </div>
-        </div>`;
-    })
-    .join("");
-}
+  const labels = entries.map(([venue]) => venue);
+  const filled = entries.map(([, s]) => s.registered);
+  const capacities = entries.map(([, s]) => s.capacity);
+  // Remaining segment is clamped to 0 so a venue that's over capacity
+  // (registered > capacity) doesn't produce a negative bar segment —
+  // its percentage is separately capped at 100% below.
+  const remaining = entries.map(([, s]) => Math.max(s.capacity - s.registered, 0));
+  const percentages = entries.map(([, s]) =>
+    s.capacity ? Math.min(100, Math.round((s.registered / s.capacity) * 100)) : null
+  );
 
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str ?? "";
-  return div.innerHTML;
+  new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: labels.length ? labels : ["No data yet"],
+      datasets: [
+        {
+          label: "Seats Filled",
+          data: labels.length ? filled : [0],
+          backgroundColor: "#0b1257",
+          stack: "utilization",
+          borderRadius: 4,
+          barThickness: 26,
+        },
+        {
+          label: "Total Capacity",
+          data: labels.length ? remaining : [0],
+          backgroundColor: "#d7dbe8",
+          stack: "utilization",
+          borderRadius: 4,
+          barThickness: 26,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: "y",
+      layout: { padding: { right: 46 } },
+      plugins: {
+        legend: { position: "top", align: "start", labels: { boxWidth: 12, boxHeight: 12 } },
+        datalabels: {
+          font: { weight: "700", size: 11.5 },
+          formatter: (value, ctx) => {
+            if (!value) return "";
+            // The gray "remaining" segment shows the venue's TOTAL
+            // capacity (matching the reference design), not the leftover
+            // seat count — the leftover number on its own isn't useful
+            // at a glance the way "total capacity" is.
+            const isCapacitySegment = ctx.datasetIndex === 1;
+            const displayValue = isCapacitySegment ? capacities[ctx.dataIndex] : value;
+            return displayValue.toLocaleString("en-PH");
+          },
+          color: (ctx) => (ctx.datasetIndex === 0 ? "#fff" : "#33333f"),
+        },
+      },
+      scales: {
+        x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+        y: { stacked: true, grid: { display: false } },
+      },
+    },
+    plugins: [makePercentageLabelPlugin(percentages)],
+  });
 }
