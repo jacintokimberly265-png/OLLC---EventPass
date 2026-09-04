@@ -4,13 +4,31 @@ import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
 import { Chart, registerables } from "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/+esm";
-import ChartDataLabels from "https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/dist/chartjs-plugin-datalabels.esm.js";
-Chart.register(...registerables, ChartDataLabels);
+Chart.register(...registerables);
 
-protectAdminPage(() => {
+// Loaded dynamically (not as a static top-level import) on purpose: a
+// failed static `import` throws before ANY code in this module runs —
+// that's what happened last time a bad CDN path here left the sidebar
+// capacity widget stuck on "Loading…" and every chart panel blank, even
+// though none of that is related to this optional plugin. A dynamic
+// import's failure is contained to just this try/catch instead, so the
+// rest of the page still loads normally even if this one CDN request
+// ever fails — the Venue Utilization chart just renders without the
+// inline value labels.
+async function loadDataLabelsPlugin() {
+  try {
+    const module = await import("https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/+esm");
+    Chart.register(module.default);
+  } catch (error) {
+    console.warn("chartjs-plugin-datalabels failed to load — charts will render without inline value labels.", error);
+  }
+}
+
+protectAdminPage(async () => {
   initSeasonCapacityWidget();
-  initAnalytics();
   initTopbarNotifications();
+  await loadDataLabelsPlugin();
+  initAnalytics();
 });
 
 // SCHEMA NOTES (confirmed from your actual Firestore data):
