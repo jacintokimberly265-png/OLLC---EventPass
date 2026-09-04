@@ -914,6 +914,19 @@ tbody tr:hover{background:#fafbff;}
 .legend-item:last-child { margin-bottom: 0; }
 .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
+/*
+  NOTE: these four rules are unscoped (bare class selectors), so they're
+  meant only as calendar-legend dot colors — but because event-card
+  status badges on view-all-events.html also carry classes named
+  "status-upcoming"/"status-ongoing"/"status-draft"/"status-closed",
+  these solid colors were leaking onto those pills too (that's why
+  Ongoing/Upcoming showed solid green/crimson instead of a soft
+  translucent pill like Draft/Closed). The scoped
+  .event-card__status.status-* rules added in the EVENTS PAGE section
+  below have higher specificity and now override these for the event
+  cards specifically — this block still governs the calendar legend
+  dots as originally intended.
+*/
 .status-upcoming { background: var(--crimson-600); }
 .status-ongoing  { background: var(--green); }
 .status-draft    { background: var(--amber); }
@@ -1142,13 +1155,27 @@ tbody tr:hover{background:#fafbff;}
 }
 .event-card__status{
   position:absolute; top:12px; left:12px;
-  display:inline-flex; align-items:center; gap:6px;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
   padding:5px 11px; border-radius:999px; font-size:11.5px; font-weight:700;
   backdrop-filter:blur(6px);
+  text-align:center;
 }
-.event-card__status::before{content:''; width:6px; height:6px; border-radius:50%;}
-.event-card__status.status-live{background:rgba(227,255,239,.92); color:#0a9d63;}
-.event-card__status.status-live::before{background:#0a9d63;}
+.event-card__status::before{content:''; width:6px; height:6px; border-radius:50%; flex-shrink:0;}
+
+/* Renamed from .status-live — view-all-events.js now emits
+   "status-ongoing" for a published event whose start time has already
+   passed (see computeDisplayStatus()). Same soft-green pill as before,
+   scoped under .event-card__status so it beats the bare, unscoped
+   .status-ongoing rule in the calendar-legend block above. */
+.event-card__status.status-ongoing{background:rgba(227,255,239,.92); color:#30483f;}
+.event-card__status.status-ongoing::before{background:#0a9d63;}
+
+/* New — published events whose start time hasn't happened yet. Soft
+   crimson tint to match the rest of the site's palette, styled the
+   same way as the other three pills (not the solid legend color). */
+.event-card__status.status-upcoming{background:rgba(255,224,235,.92); color:#a10a48;}
+.event-card__status.status-upcoming::before{background:var(--crimson-600);}
+
 .event-card__status.status-draft{background:rgba(255,244,224,.92); color:#b3760a;}
 .event-card__status.status-draft::before{background:#b3760a;}
 .event-card__status.status-closed{background:rgba(240,240,245,.92); color:var(--ink-500);}
