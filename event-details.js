@@ -215,7 +215,7 @@ function injectGuestModalStyles() {
         }
         .guest-modal__btn--primary:hover {
             opacity: 0.92;
-            text-decoration: underline;
+            text-decoration: underline !important;
         }
         .guest-modal__btn--secondary {
             background: rgba(255, 255, 255, 0.08);
