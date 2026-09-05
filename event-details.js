@@ -202,7 +202,6 @@ function injectGuestModalStyles() {
             text-decoration: none !important;
             transition: opacity 0.15s ease, transform 0.1s ease;
         }
-        .guest-modal__btn:hover,
         .guest-modal__btn:focus,
         .guest-modal__btn:active {
             text-decoration: none !important;
@@ -216,6 +215,7 @@ function injectGuestModalStyles() {
         }
         .guest-modal__btn--primary:hover {
             opacity: 0.92;
+            text-decoration: underline;
         }
         .guest-modal__btn--secondary {
             background: rgba(255, 255, 255, 0.08);
