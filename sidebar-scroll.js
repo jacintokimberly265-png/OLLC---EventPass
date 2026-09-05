@@ -16,6 +16,21 @@
 (function () {
   var STORAGE_KEY = "admin_sidebar_scroll";
 
+  // Calendar, Attendance, and People Admin sit together at the bottom of
+  // the sidebar (the "Add-Ons" section). Landing on any of them should
+  // carry over whatever scroll position you had right before clicking,
+  // regardless of which page you clicked from — otherwise the sidebar
+  // resets to the top and the link you just clicked jumps out of view.
+  // For these 3 destinations only, save keyed by the link you're headed
+  // to instead of the page you're leaving. Every other destination keeps
+  // the normal self-referential behavior (a page remembers its own last
+  // scroll position from the last time you were on that exact page).
+  var CARRY_OVER_SCROLL_PAGES = [
+    "/calendar.html",
+    "/attendance.html",
+    "/people-admin.html",
+  ];
+
   // One-time cleanup: remove the old global stale key (without pathname)
   // that was used before the fix. Pages now use page-specific keys.
   try {
@@ -24,17 +39,17 @@
     // Storage blocked/unavailable — nothing to clean up.
   }
 
-  function getPageStorageKey() {
-    return STORAGE_KEY + "_" + window.location.pathname;
+  function getPageStorageKey(pathname) {
+    return STORAGE_KEY + "_" + pathname;
   }
 
   function trackScroll() {
     var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebar) return;
 
-    var save = function () {
+    var save = function (pathname) {
       try {
-        sessionStorage.setItem(getPageStorageKey(), String(sidebar.scrollTop));
+        sessionStorage.setItem(getPageStorageKey(pathname || window.location.pathname), String(sidebar.scrollTop));
       } catch (error) {
         // Ignore storage failures (private mode / blocked access) — worst
         // case, the next page load just doesn't restore scroll position.
@@ -42,7 +57,7 @@
     };
 
     // Covers scrolling with the mouse/trackpad directly...
-    sidebar.addEventListener("scroll", save, { passive: true });
+    sidebar.addEventListener("scroll", function () { save(); }, { passive: true });
 
     // ...and clicking a link (belt-and-suspenders in case a click
     // navigates away before a scroll event would've fired).
@@ -66,6 +81,11 @@
       // where the (already-current) active link actually sits.
       if (isSamePage(link)) {
         e.preventDefault();
+        return;
+      }
+
+      if (CARRY_OVER_SCROLL_PAGES.indexOf(link.pathname) !== -1) {
+        save(link.pathname);
         return;
       }
 
