@@ -134,9 +134,6 @@
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     } catch (error) {}
     try {
-      sessionStorage.removeItem('admin_sidebar_scroll_' + window.location.pathname);
-    } catch (error) {}
-    try {
       window.scrollTo(0, 0);
     } catch (error) {}
   })();
@@ -215,10 +212,20 @@
 
     <script>
   (function () {
-    // This page intentionally leaves the sidebar scrollbar wherever it
-    // naturally renders on load — no restoring a remembered position,
-    // no scrolling to the active link. Sidebar scroll position never
-    // moves programmatically on this page.
+    // Restores this page's own last sidebar scroll position, saved by
+    // sidebar-scroll.js under a key specific to this page's path. Runs
+    // synchronously during parsing (this is a plain script, not a
+    // module), before first paint, so there's nothing to visibly snap
+    // into place — unlike a deferred/module script, which would only
+    // run after the sidebar has already painted at scrollTop 0.
+    try {
+      var saved = sessionStorage.getItem("admin_sidebar_scroll_" + window.location.pathname);
+      if (saved === null) return;
+      var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
+      if (sidebar) sidebar.scrollTop = parseInt(saved, 10);
+    } catch (error) {
+      // Storage blocked/unavailable — sidebar just starts at the top.
+    }
   })();
 </script>
 
