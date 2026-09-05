@@ -107,7 +107,13 @@
         if (!sidebarEl) return;
         var activeLink = sidebarEl.querySelector(".sidebar__link.active");
         if (!activeLink) return;
-        activeLink.scrollIntoView({ block: "nearest" });
+        // Only the sidebar itself should ever scroll here. If it doesn't
+        // overflow (the common case), there's nothing to bring into view,
+        // so skip scrollIntoView entirely — otherwise, with no overflow to
+        // absorb it, the browser scrolls the whole page instead.
+        if (sidebarEl.scrollHeight > sidebarEl.clientHeight) {
+          activeLink.scrollIntoView({ block: "nearest" });
+        }
       })();
     </script>
 

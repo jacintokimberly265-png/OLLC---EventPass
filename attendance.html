@@ -122,7 +122,13 @@
       || document.querySelector(".sidebar__footer-settings");
 
     if (!target) return;
-    target.scrollIntoView({ block: "nearest" });
+    // Only the sidebar itself should ever scroll here. If it doesn't
+    // overflow (the common case), there's nothing to bring into view,
+    // so skip scrollIntoView entirely — otherwise, with no overflow to
+    // absorb it, the browser scrolls the whole page instead.
+    if (sidebarEl.scrollHeight > sidebarEl.clientHeight) {
+      target.scrollIntoView({ block: "nearest" });
+    }
   })();
 </script>
 
