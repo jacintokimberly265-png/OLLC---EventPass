@@ -110,25 +110,10 @@
 
     <script>
   (function () {
-    // This page lives at the bottom of the sidebar menu, so the safest
-    // behavior is to keep the active link in view instead of restoring a
-    // stale scroll position from a previous page. This avoids the jump to
-    // the top while leaving all other admin pages untouched.
-    var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
-    if (!sidebarEl) return;
-
-    var target = sidebarEl.querySelector(".sidebar__link.active")
-      || document.querySelector(".sidebar__footer-settings.active")
-      || document.querySelector(".sidebar__footer-settings");
-
-    if (!target) return;
-    // Only the sidebar itself should ever scroll here. If it doesn't
-    // overflow (the common case), there's nothing to bring into view,
-    // so skip scrollIntoView entirely — otherwise, with no overflow to
-    // absorb it, the browser scrolls the whole page instead.
-    if (sidebarEl.scrollHeight > sidebarEl.clientHeight) {
-      target.scrollIntoView({ block: "nearest" });
-    }
+    // This page intentionally leaves the sidebar scrollbar wherever it
+    // naturally renders on load — no restoring a remembered position,
+    // no scrolling to the active link. Sidebar scroll position never
+    // moves programmatically on this page.
   })();
 </script>
 

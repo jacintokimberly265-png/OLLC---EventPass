@@ -98,22 +98,10 @@
 
     <script>
       (function () {
-        // Keep this page's own active sidebar link in view on load. Landing
-        // on the active link (rather than restoring a remembered scroll
-        // pixel) means navigation always feels continuous, regardless of
-        // how long the previous or current page's menu is, or whether this
-        // exact page has ever been visited in this session before.
-        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
-        if (!sidebarEl) return;
-        var activeLink = sidebarEl.querySelector(".sidebar__link.active");
-        if (!activeLink) return;
-        // Only the sidebar itself should ever scroll here. If it doesn't
-        // overflow (the common case), there's nothing to bring into view,
-        // so skip scrollIntoView entirely — otherwise, with no overflow to
-        // absorb it, the browser scrolls the whole page instead.
-        if (sidebarEl.scrollHeight > sidebarEl.clientHeight) {
-          activeLink.scrollIntoView({ block: "nearest" });
-        }
+        // This page intentionally leaves the sidebar scrollbar wherever it
+        // naturally renders on load — no restoring a remembered position,
+        // no scrolling to the active link. Sidebar scroll position never
+        // moves programmatically on this page.
       })();
     </script>
 
