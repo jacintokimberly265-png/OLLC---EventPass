@@ -4466,6 +4466,7 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 /* ==================== FEATURES CAROUSEL (dashboard home) ==================== */
 .features {
     margin-bottom: 32px;
+    scroll-margin-top: 80px; /* offsets the fixed 80px navbar when jumping here via #features */
 }
 
 .features__header {
