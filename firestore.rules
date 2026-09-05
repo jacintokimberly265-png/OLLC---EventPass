@@ -120,9 +120,28 @@ service cloud.firestore {
     }
 
     // EVENTS — public read (browse page). Only admin manages events.
+    //
+    // NOTE: this is intentionally NOT a full eventIsValidShape() the way
+    // eventStaff/venues/messages have — this rules file doesn't have
+    // visibility into every field add-new-event.js writes (title, date,
+    // venue, capacity, banner, status, etc.), so a blanket shape/allowlist
+    // check here risks silently rejecting legitimate event-creation writes
+    // that were never audited against it. Only the one field the
+    // Attendance Tracking toggle feature introduced is type-checked below
+    // — everything else on an event doc is still unconstrained, same as
+    // before.
+    function eventTrackingFieldValid(data) {
+      return !('attendanceTrackingEnabled' in data) || data.attendanceTrackingEnabled is bool;
+    }
+
     match /events/{eventId} {
       allow read: if true;
-      allow write: if isAdmin();
+
+      // Split from a single "allow write" because request.resource is
+      // null on delete — evaluating request.resource.data there would
+      // throw and deny the delete outright, not just skip the check.
+      allow create, update: if isAdmin() && eventTrackingFieldValid(request.resource.data);
+      allow delete: if isAdmin();
 
       // TICKETS — split into get/list because tickets.js (admin) and
       // my-tickets.js (attendee) both query via collectionGroup(db,

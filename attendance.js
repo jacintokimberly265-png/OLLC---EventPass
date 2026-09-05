@@ -17,6 +17,7 @@ import {
   writeBatch,
   serverTimestamp,
   arrayUnion,
+  updateDoc,
 } from "./firebase-config.js";
 
 // ---------------------------------------------------------------------------
@@ -45,11 +46,36 @@ import {
 // bypasses MAX_TIME_OUTS entirely (it's a forced closeout, not a "leave"),
 // and is logged with a distinct scanHistory type ('event_closed') so it's
 // never confused with a normal departure in the history modal.
+//
+// ATTENDANCE TRACKING TOGGLE (per event) ------------------------------------
+// events/{eventId}.attendanceTrackingEnabled (boolean, default true when the
+// field is absent — keeps every pre-existing event behaving exactly as
+// before). Some events (e.g. a concert, a one-off public event) aren't
+// meant to produce a student attendance record at all — they still use
+// tickets/QR scanning to admit people, but scan-ticket.js should treat that
+// scan as a plain single-use admission (issued -> used, no time-out toggle,
+// no scanHistory) when this flag is false. That server-side behavior lives
+// in api/scan-ticket.js, outside this file's scope.
+//
+// This file's job is just to keep those events out of the attendance
+// picture: their tickets are filtered out of every table, stat, filter
+// option, CSV export, and the Close Event list, since there's nothing
+// meaningful to "attendance-track" or "close out" for them. Staff flip the
+// flag from the "Manage Tracking" modal below, which writes directly to the
+// event document.
 // ---------------------------------------------------------------------------
 
-let checkedInTickets = [];   // status === 'used', enriched with profile data
-let issuedTickets = [];      // status === 'issued', enriched (read-only "not yet checked in" panel)
-const userCache = new Map(); // uid -> user doc data | null
+let rawCheckedInTickets = []; // unfiltered status === 'used' tickets, straight from Firestore
+let rawIssuedTickets = [];    // unfiltered status === 'issued' tickets
+let checkedInTickets = [];    // rawCheckedInTickets minus tracking-disabled events, enriched with profile data
+let issuedTickets = [];       // rawIssuedTickets minus tracking-disabled events, enriched
+const userCache = new Map();  // uid -> user doc data | null
+
+// eventId -> { id, name, attendanceTrackingEnabled }, sourced from the
+// events collection itself (not derived from tickets) so an event with
+// zero scans so far still shows up in the Manage Tracking modal.
+let allEvents = [];
+let eventTrackingMap = new Map(); // eventId -> boolean
 
 let filters = { event: "all", course: "all", year: "all", section: "all", search: "" };
 
@@ -65,22 +91,52 @@ protectAdminPage(() => {
 });
 
 function initAttendance() {
+  listenToEvents((events) => {
+    allEvents = events;
+    eventTrackingMap = new Map(events.map((e) => [e.id, e.attendanceTrackingEnabled]));
+    refreshDerivedTickets();
+    renderTrackingModalList(); // no-op if the modal hasn't been opened yet
+  });
+
   listenToTickets("used", (tickets) => {
-    checkedInTickets = tickets;
-    renderFilterOptions();
-    renderStats();
-    renderAttendanceTable();
+    rawCheckedInTickets = tickets;
+    refreshDerivedTickets();
   });
 
   listenToTickets("issued", (tickets) => {
-    issuedTickets = tickets;
-    renderNotCheckedInTable();
+    rawIssuedTickets = tickets;
+    refreshDerivedTickets();
   });
 
   wireFilters();
   wireExport();
   wireToggle();
   wireCloseEvent();
+  wireManageTracking();
+}
+
+// A ticket's event is tracked unless we've explicitly loaded that event's
+// doc and found the flag set to false. Defaulting to "tracked" when the
+// event hasn't loaded yet (or was deleted) means nothing silently
+// disappears from the dashboard due to a load-order race.
+function isEventTracked(eventId) {
+  return eventTrackingMap.has(eventId) ? eventTrackingMap.get(eventId) !== false : true;
+}
+
+// Re-derives the filtered ticket lists from the raw Firestore data
+// whenever either the tickets or the events collection changes, then
+// re-renders everything downstream. Keeping the filter in one place here
+// means renderAttendanceTable/renderStats/exportCsv/etc. never need to
+// know about tracking at all — they just consume checkedInTickets/
+// issuedTickets as before.
+function refreshDerivedTickets() {
+  checkedInTickets = rawCheckedInTickets.filter((t) => isEventTracked(t.eventId));
+  issuedTickets = rawIssuedTickets.filter((t) => isEventTracked(t.eventId));
+
+  renderFilterOptions();
+  renderStats();
+  renderAttendanceTable();
+  renderNotCheckedInTable();
 }
 
 // ---------------------------------------------------------------------------
@@ -114,6 +170,32 @@ function listenToTickets(status, onReady) {
     },
     (err) => {
       console.error(`Failed to load '${status}' tickets:`, err);
+    }
+  );
+}
+
+// Loads every event document (not just ones with tickets already scanned)
+// so a brand-new event can be toggled off from the Manage Tracking modal
+// before its first scan ever happens. Tolerant of either "eventName" or
+// "name" as the title field, since this file only ever consumed the
+// denormalized eventName already sitting on ticket docs and never read
+// the event doc's own title field directly before now.
+function listenToEvents(onReady) {
+  onSnapshot(
+    collection(db, "events"),
+    (snap) => {
+      const events = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          name: data.eventName || data.name || data.title || "Untitled Event",
+          attendanceTrackingEnabled: data.attendanceTrackingEnabled !== false,
+        };
+      });
+      onReady(events);
+    },
+    (err) => {
+      console.error("Failed to load events:", err);
     }
   );
 }
@@ -478,11 +560,14 @@ function wireToggle() {
 // CLOSE EVENT — bulk-checks-out everyone still on-site, one or more events
 // at a time, bypassing MAX_TIME_OUTS. Independent of the page's Course/
 // Year/Section/Event filter (that filter is just for browsing/exporting).
-// Clicking the button opens a popup listing every event with a checkbox
-// and its live on-site count; the admin ticks whichever events are done
-// and closes them all in a single batch. Logged with scanHistory type
-// 'event_closed', not 'time_out', so it never reads as a normal departure
-// in the history modal or counts against the student's leave limit.
+// Clicking the button opens a popup listing every TRACKED event with a
+// checkbox and its live on-site count; the admin ticks whichever events
+// are done and closes them all in a single batch. Tracking-disabled events
+// are excluded here — there's no "on-site" concept for them since
+// scan-ticket.js never sets time_out on their tickets in the first place.
+// Logged with scanHistory type 'event_closed', not 'time_out', so it never
+// reads as a normal departure in the history modal or counts against the
+// student's leave limit.
 // ---------------------------------------------------------------------------
 function wireCloseEvent() {
   const btn = document.getElementById("closeEventBtn");
@@ -541,6 +626,8 @@ function closeCloseEventModal() {
 
 // Groups currently-checked-in tickets by event, so the popup can show a
 // live "N on-site" count per event rather than just a bare name list.
+// checkedInTickets is already filtered to tracked events (see
+// refreshDerivedTickets), so tracking-disabled events never appear here.
 function getEventOnSiteSummary() {
   const map = new Map(); // eventId -> { eventId, eventName, onSite }
 
@@ -664,6 +751,123 @@ async function closeSelectedEvents() {
     if (confirmBtn) {
       confirmBtn.innerHTML = `<i class="fa-solid fa-door-closed"></i> Close Selected`;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// MANAGE TRACKING — lets an admin flip attendanceTrackingEnabled per event
+// directly from the Attendance page, per the professor's request: some
+// events (e.g. a public concert) shouldn't produce a student attendance
+// record at all, even though tickets/QR scanning still admit people at the
+// door. This writes straight to the event document; api/scan-ticket.js is
+// what actually reads the flag at scan time and decides whether to run the
+// full time-in/time-out toggle logic or just a single-use admission.
+//
+// Lists ALL events (from allEvents, sourced from the events collection),
+// not just ones with tickets scanned so far — an admin should be able to
+// turn tracking off for a concert before its first scan ever happens.
+// ---------------------------------------------------------------------------
+function wireManageTracking() {
+  const btn = document.getElementById("manageTrackingBtn");
+  if (!btn) return;
+  btn.addEventListener("click", openTrackingModal);
+}
+
+function ensureTrackingModal() {
+  let overlay = document.getElementById("trackingModalOverlay");
+  if (overlay) return overlay;
+
+  overlay = document.createElement("div");
+  overlay.id = "trackingModalOverlay";
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,20,30,0.45);
+    display:none; align-items:center; justify-content:center; z-index:9999;
+  `;
+  overlay.innerHTML = `
+    <div id="trackingModalBox" style="background:#fff; border-radius:12px; width:min(460px, 90vw); max-height:80vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,0.2);">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eef0f4;">
+        <div>
+          <div style="font-weight:600; font-size:15px;">Manage Attendance Tracking</div>
+          <div style="font-size:12.5px; color:#888; max-width:340px;">Turn tracking off for events that shouldn't produce a student attendance record (e.g. a public concert). Tickets still work for entry either way.</div>
+        </div>
+        <button id="trackingModalClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#888; flex-shrink:0;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="trackingModalList" style="padding:8px 12px; overflow-y:auto;"></div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeTrackingModal();
+  });
+  overlay.querySelector("#trackingModalClose").addEventListener("click", closeTrackingModal);
+
+  return overlay;
+}
+
+function closeTrackingModal() {
+  const overlay = document.getElementById("trackingModalOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+function openTrackingModal() {
+  ensureTrackingModal();
+  renderTrackingModalList();
+  document.getElementById("trackingModalOverlay").style.display = "flex";
+}
+
+function renderTrackingModalList() {
+  const listEl = document.getElementById("trackingModalList");
+  if (!listEl) return; // modal not open yet — nothing to update
+
+  if (allEvents.length === 0) {
+    listEl.innerHTML = `<p style="text-align:center; color:#888; padding:24px 0;">No events found.</p>`;
+    return;
+  }
+
+  const sorted = [...allEvents].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+  listEl.innerHTML = sorted
+    .map((e) => {
+      const isOn = e.attendanceTrackingEnabled;
+      return `
+        <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 8px; border-bottom:1px solid #f2f3f6; cursor:pointer;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13.5px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(e.name)}</div>
+            <div style="font-size:12px; color:${isOn ? "#0a9d63" : "#888"};">${isOn ? "Tracking attendance" : "Not tracked — entry only"}</div>
+          </div>
+          <input type="checkbox" class="tracking-toggle-checkbox" data-event-id="${escapeHtml(e.id)}" ${isOn ? "checked" : ""}>
+        </label>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll(".tracking-toggle-checkbox").forEach((cb) => {
+    cb.addEventListener("change", (ev) => {
+      toggleEventTracking(ev.target.dataset.eventId, ev.target.checked, ev.target);
+    });
+  });
+}
+
+async function toggleEventTracking(eventId, enabled, checkboxEl) {
+  if (checkboxEl) checkboxEl.disabled = true;
+  try {
+    await updateDoc(doc(db, "events", eventId), { attendanceTrackingEnabled: enabled });
+    // allEvents/eventTrackingMap refresh shortly via the events onSnapshot
+    // listener; re-render now too so the label text flips immediately
+    // instead of waiting on the round-trip.
+    const evt = allEvents.find((e) => e.id === eventId);
+    if (evt) evt.attendanceTrackingEnabled = enabled;
+    renderTrackingModalList();
+  } catch (err) {
+    console.error("Failed to update attendance tracking for event", eventId, err);
+    alert("Couldn't update attendance tracking for that event. Please try again.");
+    if (checkboxEl) checkboxEl.checked = !enabled; // revert the visible toggle
+  } finally {
+    if (checkboxEl) checkboxEl.disabled = false;
   }
 }
 
