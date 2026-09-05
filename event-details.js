@@ -244,7 +244,7 @@ function showGuestSignupModal(redirectTo) {
     overlay.innerHTML = `
         <div class="guest-modal__card" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
             <div class="guest-modal__icon"><i class="fa-solid fa-ticket"></i></div>
-            <p class="guest-modal__title" id="guestModalTitle">Sign in to buy a ticket</p>
+            <p class="guest-modal__title" id="guestModalTitle">Log in or sign up to buy a ticket</p>
             <p class="guest-modal__message">You'll need an OLLC EventPass account to purchase and receive your QR ticket.</p>
             <div class="guest-modal__actions">
                 <button type="button" class="guest-modal__btn guest-modal__btn--ghost" id="guestModalCancel">Cancel</button>
