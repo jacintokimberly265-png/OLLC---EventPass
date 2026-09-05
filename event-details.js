@@ -189,13 +189,13 @@ function injectGuestModalStyles() {
         }
         .guest-modal__actions {
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
         .guest-modal__btn {
             flex: 1;
-            padding: 11px 16px;
+            padding: 11px 8px;
             border-radius: 10px;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             border: none;
             cursor: pointer;
@@ -223,6 +223,14 @@ function injectGuestModalStyles() {
         }
         .guest-modal__btn--secondary:hover {
             background: rgba(255, 255, 255, 0.14);
+            text-decoration: underline !important;
+        }
+        .guest-modal__btn--ghost {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.55);
+        }
+        .guest-modal__btn--ghost:hover {
+            color: rgba(255, 255, 255, 0.8);
         }
     `;
     document.head.appendChild(style);
@@ -239,8 +247,9 @@ function showGuestSignupModal(redirectTo) {
             <p class="guest-modal__title" id="guestModalTitle">Sign in to buy a ticket</p>
             <p class="guest-modal__message">You'll need an OLLC EventPass account to purchase and receive your QR ticket.</p>
             <div class="guest-modal__actions">
-                <button type="button" class="guest-modal__btn guest-modal__btn--secondary" id="guestModalCancel">Cancel</button>
-                <button type="button" class="guest-modal__btn guest-modal__btn--primary" id="guestModalSignup">Sign Up / Log In</button>
+                <button type="button" class="guest-modal__btn guest-modal__btn--ghost" id="guestModalCancel">Cancel</button>
+                <button type="button" class="guest-modal__btn guest-modal__btn--secondary" id="guestModalLogin">Log In</button>
+                <button type="button" class="guest-modal__btn guest-modal__btn--primary" id="guestModalSignup">Sign Up</button>
             </div>
         </div>
     `;
@@ -259,6 +268,9 @@ function showGuestSignupModal(redirectTo) {
     });
     overlay.querySelector('#guestModalSignup').addEventListener('click', () => {
         window.location.href = `signup.html?redirect=${encodeURIComponent(redirectTo)}`;
+    });
+    overlay.querySelector('#guestModalLogin').addEventListener('click', () => {
+        window.location.href = `login.html?redirect=${encodeURIComponent(redirectTo)}`;
     });
 }
 
