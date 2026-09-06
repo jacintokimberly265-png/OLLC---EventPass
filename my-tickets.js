@@ -144,10 +144,16 @@ function renderTicketCard(ticket) {
                 <p class="ticket__info">Date: ${escapeHtml(formattedDate)}</p>
                 <p class="ticket__info">venue: ${escapeHtml(ticket.venue || "")}</p>
             </div>
-            <div class="ticket__qr-block">
-                <img class="ticket__qr-img" src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" loading="lazy">
-                <p class="ticket__qr-label">Scan at entry</p>
-            </div>
+            <details class="qr-collapse" data-qr-collapse>
+                <summary>
+                    Show QR code
+                    <i class="fa-solid fa-chevron-down chevron"></i>
+                </summary>
+                <div class="qr-collapse__body">
+                    <img class="ticket__qr-img" src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" loading="lazy">
+                    <p class="ticket__qr-label">Scan at entry</p>
+                </div>
+            </details>
         </div>
     </div>`;
 }
@@ -157,3 +163,14 @@ function escapeHtml(str) {
     div.textContent = str;
     return div.innerHTML;
 }
+
+// Only one ticket's QR accordion open at a time — opening one closes any
+// others, so multiple QR codes are never visible on screen simultaneously.
+ticketContainer.addEventListener('toggle', (e) => {
+    const opened = e.target.closest('[data-qr-collapse]');
+    if (!opened || !opened.open) return;
+
+    ticketContainer.querySelectorAll('[data-qr-collapse]').forEach((el) => {
+        if (el !== opened) el.open = false;
+    });
+}, true);
