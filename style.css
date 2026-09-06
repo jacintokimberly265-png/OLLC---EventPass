@@ -7773,7 +7773,7 @@ body.payment-success-page {
         max-width: 420px;
         margin: 0 auto;
         padding: 14px 16px;
-        background: var(--panel, #12141c);
+        background: linear-gradient(135deg, #3b6bff, #0c1374);
         border: 1px solid var(--panel-edge, #1c1f2a);
         border-radius: 16px;
         text-decoration: none;
