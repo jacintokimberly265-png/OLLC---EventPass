@@ -7726,3 +7726,16 @@ body.payment-success-page {
     align-items: center;
     gap: 8px;
 }
+
+/* QR image: contain (not cover) so the code is never cropped/distorted,
+   and pixelated rendering keeps the modules crisp instead of blurred
+   by the browser's default smoothing when scaled. */
+.qr-collapse__body .ticket__qr-img {
+    width: 100%;
+    max-width: 220px;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: #ffffff;
+    border-radius: 8px;
+}

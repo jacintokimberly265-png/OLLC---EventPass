@@ -150,7 +150,7 @@ function renderTicketCard(ticket) {
                     <i class="fa-solid fa-chevron-down chevron"></i>
                 </summary>
                 <div class="qr-collapse__body">
-                    <img class="ticket__qr-img" src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" loading="lazy">
+                    <img class="ticket__qr-img" src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" loading="lazy" decoding="async">
                     <p class="ticket__qr-label">Scan at entry</p>
                 </div>
             </details>
@@ -164,13 +164,24 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
-// Only one ticket's QR accordion open at a time — opening one closes any
-// others, so multiple QR codes are never visible on screen simultaneously.
-ticketContainer.addEventListener('toggle', (e) => {
-    const opened = e.target.closest('[data-qr-collapse]');
-    if (!opened || !opened.open) return;
+// Only one ticket's QR accordion open at a time. Intercepting the click on
+// <summary> directly (rather than relying on the native 'toggle' event) is
+// what guarantees this: it lets us close every other accordion and set the
+// exact desired state ourselves in one synchronous step, before the browser
+// applies its own default open/close behavior for the clicked one.
+ticketContainer.addEventListener('click', (e) => {
+    const summary = e.target.closest('.qr-collapse > summary');
+    if (!summary) return;
+
+    const clicked = summary.parentElement; // the <details data-qr-collapse>
+    const wasOpen = clicked.open;
+
+    e.preventDefault(); // stop the native toggle so we can control it manually
 
     ticketContainer.querySelectorAll('[data-qr-collapse]').forEach((el) => {
-        if (el !== opened) el.open = false;
+        el.open = false;
     });
-}, true);
+
+    // Re-open only if it was previously closed (so clicking an open one closes it)
+    clicked.open = !wasOpen;
+});
