@@ -28,6 +28,20 @@ const sidebarAvatarEl = document.getElementById('sidebarMainAvatar');
 const sidebarNameEl = document.getElementById('sidebarMainName');
 const sidebarSectionEl = document.getElementById('sidebarMainSection');
 
+// Builds the sidebar's course line, e.g. "BSIT 3-B". Falls back to just
+// the course (or "Student") if yearLevel/section aren't set on the
+// profile yet — older accounts created before those fields existed, or
+// a profile still mid-edit. Kept identical to user-dashboard.js so the
+// sidebar never flickers between "BSIT 4-B" and "BSIT" as the user
+// navigates between pages that share the same cache key.
+function formatCourseSection(data) {
+    if (!data || !data.course) return 'Student';
+    if (data.yearLevel != null && data.section) {
+        return `${data.course} ${data.yearLevel}-${data.section}`;
+    }
+    return data.course;
+}
+
 function paintSidebar(data) {
     if (!data) return;
     if (sidebarAvatarEl) {
@@ -42,7 +56,7 @@ function paintSidebar(data) {
         }
     }
     if (sidebarNameEl) sidebarNameEl.textContent = data.name || 'User';
-    if (sidebarSectionEl) sidebarSectionEl.textContent = data.course || 'Student';
+    if (sidebarSectionEl) sidebarSectionEl.textContent = formatCourseSection(data);
 }
 
 try {
@@ -72,9 +86,16 @@ async function loadSidebarProfile(user) {
 
         paintSidebar(data);
         try {
+            // Cache the FULL profile shape (including yearLevel/section) —
+            // this cache key is shared across every dashboard page, so a
+            // partial write here (e.g. missing yearLevel/section) clobbers
+            // the richer data another page wrote and makes "4-B" disappear
+            // the next time any page paints instantly from cache.
             sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
                 name: data.name || 'User',
                 course: data.course || 'Student',
+                yearLevel: data.yearLevel ?? null,
+                section: data.section || '',
                 avatar: data.avatar || ''
             }));
         } catch (_) {

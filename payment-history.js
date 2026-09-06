@@ -55,6 +55,20 @@ const sidebarAvatarEl = document.getElementById('sidebarMainAvatar');
 const sidebarNameEl = document.getElementById('sidebarMainName');
 const sidebarSectionEl = document.getElementById('sidebarMainSection');
 
+// Builds the sidebar's course line, e.g. "BSIT 3-B". Falls back to just
+// the course (or "Student") if yearLevel/section aren't set on the
+// profile yet — older accounts created before those fields existed, or
+// a profile still mid-edit. Kept identical to user-dashboard.js so the
+// sidebar never flickers between "BSIT 4-B" and "BSIT" as the user
+// navigates between pages that share the same cache key.
+function formatCourseSection(data) {
+  if (!data || !data.course) return 'Student';
+  if (data.yearLevel != null && data.section) {
+    return `${data.course} ${data.yearLevel}-${data.section}`;
+  }
+  return data.course;
+}
+
 function populateSidebar(currentUser) {
   if (!currentUser) return;
   if (sidebarAvatarEl) {
@@ -69,7 +83,7 @@ function populateSidebar(currentUser) {
     }
   }
   if (sidebarNameEl) sidebarNameEl.textContent = currentUser.name || 'User';
-  if (sidebarSectionEl) sidebarSectionEl.textContent = currentUser.course || 'Student';
+  if (sidebarSectionEl) sidebarSectionEl.textContent = formatCourseSection(currentUser);
 }
 
 try {
@@ -98,9 +112,16 @@ onAuthStateChanged(auth, async (user) => {
   const currentUser = userDocSnap.data();
   populateSidebar(currentUser);
   try {
+    // Cache the FULL profile shape (including yearLevel/section) — this
+    // cache key is shared across every dashboard page, so a partial
+    // write here (e.g. missing yearLevel/section) clobbers the richer
+    // data another page wrote and makes "4-B" disappear the next time
+    // any page paints instantly from cache.
     sessionStorage.setItem(SIDEBAR_CACHE_KEY, JSON.stringify({
       name: currentUser.name || 'User',
       course: currentUser.course || 'Student',
+      yearLevel: currentUser.yearLevel ?? null,
+      section: currentUser.section || '',
       avatar: currentUser.avatar || ''
     }));
   } catch (_) {
