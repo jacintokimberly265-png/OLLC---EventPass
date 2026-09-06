@@ -7747,3 +7747,101 @@ body.payment-success-page {
 .ticket__container {
     align-items: start;
 }
+
+/* ==================== MOBILE COMPACT TICKET ROWS (my-tickets.html) ====================
+   On phones, swap the full ticket card for a compact list row — icon,
+   event name + date/status subtitle, and a button that opens the
+   ticket's own full page (ticket-details.html) with the large QR.
+   Desktop/tablet keep the full card exactly as before; only screens up
+   to 767px wide see this row instead. */
+
+.ticket-row-mobile {
+    display: none; /* shown only on phones, via the media query below */
+}
+
+@media (max-width: 767px) {
+    /* Hide the full desktop card, show the compact row in its place */
+    .ticket__card {
+        display: none;
+    }
+
+    .ticket-row-mobile {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 14px 16px;
+        background: var(--panel, #12141c);
+        border: 1px solid var(--panel-edge, #1c1f2a);
+        border-radius: 16px;
+        text-decoration: none;
+        box-sizing: border-box;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ticket-row-mobile:hover,
+    .ticket-row-mobile:active {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--blue-1, #3b6bff);
+    }
+
+    .ticket-row-mobile__icon {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #3b6bff, #0c1374);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+
+    .ticket-row-mobile__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ticket-row-mobile__title {
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ticket-row-mobile__subtitle {
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 12.5px;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ticket-row-mobile__action {
+        flex-shrink: 0;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1.5px solid var(--blue-1, #3b6bff);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue-1, #3b6bff);
+        font-size: 14px;
+        background: rgba(59, 107, 255, 0.08);
+    }
+
+    /* Ticket list: single column, tighter gap fits the compact rows */
+    .ticket__container {
+        grid-template-columns: minmax(0, 420px);
+        gap: 12px;
+    }
+}

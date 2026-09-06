@@ -107,7 +107,13 @@ async function loadTickets(user) {
         let html = "";
         snapshot.forEach((docSnap) => {
             const ticket = docSnap.data();
-            html += renderTicketCard(ticket);
+            // Tickets live at events/{eventId}/tickets/{ticketId} — this
+            // collectionGroup query returns docs from any event, so we
+            // need to walk back up to the parent event doc's id via the
+            // doc reference itself (docSnap.id is just the ticket id).
+            const eventId = docSnap.ref.parent.parent.id;
+            const ticketId = docSnap.id;
+            html += renderTicketCard(ticket, eventId, ticketId);
         });
         ticketContainer.innerHTML = html;
     } catch (err) {
@@ -117,7 +123,7 @@ async function loadTickets(user) {
     }
 }
 
-function renderTicketCard(ticket) {
+function renderTicketCard(ticket, eventId, ticketId) {
     const statusLabel = ticket.status === "issued" ? "Valid" : "Used";
 
     // eventDate may come back as a Firestore Timestamp (from the event doc)
@@ -130,6 +136,14 @@ function renderTicketCard(ticket) {
           })
         : (ticket.eventDate || "");
 
+    const detailsUrl = `ticket-details.html?eventId=${encodeURIComponent(eventId)}&ticketId=${encodeURIComponent(ticketId)}`;
+
+    // Two representations of the same ticket are rendered side by side:
+    // the full desktop card (.ticket__card) and a compact mobile row
+    // (.ticket-row-mobile). CSS shows exactly one of them depending on
+    // screen width — see the "MOBILE COMPACT TICKET ROWS" block in
+    // style.css. Whichever one is display:none is simply excluded from
+    // the grid layout, so this never doubles up visually.
     return `
     <div class="ticket__card">
         <div class="ticket__ticket-header">
@@ -155,7 +169,15 @@ function renderTicketCard(ticket) {
                 </div>
             </details>
         </div>
-    </div>`;
+    </div>
+    <a class="ticket-row-mobile" href="${detailsUrl}">
+        <span class="ticket-row-mobile__icon"><i class="fa-solid fa-ticket"></i></span>
+        <span class="ticket-row-mobile__text">
+            <span class="ticket-row-mobile__title">${escapeHtml(ticket.eventName || "Event")}</span>
+            <span class="ticket-row-mobile__subtitle">${escapeHtml(formattedDate)} &middot; ${escapeHtml(statusLabel)}</span>
+        </span>
+        <span class="ticket-row-mobile__action" aria-label="Open full ticket"><i class="fa-solid fa-chevron-right"></i></span>
+    </a>`;
 }
 
 function escapeHtml(str) {
@@ -164,24 +186,20 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
-// Only one ticket's QR accordion open at a time. Intercepting the click on
-// <summary> directly (rather than relying on the native 'toggle' event) is
-// what guarantees this: it lets us close every other accordion and set the
-// exact desired state ourselves in one synchronous step, before the browser
-// applies its own default open/close behavior for the clicked one.
+// Only one ticket's QR accordion open at a time (desktop card only —
+// the mobile row navigates to its own page instead of expanding inline).
 ticketContainer.addEventListener('click', (e) => {
     const summary = e.target.closest('.qr-collapse > summary');
     if (!summary) return;
 
-    const clicked = summary.parentElement; // the <details data-qr-collapse>
+    const clicked = summary.parentElement;
     const wasOpen = clicked.open;
 
-    e.preventDefault(); // stop the native toggle so we can control it manually
+    e.preventDefault();
 
     ticketContainer.querySelectorAll('[data-qr-collapse]').forEach((el) => {
         el.open = false;
     });
 
-    // Re-open only if it was previously closed (so clicking an open one closes it)
     clicked.open = !wasOpen;
 });

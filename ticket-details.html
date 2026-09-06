@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket - OLLC EventPass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="payment-success-page">
+
+  <!-- Loading: fetching the ticket doc -->
+  <div id="loadingState">
+    <div class="spinner" role="status" aria-label="Loading ticket"></div>
+    <h1>Loading your ticket...</h1>
+    <p>Just a moment.</p>
+  </div>
+
+  <!-- Not found / not yours -->
+  <div id="timeoutState" style="display:none;">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <h1>Ticket not found</h1>
+    <p>We couldn't load this ticket. It may have been removed, or the link is incorrect.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="my-tickets.html">Back to My Tickets</a>
+    </div>
+  </div>
+
+  <!-- The ticket itself -->
+  <div id="ticketState" style="display:none;">
+    <span class="stamp"><i class="fa-solid fa-ticket"></i> <span id="ticketStatusLabel">Ticket</span></span>
+
+    <div class="ticket">
+      <div class="ticket__header">
+        <p class="ticket__eyebrow">OLLC EventPass &middot; Ticket</p>
+        <h1 class="ticket__event" id="ticketEventName">&nbsp;</h1>
+        <div class="ticket__meta">
+          <span id="ticketDate"><i class="fa-solid fa-calendar"></i> <span></span></span>
+          <span id="ticketVenue"><i class="fa-solid fa-location-dot"></i> <span></span></span>
+        </div>
+      </div>
+      <div class="ticket__body">
+        <div class="ticket-id-block">
+          <div>
+            <p class="label">Ticket Code</p>
+            <p class="id" id="ticketIdValue">&mdash;</p>
+          </div>
+          <i class="fa-solid fa-ticket"></i>
+        </div>
+
+        <div style="display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:8px;">
+          <img id="ticketQrImg" src="" alt="Ticket QR code"
+               style="width:100%; max-width:260px; aspect-ratio:1/1; object-fit:contain; image-rendering:pixelated; background:#fff; border-radius:12px;">
+          <p style="font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#64748b; margin:0;">
+            Scan at entry
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <a class="btn btn-secondary" href="my-tickets.html">Back to My Tickets</a>
+    </div>
+  </div>
+
+<script type="module" src="ticket-details.js"></script>
+</body>
+</html>
