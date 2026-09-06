@@ -6090,8 +6090,8 @@ body.dashboard-page .dashboard__topbar {
     --line: rgba(255,255,255,0.08);
     --text: #f2f3fb;
     --muted: #8b90ae;
-    --mint: #2be6a4;
-    --mint-dim: rgba(43,230,164,0.14);
+    --mint: #ff4d8d;
+    --mint-dim: rgba(255, 77, 141, 0.14);
     --coral: #ff5d73;
     --font-display: 'Space Grotesk', sans-serif;
     --font-body: 'Inter', sans-serif;
@@ -6102,13 +6102,13 @@ body.dashboard-page .dashboard__topbar {
     margin: 0;
     padding: 0;
     min-height: 100%;
-    background: #0a0d1c;
+    background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     overflow-x: hidden;
 }
 
 .scanner-page {
     min-height: 100vh;
-    background: radial-gradient(circle at 50% -10%, #1c2350 0%, #0a0d1c 55%);
+    background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -6180,7 +6180,7 @@ body.dashboard-page .dashboard__topbar {
     width: 100% !important;
     border-radius: 14px;
     overflow: hidden;
-    border: 1px solid rgba(43,230,164,0.25);
+    border: 1px solid rgba(255, 77, 141, 0.25);
     background: #0d1024;
 }
 #reader img { display: none; }
@@ -6198,7 +6198,7 @@ body.dashboard-page .dashboard__topbar {
 }
 #reader button {
     background: var(--mint) !important;
-    color: #06251b !important;
+    color: #ffffff !important;
     font-weight: 600 !important;
     border: none !important;
     cursor: pointer;
@@ -6244,7 +6244,7 @@ body.dashboard-page .dashboard__topbar {
     width: 100%;
     padding: 12px;
     background: var(--mint);
-    color: #06251b;
+    color: #ffffff;
     font-weight: 600;
     font-size: 14px;
     border: none;
@@ -6476,7 +6476,7 @@ body:has(#scannerPage),
 body:has(.scanner-page) {
     padding-top: 0;
     margin: 0;
-    background: #0a0d1c;
+    background: linear-gradient(180deg, #02030d 0%, #050b3f 45%, #0c1374 100%);
     min-height: 100vh;
     min-height: 100dvh;
 }
@@ -6486,7 +6486,6 @@ body:has(.scanner-page) {
     min-height: 100dvh;
     box-sizing: border-box;
 }
-
 
 /* ==================== PAYMENT SUCCESS PAGE ==================== */
 body.payment-success-page {
