@@ -137,7 +137,7 @@
 
             list.innerHTML = results.map((event, i) => `
                 <li class="hero__search-suggestion" role="option" id="${listId}-suggestion-${i}" data-index="${i}">
-                    <img class="hero__search-suggestion-img" src="${event.image || 'images/logo-cropped.png'}" alt="" loading="lazy">
+                    <img class="hero__search-suggestion-img" src="${event.image || 'images/Gemini_Generated_Image_5uuaeh5uuaeh5uua (1).jpg'}" alt="" loading="lazy">
                     <span class="hero__search-suggestion-text">
                         <span class="hero__search-suggestion-name">${escapeHtml(event.name || 'Untitled event')}</span>
                         ${event.venue || event.date ? `<span class="hero__search-suggestion-meta">${[event.venue, formatDate(event.date)].filter(Boolean).join(' · ')}</span>` : ''}
