@@ -7739,3 +7739,12 @@ body.payment-success-page {
     background: #ffffff;
     border-radius: 8px;
 }
+
+/* Prevent grid row-stretching: without this, CSS Grid's default
+   align-items:stretch forces every card in a row to match the height
+   of its tallest sibling — so a closed QR accordion sits inside a card
+   stretched as tall as an open one, showing blank white space below it.
+   align-items:start makes each card size to its own content instead. */
+.ticket__container {
+    align-items: start;
+}
