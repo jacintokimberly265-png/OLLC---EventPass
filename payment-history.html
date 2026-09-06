@@ -57,33 +57,37 @@
          on every page navigation. Real data still refreshes shortly after
          via the page's own type="module" script. -->
     <script>
-    (function () {
-      try {
-        var cached = JSON.parse(sessionStorage.getItem('ollc_sidebarProfile') || 'null');
-        if (!cached) return;
+(function () {
+  try {
+    var cached = JSON.parse(sessionStorage.getItem('ollc_sidebarProfile') || 'null');
+    if (!cached) return;
 
-        var avatarEl = document.getElementById('sidebarMainAvatar');
-        var nameEl = document.getElementById('sidebarMainName');
-        var sectionEl = document.getElementById('sidebarMainSection');
+    var avatarEl = document.getElementById('sidebarMainAvatar');
+    var nameEl = document.getElementById('sidebarMainName');
+    var sectionEl = document.getElementById('sidebarMainSection');
 
-        if (avatarEl) {
-          if (cached.avatar) {
-            avatarEl.style.backgroundImage = "url('" + cached.avatar + "')";
-            avatarEl.style.backgroundSize = 'cover';
-            avatarEl.style.backgroundPosition = 'center';
-            avatarEl.textContent = '';
-          } else {
-            avatarEl.style.backgroundImage = '';
-            avatarEl.textContent = (cached.name || 'U').charAt(0).toUpperCase();
-          }
-        }
-        if (nameEl) nameEl.textContent = cached.name || 'User';
-        if (sectionEl) sectionEl.textContent = cached.course || 'Student';
-      } catch (_) {
-        /* corrupted cache — ignore, page's own module script will repaint shortly */
+    if (avatarEl) {
+      if (cached.avatar) {
+        avatarEl.style.backgroundImage = "url('" + cached.avatar + "')";
+        avatarEl.style.backgroundSize = 'cover';
+        avatarEl.style.backgroundPosition = 'center';
+        avatarEl.textContent = '';
+      } else {
+        avatarEl.style.backgroundImage = '';
+        avatarEl.textContent = (cached.name || 'U').charAt(0).toUpperCase();
       }
-    })();
-    </script>
+    }
+    if (nameEl) nameEl.textContent = cached.name || 'User';
+    if (sectionEl) {
+      sectionEl.textContent = (cached.course && cached.yearLevel != null && cached.section)
+        ? cached.course + ' ' + cached.yearLevel + '-' + cached.section
+        : (cached.course || 'Student');
+    }
+  } catch (_) {
+    /* corrupted cache — ignore, page's own module script will repaint shortly */
+  }
+})();
+</script>
 
     <main class="dashboard__content">
         <section class="payhist payhist--embedded">
