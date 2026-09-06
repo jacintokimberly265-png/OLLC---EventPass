@@ -7836,7 +7836,7 @@ body.payment-success-page {
         justify-content: center;
         color: var(--blue-1, #3b6bff);
         font-size: 14px;
-        background: rgba(59, 107, 255, 0.08);
+        background: linear-gradient(135deg, #3b6bff, #0c1374);
     }
 
     /* Ticket list: single column, tighter gap fits the compact rows */
