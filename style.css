@@ -6559,11 +6559,15 @@ body.payment-success-page {
   text-transform: uppercase;
 }
 
+/* Glass card: translucent + blurred instead of solid var(--panel), so
+   the page's gradient/glow background shows through the ticket. */
 .ticket {
   width: 100%;
   max-width: 400px;
-  background: var(--panel);
-  border: 1px solid var(--panel-edge);
+  background: rgba(18, 20, 32, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6);
@@ -6571,7 +6575,7 @@ body.payment-success-page {
 
 .ticket__header {
   padding: 26px 26px 20px;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.18);
   position: relative;
 }
 .ticket__eyebrow {
@@ -6598,7 +6602,9 @@ body.payment-success-page {
 }
 .ticket__meta span i { width: 16px; margin-right: 8px; color: var(--accent); }
 
-/* Perforation notches */
+/* Perforation notches: punch a soft dark circle via inset box-shadow
+   instead of a flat var(--bg) fill, since the card behind them is now
+   translucent rather than a solid color to match against. */
 .ticket__header::before,
 .ticket__header::after {
   content: "";
@@ -6606,8 +6612,9 @@ body.payment-success-page {
   bottom: -10px;
   width: 20px;
   height: 20px;
-  background: var(--bg);
+  background: transparent;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 20px rgba(2, 3, 13, 0.9);
 }
 .ticket__header::before { left: -10px; }
 .ticket__header::after { right: -10px; }
@@ -6688,7 +6695,6 @@ body.payment-success-page {
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; border-top-color: var(--accent); }
 }
-
 
 /* --- Payment history list (payment-history.js), used on payment-history.html --- */
 /* Styles for the payment history list (payment-history.html).
@@ -6826,422 +6832,7 @@ body.payment-success-page {
     padding: 24px 0;
     text-align: center;
 }
-/* --- Announcements page (announcements.js), used on announcements.html --- */
-.announcements--embedded { max-width: 1100px; }
 
-/* "Announcements" heading was inheriting the default dark text color,
-   same issue as .payhist--embedded above — nearly invisible on
-   .dashboard__content's navy background. White text + margin below
-   gives breathing room before the search/filter row and card grid. */
-.announcements--embedded .page-topbar {
-    margin-bottom: 28px;
-}
-.announcements--embedded .page-topbar h1 {
-    color: #ffffff;
-    font-size: 26px;
-    margin: 0;
-}
-
-.announcements__toolbar {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin: 0 0 14px;
-}
-.announcements__search {
-    flex: 1;
-    min-width: 220px;
-    position: relative;
-}
-.announcements__search input {
-    width: 100%;
-    padding: 10px 14px 10px 38px;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    font-size: 14px;
-    box-sizing: border-box;
-}
-.announcements__search i {
-    position: absolute;
-    left: 13px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-faint, #9a9a9a);
-    font-size: 13px;
-}
-.announcements__filters {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
-}
-.announcements__chip {
-    font-size: 13px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    border: 1px solid #e0e0e0;
-    background: #fff;
-    color: #555;
-    cursor: pointer;
-    white-space: nowrap;
-    user-select: none;
-}
-.announcements__chip.active {
-    background: #14213d;
-    border-color: #14213d;
-    color: #fff;
-}
-.announcements__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
-}
-.announcements__card {
-    background: #fff;
-    border: 1px solid #eee;
-    border-radius: 12px;
-    padding: 18px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    cursor: pointer;
-    transition: box-shadow 0.15s ease, transform 0.15s ease;
-}
-.announcements__card:hover {
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-    transform: translateY(-1px);
-}
-.announcements__card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-.announcements__badge {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: #eef1f6;
-    color: #445;
-    white-space: nowrap;
-}
-.announcements__date { font-size: 12px; color: var(--text-faint, #9a9a9a); white-space: nowrap; }
-.announcements__title { margin: 0; font-size: 1rem; line-height: 1.35; }
-.announcements__excerpt {
-    margin: 0;
-    font-size: 13px;
-    color: #555;
-    line-height: 1.5;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-.announcements__author {
-    margin-top: auto;
-    font-size: 12px;
-    color: var(--text-faint, #9a9a9a);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.announcements__empty {
-    grid-column: 1 / -1;
-    font-size: 13px;
-    color: var(--text-faint, #9a9a9a);
-    padding: 30px 0;
-    text-align: center;
-}
-.announcements__grid--empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 50vh;
-    text-align: center;
-}
-.announcements__loadmore {
-    display: block;
-    margin: 0 auto 30px;
-    padding: 10px 20px;
-    border-radius: 8px;
-    border: 1px solid #e0e0e0;
-    background: #fff;
-    font-size: 13px;
-    cursor: pointer;
-}
-.announcements__loadmore:disabled { opacity: 0.5; cursor: default; }
-
-/* Read-more modal */
-.announcements__modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.45);
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-    padding: 20px;
-}
-.announcements__modal-overlay.show { display: flex; }
-.announcements__modal {
-    background: #fff;
-    border-radius: 12px;
-    max-width: 520px;
-    width: 100%;
-    max-height: 85vh;
-    overflow-y: auto;
-    padding: 26px;
-    position: relative;
-}
-.announcements__modal-close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    background: none;
-    border: none;
-    font-size: 16px;
-    color: #888;
-    cursor: pointer;
-}
-.announcements__modal h2 { margin: 10px 0 6px; font-size: 1.2rem; }
-.announcements__modal-meta {
-    font-size: 12px;
-    color: var(--text-faint, #9a9a9a);
-    display: flex;
-    gap: 14px;
-    margin-bottom: 16px;
-}
-.announcements__modal-body { font-size: 14px; line-height: 1.7; color: #333; white-space: pre-line; }
-
-/* Tablet (iPad Mini portrait and similar, ~768px): the "All" chip and
-   its siblings were rendering at the same fixed size as desktop, so on
-   a narrower viewport they wrapped inconsistently instead of scaling
-   down together like the rest of the page does. Trim gap/padding as a
-   set, not per-chip, so the row keeps its proportions. */
-@media (max-width: 900px) {
-    .announcements--embedded .page-topbar h1 {
-        font-size: 22px;
-    }
-    body.dashboard-page .mytickets--embedded h1,
-    body.dashboard-page .events--embedded h1,
-    .payhist--embedded .page-topbar h1 {
-        font-size: 22px;
-    }
-    .announcements__filters {
-        gap: 6px;
-    }
-    .announcements__chip {
-        font-size: 12.5px;
-        padding: 6px 12px;
-    }
-}
-
-/* Mobile: match the same chip proportions used at tablet width rather
-   than falling back to the desktop sizing, and drop the grid to a
-   single column so cards don't get squeezed. */
-@media (max-width: 600px) {
-    .announcements--embedded .page-topbar {
-        margin-bottom: 20px;
-    }
-    .announcements--embedded .page-topbar h1 {
-        font-size: 20px;
-    }
-    body.dashboard-page .mytickets--embedded h1,
-    body.dashboard-page .events--embedded h1,
-    .payhist--embedded .page-topbar h1 {
-        font-size: 20px;
-    }
-    .announcements__toolbar {
-        flex-wrap: nowrap;
-        margin-bottom: 12px;
-    }
-    .announcements__search {
-        min-width: 0;
-    }
-    .announcements__search input {
-        padding: 10px 10px 10px 34px;
-        font-size: 12.5px;
-    }
-    .announcements__toolbar .select-box {
-        flex: 0 0 70px;
-    }
-    .announcements__toolbar .select-box select {
-        width: 100%;
-        min-width: 0;
-        padding: 9px 20px 9px 8px;
-        font-size: 11.5px;
-        color: #000000;
-    }
-    .announcements__toolbar .select-box i {
-        right: 12px;
-    }
-    .announcements__filters {
-        gap: 6px;
-        margin-bottom: 16px;
-    }
-    .announcements__chip {
-        font-size: 12px;
-        padding: 6px 11px;
-    }
-    .announcements__grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-    .announcements__card {
-        padding: 14px;
-    }
-    .announcements__modal {
-        padding: 20px;
-    }
-}
-
-/* --- Announcement ticker (posts-feed.js), used on user-dashboard.html --- */
-/* Marquee-style banner scrolling through the latest published post
-   titles, sitting inline beside the "Latest Announcements" heading — a
-   frosted-glass chip (translucent white + blur) over the dark dashboard
-   background. Clicking it goes to the full announcements archive.
-   The glass tint is a loading cue: posts-feed.js adds the --loaded
-   class once the fetch finishes, and it fades to fully transparent over
-   the transition below instead of disappearing abruptly. */
-.announce-ticker {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-radius: 999px;
-    padding: 6px 14px;
-    text-decoration: none;
-    overflow: hidden;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    transition: background-color 1.8s ease, backdrop-filter 1.8s ease;
-}
-.announce-ticker--loaded {
-    background-color: transparent;
-    backdrop-filter: blur(0);
-    -webkit-backdrop-filter: blur(0);
-}
-/* When there's a real announcement, posts-feed.js lets the marquee
-   scroll through it twice (see playTickerTwiceThenCollapse), then adds
-   this class so the text collapses away, leaving just the megaphone
-   badge — the cards below already show the actual posts by then. */
-.announce-ticker--has-posts .announce-ticker__viewport {
-    display: none;
-}
-.announce-ticker__badge {
-    position: relative;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #ffd23f;
-    color: #0d0d0d;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-}
-/* Red dot indicating an announcement exists — same treatment as the
-   notification bell's .notif-badge. Stays visible for as long as there
-   are announcements, independent of the ticker text's own loop/collapse
-   (see .announce-ticker--has-posts), since it's a persistent "there's
-   something here" signal, not part of the scrolling preview. */
-.announce-ticker__dot {
-    position: absolute;
-    top: -1px;
-    right: -1px;
-    width: 9px;
-    height: 9px;
-    background: #ff3b3b;
-    border-radius: 50%;
-    border: 1.5px solid #050b3f;
-    display: none;
-}
-.announce-ticker__dot.is-visible {
-    display: block;
-}
-.announce-ticker__viewport {
-    flex: 1;
-    overflow: hidden;
-    white-space: nowrap;
-    position: relative;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
-}
-.announce-ticker__track {
-    display: inline-flex;
-    align-items: center;
-    gap: 40px;
-    animation: announce-ticker-scroll 22s linear infinite;
-    width: max-content;
-}
-.announce-ticker__item {
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: #ffffff;
-    white-space: nowrap;
-}
-.announce-ticker__item.sep {
-    color: #9a9a9a;
-    font-weight: 400;
-}
-.announce-ticker:hover .announce-ticker__track {
-    animation-play-state: paused;
-}
-
-@keyframes announce-ticker-scroll {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .announce-ticker__track {
-        animation: none;
-    }
-}
-
-@media (max-width: 600px) {
-    /* Keep heading + ticker on the same row as desktop (same placement),
-       just shrunk down so both fit a narrow screen instead of the
-       ticker wrapping onto its own full-width line below the heading. */
-    .news-feed__header {
-        gap: 8px;
-        flex-wrap: nowrap;
-    }
-    .news-feed__header h2 {
-        font-size: 1rem;
-    }
-    .announce-ticker {
-        padding: 4px 8px;
-        gap: 6px;
-        flex: 0 1 auto;
-        flex-basis: auto;
-        max-width: 100%;
-    }
-    .announce-ticker__badge {
-        width: 20px;
-        height: 20px;
-        font-size: 9px;
-    }
-    .announce-ticker__item {
-        font-size: 10px;
-    }
-    .announce-ticker__dot {
-        width: 7px;
-        height: 7px;
-    }
-}
 
 /* ==================== HOME PAGE: TABLET-ONLY RESIZE ====================
    iPad Mini (768x1024) and iPad Air (820x1180 / 1180x820) both land in
