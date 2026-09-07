@@ -6592,6 +6592,7 @@ body.payment-success-page {
   font-weight: 600;
   margin: 0 0 14px;
   line-height: 1.25;
+  color: #ff4d8d; /* pink — was inheriting var(--ink) */
 }
 .ticket__meta {
   display: flex;
