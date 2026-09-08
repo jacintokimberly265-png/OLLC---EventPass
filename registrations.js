@@ -11,6 +11,8 @@ import {
   getDoc,
   getDocs,
   updateDoc,
+  runTransaction,
+  increment,
   onSnapshot,
   query,
   where,
@@ -259,6 +261,28 @@ function updateStats() {
 // ---------------------------------------------------------------------------
 async function setStatus(ticketRef, newStatus) {
   try {
+    if (newStatus === "void") {
+      // Voiding here is the manual-admin equivalent of what
+      // paymongo-webhook.js's handleRefund does for a payment refund: the
+      // seat is being given back, so events/{eventId}.registeredCount
+      // (read by admin-dashboard.js and sidebar-season-capacity.js) must
+      // decrement in the same operation. A plain updateDoc() can't do
+      // that atomically with the parent event doc, and — unlike the
+      // webhook, which has PayMongo's own idempotency guarantees — this
+      // is a user clicking a button, so a double-click before the row
+      // re-renders could fire two void requests. A transaction that reads
+      // the ticket's current status first makes the second one a no-op
+      // instead of a double decrement.
+      const eventRef = ticketRef.parent.parent;
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ticketRef);
+        if (!snap.exists() || snap.data().status === "void") return; // already voided — no-op
+        tx.update(ticketRef, { status: "void" });
+        tx.update(eventRef, { registeredCount: increment(-1) });
+      });
+      return;
+    }
+
     const updates = { status: newStatus };
     if (newStatus === "used") {
       updates.scanned_at = serverTimestamp();
