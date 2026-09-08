@@ -285,6 +285,37 @@
 
     </div>
   </div>
+
+  <!-- EVENT QUICK-VIEW MODAL -->
+  <div class="modal-overlay" id="eventViewModal">
+    <div class="modal-box">
+      <button class="modal-close" id="eventViewModalClose" title="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="modal-box__thumb" id="eventViewThumb"></div>
+      <div class="modal-box__body">
+        <h2 id="eventViewName">Event Name</h2>
+        <div class="modal-box__row">
+          <span class="status-pill" id="eventViewStatus"></span>
+        </div>
+        <div class="modal-box__grid">
+          <div>
+            <div class="modal-box__label">Venue</div>
+            <div class="modal-box__value" id="eventViewVenue">—</div>
+          </div>
+          <div>
+            <div class="modal-box__label">Date</div>
+            <div class="modal-box__value" id="eventViewDate">—</div>
+          </div>
+          <div>
+            <div class="modal-box__label">Registered</div>
+            <div class="modal-box__value" id="eventViewRegistered">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script type="module" src="admin-dashboard.js"></script>
