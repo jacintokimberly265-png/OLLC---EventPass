@@ -1,9 +1,12 @@
 import { auth } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 
-// TODO: same Vercel project as scan-ticket, different route
-const SEND_OTP_ENDPOINT   = "https://ollc-eventpass.vercel.app/api/send-otp";
-const VERIFY_OTP_ENDPOINT = "https://ollc-eventpass.vercel.app/api/verify-otp";
+// Merged into a single endpoint (api/otp.js, dispatched by action:
+// 'send' | 'verify') instead of two standalone routes — Vercel's Hobby
+// plan caps serverless functions at 12, and this project was already at
+// that limit. Same merge pattern as create-payment.js's create/refund
+// actions and cloudinary.js's sign/delete actions.
+const OTP_ENDPOINT = "https://ollc-eventpass.vercel.app/api/otp";
 
 const maskedEmail = document.getElementById('maskedEmail');
 const errorMsg    = document.getElementById('errorMsg');
@@ -57,12 +60,13 @@ function showSuccess() {
 
 async function sendCode(user) {
     const idToken = await user.getIdToken();
-    const res = await fetch(SEND_OTP_ENDPOINT, {
+    const res = await fetch(OTP_ENDPOINT, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + idToken
-        }
+        },
+        body: JSON.stringify({ action: 'send' })
     });
     return res.json();
 }
@@ -115,13 +119,13 @@ otpForm.addEventListener('submit', async (e) => {
         }
 
         const idToken = await user.getIdToken();
-        const res = await fetch(VERIFY_OTP_ENDPOINT, {
+        const res = await fetch(OTP_ENDPOINT, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + idToken
             },
-            body: JSON.stringify({ otp: otpInput.value.trim() })
+            body: JSON.stringify({ action: 'verify', otp: otpInput.value.trim() })
         });
         const data = await res.json();
 
