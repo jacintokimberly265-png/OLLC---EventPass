@@ -20,7 +20,8 @@ protectAdminPage((userData) => {
 });
 
 const STATUS_META = {
-  live: { label: "Live", pillClass: "status-live" },
+  ongoing: { label: "Ongoing", pillClass: "status-ongoing" },
+  upcoming: { label: "Upcoming", pillClass: "status-upcoming" },
   draft: { label: "Draft", pillClass: "status-draft" },
   closed: { label: "Closed", pillClass: "status-closed" },
 };
@@ -44,6 +45,7 @@ function initAdminDashboard(userData) {
   loadRegisteredStudentsCount();
   wireFilterTabs();
   wireSearch();
+  wireEventViewModal();
   initSeasonCapacityWidget();
 }
 
@@ -76,7 +78,7 @@ function listenToEvents() {
 }
 
 function renderStatCards(events) {
-  const liveEvents = events.filter((e) => e.status === "live");
+  const ongoingEvents = events.filter((e) => e.status === "ongoing");
   const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
   const venueSet = new Set(events.map((e) => e.venue).filter(Boolean));
 
@@ -85,7 +87,7 @@ function renderStatCards(events) {
     (v) => v.capacity > 0 && v.registered / v.capacity >= 0.9
   ).length;
 
-  setText("statActiveEvents", liveEvents.length);
+  setText("statActiveEvents", ongoingEvents.length);
   setText("statTicketsIssued", totalRegistered.toLocaleString());
   setText("statVenuesInUse", venueSet.size);
 
@@ -148,7 +150,7 @@ function renderEventsTable() {
     }
     if (viewBtn) {
       viewBtn.addEventListener("click", () => {
-        window.open(`event-details.html?id=${event.id}`, "_blank");
+        openEventViewModal(event);
       });
     }
     if (deleteBtn) {
@@ -215,6 +217,60 @@ function wireSearch() {
     currentSearch = e.target.value.trim();
     renderEventsTable();
   });
+}
+
+// ---------------------------------------------------------------------------
+// EVENT QUICK-VIEW MODAL — read-only preview triggered by the table's
+// "View" (eye) button. No navigation away from the dashboard.
+// ---------------------------------------------------------------------------
+function wireEventViewModal() {
+  const modal = document.getElementById("eventViewModal");
+  const closeBtn = document.getElementById("eventViewModalClose");
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", closeEventViewModal);
+  }
+
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      // Only close when the backdrop itself is clicked, not the modal box.
+      if (e.target === modal) closeEventViewModal();
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeEventViewModal();
+  });
+}
+
+function openEventViewModal(event) {
+  const modal = document.getElementById("eventViewModal");
+  if (!modal) return;
+
+  const status = STATUS_META[event.status] || { label: event.status || "Unknown", pillClass: "" };
+  const thumb = event.image ? event.image : "";
+
+  const thumbEl = document.getElementById("eventViewThumb");
+  if (thumbEl) thumbEl.style.backgroundImage = thumb ? `url('${thumb}')` : "";
+
+  setText("eventViewName", event.name || "Untitled Event");
+
+  const statusEl = document.getElementById("eventViewStatus");
+  if (statusEl) {
+    statusEl.textContent = status.label;
+    statusEl.className = `status-pill ${status.pillClass}`;
+  }
+
+  setText("eventViewVenue", event.venue || "—");
+  setText("eventViewDate", formatEventDate(event.eventDate));
+  setText("eventViewRegistered", `${event.registeredCount || 0} / ${event.capacity || 0}`);
+
+  modal.classList.add("show");
+}
+
+function closeEventViewModal() {
+  const modal = document.getElementById("eventViewModal");
+  if (modal) modal.classList.remove("show");
 }
 
 // ---------------------------------------------------------------------------
