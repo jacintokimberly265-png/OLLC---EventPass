@@ -341,13 +341,18 @@ async function requestRefund(eventId, ticketCode) {
     try {
         const idToken = await currentUser.getIdToken();
 
-        const res = await fetch('/api/refund-ticket', {
+        // Merged into create-payment.js (action: 'refund') instead of a
+        // standalone endpoint — Vercel's Hobby plan caps serverless
+        // functions at 12, and this project was already at that limit.
+        // See the header comment in create-payment.js for the full
+        // reasoning (same merge pattern cloudinary.js already uses).
+        const res = await fetch('/api/create-payment', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${idToken}`,
             },
-            body: JSON.stringify({ eventId, ticketCode }),
+            body: JSON.stringify({ action: 'refund', eventId, ticketCode }),
         });
 
         const result = await res.json();
