@@ -171,8 +171,9 @@ function renderRevenueByEvent(tickets) {
 }
 
 // ---------------------------------------------------------------------------
-// TICKET STATUS BREAKDOWN (donut chart) — groups by whatever status
-// strings actually appear in the data, rather than assuming fixed values.
+// TICKET STATUS BREAKDOWN (donut chart) — always shows all three known
+// statuses (issued/used/void), even at zero count, plus any unexpected
+// status string that shows up in the data.
 //
 // Colors match firestore.rules' ticketStatusTransitionValid(), which is
 // the actual source of truth for ticket status values: a ticket starts
@@ -214,7 +215,13 @@ function getStatusColor(status) {
 }
 
 function renderStatusBreakdown(tickets) {
-  const counts = {};
+  // Seed with every known status at 0 first, so Issued/Used/Void all
+  // appear in the legend even when a status currently has zero tickets —
+  // rather than only showing whichever statuses happen to exist in the
+  // data right now (which is why "Issued" was disappearing entirely
+  // while it sat at 0).
+  const counts = { issued: 0, used: 0, void: 0 };
+
   tickets.forEach((t) => {
     // Normalize casing so "Used"/"used"/"USED" count as one slice instead
     // of silently splitting into separate wedges of the same status.
@@ -227,14 +234,10 @@ function renderStatusBreakdown(tickets) {
   new Chart(document.getElementById("statusChart"), {
     type: "doughnut",
     data: {
-      labels: entries.length
-        ? entries.map(([status]) => status.charAt(0).toUpperCase() + status.slice(1))
-        : ["No data yet"],
+      labels: entries.map(([status]) => status.charAt(0).toUpperCase() + status.slice(1)),
       datasets: [{
-        data: entries.length ? entries.map(([, count]) => count) : [1],
-        backgroundColor: entries.length
-          ? entries.map(([status]) => getStatusColor(status))
-          : ["#e6e8f5"],
+        data: entries.map(([, count]) => count),
+        backgroundColor: entries.map(([status]) => getStatusColor(status)),
         borderWidth: 0,
       }],
     },

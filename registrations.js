@@ -46,6 +46,7 @@ function initRegistrations() {
   wireSearch();
   wireSelectAll();
   wireExport();
+  wireTicketModal();
 }
 
 // ---------------------------------------------------------------------------
@@ -175,12 +176,16 @@ function render() {
     filtered.forEach((t) => {
       const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
       const checkinBtn = tbody.querySelector(`[data-checkin="${t.id}"]`);
+      const viewBtn = tbody.querySelector(`[data-view="${t.id}"]`);
 
       if (voidBtn) {
         voidBtn.addEventListener("click", () => setStatus(t.ref, "void"));
       }
       if (checkinBtn) {
         checkinBtn.addEventListener("click", () => setStatus(t.ref, "used"));
+      }
+      if (viewBtn) {
+        viewBtn.addEventListener("click", () => showTicketDetails(t));
       }
     });
   }
@@ -228,7 +233,7 @@ function actionButtons(t) {
   }
   return `
     ${extra}
-    <button class="action-btn" title="View">
+    <button class="action-btn" title="View" data-view="${t.id}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>`;
 }
@@ -270,6 +275,42 @@ async function setStatus(ticketRef, newStatus) {
     console.error("Failed to update registration status:", err);
     alert("Couldn't update this registration. Please try again.");
   }
+}
+
+// ---------------------------------------------------------------------------
+// TICKET DETAIL MODAL
+// ---------------------------------------------------------------------------
+function showTicketDetails(t) {
+  const meta = STATUS_META[t.status] || { label: t.status || "Unknown" };
+  const body = document.getElementById("ticket-view-body");
+  if (!body) return;
+
+  const row = (label, value) =>
+    `<div class="row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value || "—")}</span></div>`;
+
+  body.innerHTML = [
+    row("Student", t.attendeeName),
+    row("Section", getCourseSectionLabel(t)),
+    row("Event", t.eventName),
+    row("Date", formatEventDate(t.eventDate)),
+    row("Ticket ID", t.ticketCode || t.id),
+    row("Status", meta.label),
+    row("Email", t.attendeeEmail),
+  ].join("");
+
+  const modal = document.getElementById("ticket-view-modal");
+  if (modal) modal.classList.add("show");
+}
+
+function wireTicketModal() {
+  const modal = document.getElementById("ticket-view-modal");
+  const closeBtn = document.getElementById("ticket-view-close");
+  if (!modal || !closeBtn) return;
+
+  closeBtn.addEventListener("click", () => modal.classList.remove("show"));
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.classList.remove("show");
+  });
 }
 
 // ---------------------------------------------------------------------------

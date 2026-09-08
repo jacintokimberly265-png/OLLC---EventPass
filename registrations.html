@@ -249,6 +249,19 @@
   </div>
 </div>
 
+<!-- TICKET DETAIL MODAL — reuses the shared .modal-overlay/.modal chrome
+     already defined in admin-style.css (same one add-new-event.html's
+     media picker uses), so it inherits dark/light theming for free. -->
+<div class="modal-overlay" id="ticket-view-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Registration Details</h2>
+      <button id="ticket-view-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="ticket-view-body"></div>
+  </div>
+</div>
+
 <script type="module" src="registrations.js"></script>
 </body>
 </html>
