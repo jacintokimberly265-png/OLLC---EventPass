@@ -48,17 +48,25 @@ async function loadVenues() {
         const q = query(venuesRef, orderBy("name", "asc"));
         const snapshot = await getDocs(q);
 
+        // "eventsHosted" on the venue doc is only ever initialized to 0
+        // (see openVenueModal's Add Venue branch below) and nothing
+        // increments it when events are created, edited, or deleted.
+        // Compute it live from the events collection instead of trusting
+        // the stored field, so it always reflects reality.
+        const eventCounts = await getEventCountsByVenue();
+
         allVenues = [];
         let i = 0;
         snapshot.forEach((docSnap) => {
             const v = docSnap.data();
+            const name = v.name || 'Untitled Venue';
             allVenues.push({
                 id: docSnap.id,
-                name: v.name || 'Untitled Venue',
+                name,
                 address: v.address || '',
                 capacity: v.capacity ?? 0,
                 status: v.status || 'available',
-                eventsHosted: v.eventsHosted ?? 0,
+                eventsHosted: eventCounts.get(name) || 0,
                 image: v.image || null,
                 palette: PALETTE[i % PALETTE.length]
             });
@@ -73,6 +81,29 @@ async function loadVenues() {
             venueGrid.innerHTML = `<div class="venue-empty">Couldn't load venues — please refresh.</div>`;
         }
     }
+}
+
+// Builds a Map of venue name -> event count from the "events" collection.
+// Events store venue as a plain name string — whatever was selected in
+// add-new-event.js's Venue dropdown at save time — not a venueId, so
+// matching here is by exact name. Note: renaming a venue on this page
+// will orphan any existing events still pointing at the old name (they
+// stop counting toward this venue until re-saved).
+async function getEventCountsByVenue() {
+    const counts = new Map();
+    try {
+        const eventsRef = collection(db, "events");
+        const snapshot = await getDocs(eventsRef);
+        snapshot.forEach((docSnap) => {
+            const ev = docSnap.data();
+            if (!ev.venue) return;
+            counts.set(ev.venue, (counts.get(ev.venue) || 0) + 1);
+        });
+    } catch (err) {
+        console.error("Failed to load event counts for venues:", err);
+        // Fall back to empty counts rather than blocking the venues page.
+    }
+    return counts;
 }
 
 function renderStats() {
