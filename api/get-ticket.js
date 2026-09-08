@@ -194,7 +194,17 @@ module.exports = async (req, res) => {
         // "Ticket not found" on every scan). Same pattern paymongo-webhook.js
         // already uses for paid tickets.
         const newTicketRef = ticketsRef.doc(ticketCode);
-        await newTicketRef.set(ticketData);
+
+        // Batched with the registeredCount bump so a ticket is never saved
+        // without the parent event's count reflecting it (or vice versa).
+        // admin-dashboard.js and sidebar-season-capacity.js both read
+        // event.registeredCount to drive the season capacity ring and
+        // per-event "registered / capacity" stats — without this, that
+        // field never gets created and those widgets stay stuck at 0.
+        const batch = db.batch();
+        batch.set(newTicketRef, ticketData);
+        batch.update(eventRef, { registeredCount: FieldValue.increment(1) });
+        await batch.commit();
 
         res.status(200).json({
             status: 'ok',

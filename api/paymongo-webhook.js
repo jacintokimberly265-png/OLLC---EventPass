@@ -1,4 +1,3 @@
-
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const cloudinary = require('cloudinary').v2;
@@ -210,6 +209,14 @@ async function handleRefund(resource) {
         refundId: refundId || null,
     });
 
+    // A voided/refunded ticket no longer holds a seat, so it shouldn't
+    // count toward the event's registeredCount (read by admin-dashboard.js
+    // and sidebar-season-capacity.js for the season capacity ring and
+    // per-event stats). The early "already_voided" return above makes this
+    // safe against a retried refund webhook double-decrementing.
+    const eventRef = ticketDoc.ref.parent.parent;
+    await eventRef.update({ registeredCount: FieldValue.increment(-1) });
+
     return { status: 'voided', ticketCode: ticketData.ticketCode };
 }
 
@@ -300,12 +307,17 @@ module.exports = async (req, res) => {
         const [, uid, eventId] = match;
         const paymentId = resource?.id;
 
+        // Single eventRef reused below for the tickets subcollection, the
+        // display-field lookup, and the registeredCount increment — keeps
+        // all three in sync with exactly one event document.
+        const eventRef = db.collection('events').doc(eventId);
+
         // ---- Idempotency: PayMongo may send the same event more than once.
         // The ticket doc ID is now a random ticketCode (not deterministic
         // from uid+eventId, since scan-ticket.js requires the doc ID to be
         // the ticketCode). So idempotency is checked by paymentId instead
         // of by doc existence.
-        const eventsRef = db.collection('events').doc(eventId).collection('tickets');
+        const eventsRef = eventRef.collection('tickets');
         const existingForPayment = await eventsRef.where('paymentId', '==', paymentId).limit(1).get();
         if (!existingForPayment.empty) {
             res.status(200).json({ status: 'already_processed' });
@@ -316,7 +328,7 @@ module.exports = async (req, res) => {
 
         // Look up event + user for display fields on the receipt.
         const [eventSnap, userSnap] = await Promise.all([
-            db.collection('events').doc(eventId).get(),
+            eventRef.get(),
             db.collection('users').doc(uid).get(),
         ]);
 
@@ -342,7 +354,13 @@ module.exports = async (req, res) => {
         // db.collection('events').doc(eventId).collection('tickets').doc(ticketCode)
         const ticketRef = eventsRef.doc(ticketCode);
 
-        await ticketRef.set({
+        // Batched with the registeredCount bump — same reasoning as
+        // get-ticket.js: admin-dashboard.js and sidebar-season-capacity.js
+        // read event.registeredCount, so a paid ticket must never be saved
+        // without it, or that field stays permanently out of sync with the
+        // real ticket count.
+        const batch = db.batch();
+        batch.set(ticketRef, {
             ticketCode,
             eventId,
             uid,
@@ -365,6 +383,8 @@ module.exports = async (req, res) => {
             status: 'issued',
             createdAt: FieldValue.serverTimestamp(),
         });
+        batch.update(eventRef, { registeredCount: FieldValue.increment(1) });
+        await batch.commit();
 
         res.status(200).json({ status: 'success' });
     } catch (err) {
