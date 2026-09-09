@@ -183,7 +183,17 @@
 
               <div class="field">
                 <label for="eventDescription">Description <span class="optional">(optional)</span></label>
-                <textarea id="eventDescription" name="eventDescription" autocomplete="off" placeholder="What is this event about?"></textarea>
+                <!--
+                  maxlength="150" matches the event details card's tightest
+                  layout — the desktop side panel is only 280px wide
+                  (232px usable after padding), which at this font size
+                  clamps to 4 lines around ~120-150 characters (~20-25
+                  words). Keeping the hard cap here means whatever gets
+                  typed will always fit the card without relying solely
+                  on the -webkit-line-clamp CSS fallback in style.css.
+                -->
+                <textarea id="eventDescription" name="eventDescription" autocomplete="off" maxlength="150" placeholder="What is this event about? Aim for 20–25 words."></textarea>
+                <span class="field-hint" id="descCharCount" style="font-size:12px; color:var(--text-muted); text-align:right;">0 words · 0 / 150 characters</span>
               </div>
             </div>
 

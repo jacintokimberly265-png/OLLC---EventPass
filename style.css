@@ -5473,6 +5473,11 @@ body.event-details-embedded .immersive-hero--embedded .nav-back:hover {
     opacity: 0.9;
     margin: 0 0 14px;
     color: #ffffff;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .meta-row--vertical {
@@ -5760,16 +5765,14 @@ body.dashboard-page .dashboard__container {
         overflow-wrap: anywhere;
     }
 
-    .meta-row--vertical {
-        position: absolute;
-        left: 0;
-        bottom: 125px;
+        .meta-row--vertical {
+        position: static;
+        margin-top: auto;
         width: 100%;
         box-sizing: border-box;
         flex-direction: column;
         align-items: flex-start;
         gap: 10px;
-        margin: 0;
         padding: 0 24px;
     }
 
@@ -5787,12 +5790,11 @@ body.dashboard-page .dashboard__container {
         align-self: flex-start;
     }
 
-    .event-hero__actions {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 36px;
+     .event-hero__actions {
+        position: static;
+        margin-top: 16px;
         justify-content: center;
+        padding: 0 24px;
     }
 
     /* Price badge: bottom-right of the whole card instead of top-right

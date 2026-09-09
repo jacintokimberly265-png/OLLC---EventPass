@@ -18,6 +18,8 @@ import {
 const form = document.getElementById('addEventForm');
 
 const titleInput = document.getElementById('eventTitle');
+const descriptionInput = document.getElementById('eventDescription');
+const descCharCount = document.getElementById('descCharCount');
 const dateInput = document.getElementById('eventDate');
 const endTimeInput = document.getElementById('eventEndTime'); // optional — same calendar day as eventDate
 const venueInput = document.getElementById('eventVenue');
@@ -39,6 +41,37 @@ const publishBtn = document.getElementById('publishBtn');
 const statusMsg = document.getElementById('formStatusMsg');
 const pageHeading = document.getElementById('pageHeading');
 const pageSubheading = document.getElementById('pageSubheading');
+
+// --- Description word/char counter -------------------------------------
+// The event details card's tightest layout (desktop side panel, 280px
+// wide / ~232px usable) clamps to 4 lines around ~120-150 characters,
+// which is roughly 20-25 words. The textarea's maxlength="150" enforces
+// the hard character cap; this just gives the admin live feedback on
+// both word count and character count while they type, so they can aim
+// for the 20-25 word sweet spot rather than just hitting the wall.
+function countWords(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+function updateDescCount() {
+  if (!descriptionInput || !descCharCount) return;
+  const text = descriptionInput.value;
+  const words = countWords(text);
+  const chars = text.length;
+  const maxChars = descriptionInput.maxLength > 0 ? descriptionInput.maxLength : 150;
+  descCharCount.textContent = `${words} word${words === 1 ? '' : 's'} · ${chars} / ${maxChars} characters`;
+  // Gentle nudge past the 25-word sweet spot, without blocking typing —
+  // the maxlength attribute already enforces the hard character ceiling.
+  descCharCount.style.color = words > 25 ? 'var(--danger, #c0392b)' : 'var(--text-muted)';
+}
+
+if (descriptionInput) {
+  descriptionInput.addEventListener('input', updateDescCount);
+  updateDescCount(); // initialize on load
+}
+// -------------------------------------------------------------------------
 
 // --- Edit mode ---------------------------------------------------------
 // If ?id=<docId> is present, this page edits that existing /events doc
@@ -225,7 +258,8 @@ async function loadExistingEvent(id) {
   const ev = snap.data();
 
   titleInput.value = ev.name || '';
-  document.getElementById('eventDescription').value = ev.description || '';
+  descriptionInput.value = ev.description || '';
+  updateDescCount(); // reflect the loaded description's word/char count immediately
   venueInput.value = ev.venue || '';
   capacityInput.value = ev.capacity ?? '';
   priceInput.value = ev.price ?? '';
@@ -423,7 +457,7 @@ function collectEventData(status, imagePath) {
 
   return {
     name: titleInput.value.trim(),
-    description: document.getElementById('eventDescription').value.trim(),
+    description: descriptionInput.value.trim(),
     eventDate: eventDateTime,
     eventEndDate: eventEndDateTime,
     venue: venueInput.value,
