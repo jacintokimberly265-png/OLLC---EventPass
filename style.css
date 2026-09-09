@@ -5073,11 +5073,12 @@ body.dashboard-page .stat-card p { font-size: 11px; }
 .home-events__viewall.is-open i {
     transform: rotate(180deg);
 }
-/* Collapsed state: hide only cards past COLLAPSED_LIMIT (set in JS via
-   the --extra class). No max-height/overflow clipping — a fixed px
-   cap doesn't adapt when the grid drops to a single column on mobile. */
-.home-events__grid--collapsed .home-events__card--extra {
-    display: none;
+/* Desktop/tablet collapsed state: hide only cards past COLLAPSED_LIMIT
+   (set in JS via the --extra class). Mobile uses the Swiper carousel. */
+@media (min-width: 901px) {
+    .home-events__grid--collapsed .home-events__card--extra {
+        display: none;
+    }
 }
 
 /* Mobile: both Ongoing and Upcoming Events collapsed views show only

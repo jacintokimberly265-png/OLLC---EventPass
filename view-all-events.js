@@ -9,7 +9,8 @@ import {
     orderBy,
     getDocs,
     deleteDoc,
-    doc
+    doc,
+    updateDoc
 } from "./firebase-config.js";
 
 const eventGrid = document.querySelector('.event-grid');
@@ -35,6 +36,13 @@ async function loadEvents() {
         allEvents = [];
         snapshot.forEach((docSnap) => {
             const e = docSnap.data();
+            // Migrate the legacy event status once an admin loads this page.
+            // "active" is the old event value; "ongoing" is the canonical
+            // lifecycle status used by the current dashboard and homepage.
+            if (e.status === 'active') {
+                updateDoc(doc(db, 'events', docSnap.id), { status: 'ongoing' })
+                    .catch(err => console.error(`Failed to migrate event ${docSnap.id}:`, err));
+            }
             const startDate = e.eventDate?.toDate ? e.eventDate.toDate() : null;
             const endDate = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : null;
 

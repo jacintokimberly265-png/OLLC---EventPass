@@ -152,6 +152,24 @@ function getCourseSectionLabel(t) {
 }
 
 // ---------------------------------------------------------------------------
+// STATUS — a ticket mid-refund (student requested it, or an admin approved
+// it from the Registrations page) still has raw status 'issued' until
+// paymongo-webhook.js confirms and flips it to 'void'. getEffectiveMeta()
+// surfaces that in-between state as its own "Refund Requested" label so it
+// doesn't just silently look like a normal Valid ticket here. It stays
+// filed under the Valid tab (the Voided tab is reserved for tickets that
+// have actually finished refunding) — approving/rejecting the request
+// itself is done from the Registrations page's Cancelled tab.
+// ---------------------------------------------------------------------------
+function getEffectiveMeta(t) {
+  if (t.status === "issued" && t.refundRequestedAt) {
+    return { label: "Refund Requested", filterKey: "valid", pending: true, rawStatus: t.status };
+  }
+  const base = STATUS_META[t.status] || { label: t.status || "Unknown", filterKey: t.status };
+  return { ...base, pending: false, rawStatus: t.status };
+}
+
+// ---------------------------------------------------------------------------
 // FILTER DROPDOWN — populated from real event names present in the data,
 // not a hardcoded list.
 // ---------------------------------------------------------------------------
@@ -180,7 +198,7 @@ function populateEventFilterOptions() {
 // ---------------------------------------------------------------------------
 function render() {
   const filtered = allTickets.filter((t) => {
-    const meta = STATUS_META[t.status] || { filterKey: t.status };
+    const meta = getEffectiveMeta(t);
     const matchesFilter = activeFilter === "all" || meta.filterKey === activeFilter;
     const matchesEvent = eventFilter === "All events" || t.eventName === eventFilter;
 
@@ -222,7 +240,7 @@ function render() {
 }
 
 function ticketRowHtml(t) {
-  const meta = STATUS_META[t.status] || { label: t.status || "Unknown", filterKey: t.status };
+  const meta = getEffectiveMeta(t);
   const section = getCourseSectionLabel(t);
   const dateLabel = formatEventDate(t.eventDate);
 
@@ -241,7 +259,7 @@ function ticketRowHtml(t) {
       <td>${escapeHtml(section)}</td>
       <td class="event-name">${escapeHtml(t.eventName || "—")}</td>
       <td class="price">${money(t.amount)}</td>
-      <td>${badge(t.status, meta.label)}</td>
+      <td>${badge(meta)}</td>
       <td><div class="actions">${actionButtons(t, meta)}</div></td>
     </tr>
   `;
@@ -254,19 +272,22 @@ function actionButtons(t, meta) {
       <button class="action-btn checkin" title="Check in" data-checkin="${t.id}">
         <i class="fa-solid fa-check"></i>
       </button>
-      <button class="action-btn void" title="Void" data-void="${t.id}">
+      <button class="action-btn void" title="${meta.pending ? 'Void (skips refund review)' : 'Void'}" data-void="${t.id}">
         <i class="fa-solid fa-xmark"></i>
       </button>`;
   }
   return `${extra}`;
 }
 
-function badge(status, label) {
-  // Reuses the existing .badge.valid/.used/.voided CSS classes from
-  // tickets.css — mapped from the real 'issued'/'used'/'void' values.
+function badge(meta) {
+  // Reuses the existing .badge.valid/.used/.voided/.pending CSS classes
+  // from tickets.css — mapped from the real 'issued'/'used'/'void'
+  // values, with 'pending' layered on top for tickets that have a
+  // refund request in flight but haven't been confirmed void yet.
   const classMap = { issued: "valid", used: "used", void: "voided" };
-  const cssClass = classMap[status] || "";
-  return `<span class="badge ${cssClass}"><span class="dot"></span>${escapeHtml(label)}</span>`;
+  let cssClass = classMap[meta.rawStatus] || "";
+  if (meta.pending) cssClass = "pending";
+  return `<span class="badge ${cssClass}"><span class="dot"></span>${escapeHtml(meta.label)}</span>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -310,18 +331,26 @@ async function setStatus(ticketRef, newStatus) {
 // Refund" button — it represents refunding the ticket, not just
 // relabeling it. So: confirm first (this is irreversible once PayMongo
 // processes it), then if the ticket was actually paid for, route through
-// the same /api/refund-ticket endpoint the student flow uses so the
+// /api/admin-process-refund (admin auth, action: "refund") so the
 // buyer's payment is genuinely refunded. The status itself flips to
 // "void" later via paymongo-webhook.js once PayMongo confirms — same as
 // the student path — so we don't set it here for paid tickets. Only
 // tickets with no paymentId (nothing was ever charged) get their status
 // flipped directly, since there's no refund to wait on.
+//
+// NOTE: this used to call /api/refund-ticket.js directly with the admin's
+// own ID token — but that endpoint only allows the ticket's OWNER to
+// request a refund (it 404s on any uid mismatch), so this button never
+// actually worked for paid tickets. /api/admin-process-refund.js is the
+// admin-auth-aware version of the same PayMongo call, and also doubles as
+// the "approve" action for pending requests reviewed from Registrations.
 async function voidTicket(t, btn) {
   const hasPayment = !!t.paymentId;
+  const meta = getEffectiveMeta(t);
 
   const confirmed = await showConfirmModal(
     hasPayment
-      ? `Void this ticket and refund the payment for "${t.attendeeName || 'this attendee'}"? This cannot be undone once processed.`
+      ? `Void this ticket and refund the payment for "${t.attendeeName || 'this attendee'}"? This cannot be undone once processed.${meta.pending ? " This attendee already requested a refund — voiding here approves it immediately." : ""}`
       : `Void this ticket for "${t.attendeeName || 'this attendee'}"? This cannot be undone.`,
     { confirmLabel: hasPayment ? "Void & Refund" : "Void" }
   );
@@ -355,13 +384,13 @@ async function voidTicket(t, btn) {
     // my-tickets.js derives it from the doc reference.
     const eventId = t.ref.parent.parent.id;
 
-    const res = await fetch("/api/refund-ticket", {
+    const res = await fetch("/api/admin-process-refund", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ eventId, ticketCode: t.id }),
+      body: JSON.stringify({ eventId, ticketCode: t.id, action: "refund" }),
     });
 
     const data = await res.json();
@@ -436,7 +465,7 @@ function wireExport() {
     const header = "Ticket ID,Holder,Section,Event,Price,Status\n";
     const rows = allTickets
       .map((t) => {
-        const meta = STATUS_META[t.status] || { label: t.status };
+        const meta = getEffectiveMeta(t);
         const section = getCourseSectionLabel(t);
         return [
           t.ticketCode || t.id,

@@ -148,11 +148,28 @@ function getCourseSectionLabel(t) {
 }
 
 // ---------------------------------------------------------------------------
+// STATUS — a ticket can be mid-refund (student requested it, or admin
+// approved it) while its raw Firestore `status` is still 'issued'; it only
+// flips to 'void' once paymongo-webhook.js confirms with PayMongo. That
+// in-between state has no representation in STATUS_META, so it silently
+// showed as a normal Confirmed ticket. getEffectiveMeta() surfaces it as
+// its own "Refund Requested" state that lives under the Cancelled filter,
+// alongside tickets that are already fully void.
+// ---------------------------------------------------------------------------
+function getEffectiveMeta(t) {
+  if (t.status === "issued" && t.refundRequestedAt) {
+    return { label: "Refund Requested", filterKey: "cancelled", pending: true, rawStatus: t.status };
+  }
+  const base = STATUS_META[t.status] || { label: t.status || "Unknown", filterKey: t.status };
+  return { ...base, pending: false, rawStatus: t.status };
+}
+
+// ---------------------------------------------------------------------------
 // RENDER
 // ---------------------------------------------------------------------------
 function render() {
   const filtered = allTickets.filter((t) => {
-    const meta = STATUS_META[t.status] || { filterKey: t.status };
+    const meta = getEffectiveMeta(t);
     const matchesFilter = activeFilter === "all" || meta.filterKey === activeFilter;
 
     const q = searchQuery.toLowerCase().trim();
@@ -175,9 +192,12 @@ function render() {
     tbody.innerHTML = filtered.map((t) => registrationRowHtml(t)).join("");
 
     filtered.forEach((t) => {
+      const meta = getEffectiveMeta(t);
       const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
       const checkinBtn = tbody.querySelector(`[data-checkin="${t.id}"]`);
       const viewBtn = tbody.querySelector(`[data-view="${t.id}"]`);
+      const approveBtn = tbody.querySelector(`[data-approve="${t.id}"]`);
+      const rejectBtn = tbody.querySelector(`[data-reject="${t.id}"]`);
 
       if (voidBtn) {
         voidBtn.addEventListener("click", () => voidTicket(t, voidBtn));
@@ -188,6 +208,13 @@ function render() {
       if (viewBtn) {
         viewBtn.addEventListener("click", () => showTicketDetails(t));
       }
+      if (approveBtn) {
+        approveBtn.addEventListener("click", () => decideRefund(t, "refund", approveBtn));
+      }
+      if (rejectBtn) {
+        rejectBtn.addEventListener("click", () => decideRefund(t, "reject", rejectBtn));
+      }
+      void meta; // (meta already baked into the row HTML; kept here for clarity)
     });
   }
 
@@ -196,7 +223,7 @@ function render() {
 }
 
 function registrationRowHtml(t) {
-  const meta = STATUS_META[t.status] || { label: t.status || "Unknown" };
+  const meta = getEffectiveMeta(t);
   const section = getCourseSectionLabel(t);
   const dateLabel = formatEventDate(t.eventDate);
 
@@ -215,13 +242,28 @@ function registrationRowHtml(t) {
       <td class="event-name">${escapeHtml(t.eventName || "—")}</td>
       <td class="date-cell">${dateLabel}</td>
       <td class="ticket">${escapeHtml(t.ticketCode || t.id)}</td>
-      <td>${badge(t.status, meta.label)}</td>
-      <td><div class="actions">${actionButtons(t)}</div></td>
+      <td>${badge(meta)}</td>
+      <td><div class="actions">${actionButtons(t, meta)}</div></td>
     </tr>
   `;
 }
 
-function actionButtons(t) {
+function actionButtons(t, meta) {
+  // Pending refund request — admin decides instead of the normal
+  // check-in/void pair.
+  if (meta.pending) {
+    return `
+      <button class="action-btn approve" title="Approve refund" data-approve="${t.id}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+      <button class="action-btn reject" title="Reject refund" data-reject="${t.id}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <button class="action-btn" title="View" data-view="${t.id}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>`;
+  }
+
   let extra = "";
   if (t.status === "issued") {
     extra = `
@@ -239,10 +281,11 @@ function actionButtons(t) {
     </button>`;
 }
 
-function badge(status, label) {
+function badge(meta) {
   const classMap = { issued: "confirmed", used: "confirmed", void: "cancelled" };
-  const cssClass = classMap[status] || "";
-  return `<span class="badge ${cssClass}"><span class="dot"></span>${escapeHtml(label)}</span>`;
+  let cssClass = classMap[meta.rawStatus] || "";
+  if (meta.pending) cssClass = "pending";
+  return `<span class="badge ${cssClass}"><span class="dot"></span>${escapeHtml(meta.label)}</span>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -250,14 +293,19 @@ function badge(status, label) {
 // ---------------------------------------------------------------------------
 function updateStats() {
   const counts = { issued: 0, used: 0, void: 0 };
+  let pendingRefunds = 0;
+
   allTickets.forEach((t) => {
     if (counts[t.status] !== undefined) counts[t.status]++;
+    if (t.status === "issued" && t.refundRequestedAt) pendingRefunds++;
   });
 
   document.getElementById("stat-total").textContent = allTickets.length;
-  document.getElementById("stat-confirmed").textContent = counts.issued;
+  // A ticket mid-refund-request is no longer really "confirmed" — it's
+  // pulled out of this count and folded into Cancelled below instead.
+  document.getElementById("stat-confirmed").textContent = counts.issued - pendingRefunds;
   document.getElementById("stat-pending").textContent = counts.used; // "Checked In" shown under this stat slot
-  document.getElementById("stat-cancelled").textContent = counts.void;
+  document.getElementById("stat-cancelled").textContent = counts.void + pendingRefunds;
 }
 
 // ---------------------------------------------------------------------------
@@ -286,12 +334,18 @@ async function setStatus(ticketRef, newStatus) {
 // Refund" button — it represents refunding the registration, not just
 // relabeling it. So: confirm first (this is irreversible once PayMongo
 // processes it), then if the registration was actually paid for, route
-// through the same /api/refund-ticket endpoint the student flow uses so
-// the buyer's payment is genuinely refunded. The status itself flips to
+// through /api/admin-process-refund (admin auth, action: "refund") so the
+// buyer's payment is genuinely refunded. The status itself flips to
 // "void" later via paymongo-webhook.js once PayMongo confirms — same as
 // the student path — so we don't set it here for paid registrations.
 // Only registrations with no paymentId (nothing was ever charged) get
 // their status flipped directly, since there's no refund to wait on.
+//
+// NOTE: this used to call /api/refund-ticket.js directly with the admin's
+// own ID token — but that endpoint only allows the ticket's OWNER to
+// request a refund (it 404s on any uid mismatch), so admin-initiated
+// voids on paid tickets always failed. /api/admin-process-refund.js is
+// the admin-auth-aware version of the same PayMongo call.
 async function voidTicket(t, btn) {
   const hasPayment = !!t.paymentId;
 
@@ -318,6 +372,34 @@ async function voidTicket(t, btn) {
     return;
   }
 
+  await callAdminRefundEndpoint(t, "refund", btn);
+}
+
+// Approve or reject a STUDENT-INITIATED pending refund request (the
+// "Refund Requested" rows under the Cancelled filter). Approving calls
+// PayMongo through the same admin endpoint used above; rejecting just
+// clears the request and leaves the ticket valid.
+async function decideRefund(t, action, btn) {
+  const confirmed = await showConfirmModal(
+    action === "refund"
+      ? `Approve the refund request for "${t.attendeeName || 'this student'}"? This will contact PayMongo and cannot be undone once processed.`
+      : `Reject the refund request for "${t.attendeeName || 'this student'}"? The ticket stays valid.`,
+    { confirmLabel: action === "refund" ? "Approve & Refund" : "Reject Request" }
+  );
+  if (!confirmed) return;
+
+  await callAdminRefundEndpoint(t, action, btn);
+}
+
+// Shared caller for /api/admin-process-refund.js — used by both the
+// direct admin void flow and the approve/reject-request flow, since both
+// end up hitting the same admin-auth-checked endpoint.
+async function callAdminRefundEndpoint(t, action, btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.style.opacity = "0.6";
+  }
+
   try {
     const user = auth.currentUser;
     if (!user) {
@@ -327,38 +409,33 @@ async function voidTicket(t, btn) {
     const idToken = await user.getIdToken();
 
     // eventId isn't stored on the ticket doc itself — it lives in the
-    // Firestore path (events/{eventId}/tickets/{ticketId}), same as
-    // my-tickets.js derives it from the doc reference.
+    // Firestore path (events/{eventId}/tickets/{ticketId}).
     const eventId = t.ref.parent.parent.id;
 
-    const res = await fetch("/api/refund-ticket", {
+    const res = await fetch("/api/admin-process-refund", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ eventId, ticketCode: t.id }),
+      body: JSON.stringify({ eventId, ticketCode: t.id, action }),
     });
 
     const data = await res.json();
 
     if (!res.ok) {
-      await showAlertModal(data.message || "Couldn't process this refund. Please try again.");
-      if (btn) {
-        btn.disabled = false;
-        btn.style.opacity = "";
-      }
+      await showAlertModal(data.message || "Couldn't process this request. Please try again.");
       return;
     }
 
-    // Success — mirrors the student flow: the refund has been requested
-    // with PayMongo, and the ticket's status will flip to "void" once
-    // paymongo-webhook.js confirms it. onSnapshot will pick that up and
-    // re-render, so no manual UI update needed here beyond the alert.
-    await showAlertModal(data.message || "Refund requested. This registration will update automatically once it's confirmed.");
+    // Success — onSnapshot will pick up the resulting Firestore change
+    // (either the cleared refund request, or the eventual 'void' flip
+    // once the webhook confirms), so no manual re-render needed here.
+    await showAlertModal(data.message || "Done.");
   } catch (err) {
-    console.error("Failed to void/refund registration:", err);
-    await showAlertModal("Something went wrong processing this refund. Please try again.");
+    console.error("Failed to process refund action:", err);
+    await showAlertModal("Something went wrong. Please try again.");
+  } finally {
     if (btn) {
       btn.disabled = false;
       btn.style.opacity = "";
@@ -370,14 +447,14 @@ async function voidTicket(t, btn) {
 // TICKET DETAIL MODAL
 // ---------------------------------------------------------------------------
 function showTicketDetails(t) {
-  const meta = STATUS_META[t.status] || { label: t.status || "Unknown" };
+  const meta = getEffectiveMeta(t);
   const body = document.getElementById("ticket-view-body");
   if (!body) return;
 
   const row = (label, value) =>
     `<div class="row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value || "—")}</span></div>`;
 
-  body.innerHTML = [
+  const rows = [
     row("Student", t.attendeeName),
     row("Section", getCourseSectionLabel(t)),
     row("Event", t.eventName),
@@ -385,7 +462,13 @@ function showTicketDetails(t) {
     row("Ticket ID", t.ticketCode || t.id),
     row("Status", meta.label),
     row("Email", t.attendeeEmail),
-  ].join("");
+  ];
+
+  if (meta.pending) {
+    rows.push(row("Refund requested", formatEventDate(t.refundRequestedAt)));
+  }
+
+  body.innerHTML = rows.join("");
 
   const modal = document.getElementById("ticket-view-modal");
   if (modal) modal.classList.add("show");
@@ -439,7 +522,7 @@ function wireExport() {
     const header = "Ticket ID,Name,Section,Event,Date,Status\n";
     const rows = allTickets
       .map((t) => {
-        const meta = STATUS_META[t.status] || { label: t.status };
+        const meta = getEffectiveMeta(t);
         const section = getCourseSectionLabel(t);
         return [
           t.ticketCode || t.id,

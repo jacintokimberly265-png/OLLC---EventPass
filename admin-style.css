@@ -2117,3 +2117,19 @@ body.reg-page {
 .admin-confirm-modal__btn--ok:hover {
     background: #2559c4;
 }
+
+/* ============================================
+   ADD TO admin-style.css
+   Pending-refund badge, used by tickets.js and registrations.js for
+   tickets/registrations that have a refund request in flight (raw
+   status is still "issued", refundRequestedAt is set). Reuses the
+   existing amber tone already defined for --amber/--amber-bg.
+   ============================================ */
+
+.badge.pending {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.badge.pending .dot {
+  background: var(--amber);
+}
