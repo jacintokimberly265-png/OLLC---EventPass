@@ -159,6 +159,24 @@ function renderTicketCard(ticket, eventId, ticketId) {
 
     const detailsUrl = `ticket-details.html?eventId=${encodeURIComponent(eventId)}&ticketId=${encodeURIComponent(ticketId)}`;
 
+    // Same eligibility rule refund-ticket.js enforces server-side: only an
+    // 'issued' ticket that was actually paid for via PayMongo (has a
+    // paymentId) can be refunded. Mirroring it here just hides/disables
+    // the button when the request would fail anyway — the server check
+    // in refund-ticket.js is still the real gatekeeper, this is only UI.
+    const canRefund = ticket.status === 'issued' && !!ticket.paymentId;
+    const alreadyRequested = !!ticket.refundRequestedAt;
+
+    const refundButtonHtml = canRefund
+        ? `<button type="button"
+                   class="ticket__refund-btn"
+                   data-event-id="${escapeHtml(eventId)}"
+                   data-ticket-id="${escapeHtml(ticketId)}"
+                   ${alreadyRequested ? 'disabled' : ''}>
+             ${alreadyRequested ? 'Refund requested…' : 'Cancel / Request Refund'}
+           </button>`
+        : '';
+
     // Two representations of the same ticket are rendered side by side:
     // the full desktop card (.ticket__card) and a compact mobile row
     // (.ticket-row-mobile). CSS shows exactly one of them depending on
@@ -178,6 +196,7 @@ function renderTicketCard(ticket, eventId, ticketId) {
                 <p class="ticket__info">Event: ${escapeHtml(ticket.eventName || "")}</p>
                 <p class="ticket__info">Date: ${escapeHtml(formattedDate)}</p>
                 <p class="ticket__info">venue: ${escapeHtml(ticket.venue || "")}</p>
+                ${refundButtonHtml}
             </div>
             <details class="qr-collapse" data-qr-collapse>
                 <summary>
@@ -223,4 +242,66 @@ ticketContainer.addEventListener('click', (e) => {
     });
 
     clicked.open = !wasOpen;
+});
+
+// Handles the "Cancel / Request Refund" button. Delegated on the
+// container (same pattern as the QR toggle above) so it works for every
+// card re-rendered by loadTickets(), including ones added after this
+// listener was attached.
+ticketContainer.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.ticket__refund-btn');
+    if (!btn || btn.disabled) return;
+
+    const eventId = btn.dataset.eventId;
+    const ticketId = btn.dataset.ticketId;
+
+    const confirmed = window.confirm(
+        'Request a refund for this ticket? This cannot be undone once processed.'
+    );
+    if (!confirmed) return;
+
+    btn.disabled = true;
+    const originalText = btn.textContent;
+    btn.textContent = 'Requesting…';
+
+    try {
+        const user = auth.currentUser;
+        if (!user) {
+            window.location.href = 'login.html';
+            return;
+        }
+        const idToken = await user.getIdToken();
+
+        const res = await fetch('/api/refund-ticket', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ eventId, ticketCode: ticketId }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.message || 'Could not request a refund. Please try again.');
+            btn.disabled = false;
+            btn.textContent = originalText;
+            return;
+        }
+
+        // Success — the actual status flip to 'void' happens later via
+        // paymongo-webhook.js once PayMongo confirms the refund, so this
+        // just reflects "requested" state rather than pretending the
+        // refund is already final. loadTickets() isn't re-run here, so
+        // the label stays until the user reloads or Firestore data is
+        // re-fetched elsewhere.
+        btn.textContent = 'Refund requested…';
+        alert(data.message);
+    } catch (err) {
+        console.error('Refund request failed:', err);
+        alert('Something went wrong requesting the refund. Please try again.');
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
 });
