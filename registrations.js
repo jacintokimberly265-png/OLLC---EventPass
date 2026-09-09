@@ -194,7 +194,6 @@ function render() {
     filtered.forEach((t) => {
       const meta = getEffectiveMeta(t);
       const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
-      const checkinBtn = tbody.querySelector(`[data-checkin="${t.id}"]`);
       const viewBtn = tbody.querySelector(`[data-view="${t.id}"]`);
       const approveBtn = tbody.querySelector(`[data-approve="${t.id}"]`);
       const rejectBtn = tbody.querySelector(`[data-reject="${t.id}"]`);
@@ -202,14 +201,11 @@ function render() {
       if (voidBtn) {
         voidBtn.addEventListener("click", () => voidTicket(t, voidBtn));
       }
-      if (checkinBtn) {
-        checkinBtn.addEventListener("click", () => setStatus(t.ref, "used"));
-      }
       if (viewBtn) {
         viewBtn.addEventListener("click", () => showTicketDetails(t));
       }
       if (approveBtn) {
-        approveBtn.addEventListener("click", () => decideRefund(t, "refund", approveBtn));
+        approveBtn.addEventListener("click", () => decideRefund(t, "approve", approveBtn));
       }
       if (rejectBtn) {
         rejectBtn.addEventListener("click", () => decideRefund(t, "reject", rejectBtn));
@@ -264,12 +260,14 @@ function actionButtons(t, meta) {
       </button>`;
   }
 
+  // Check-in is intentionally NOT an admin button here — it should only
+  // ever happen via an actual QR scan (see scan-logs.js), so a "Confirmed"
+  // ticket doesn't get marked as attended by someone who never showed up.
+  // Void is still available directly, since cancelling doesn't carry that
+  // same risk.
   let extra = "";
   if (t.status === "issued") {
     extra = `
-      <button class="action-btn approve" title="Check in" data-checkin="${t.id}">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-      </button>
       <button class="action-btn reject" title="Void" data-void="${t.id}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>`;
@@ -334,18 +332,19 @@ async function setStatus(ticketRef, newStatus) {
 // Refund" button — it represents refunding the registration, not just
 // relabeling it. So: confirm first (this is irreversible once PayMongo
 // processes it), then if the registration was actually paid for, route
-// through /api/admin-process-refund (admin auth, action: "refund") so the
+// through /api/refund-ticket with action: "approve" (admin auth) so the
 // buyer's payment is genuinely refunded. The status itself flips to
 // "void" later via paymongo-webhook.js once PayMongo confirms — same as
 // the student path — so we don't set it here for paid registrations.
 // Only registrations with no paymentId (nothing was ever charged) get
 // their status flipped directly, since there's no refund to wait on.
 //
-// NOTE: this used to call /api/refund-ticket.js directly with the admin's
-// own ID token — but that endpoint only allows the ticket's OWNER to
-// request a refund (it 404s on any uid mismatch), so admin-initiated
-// voids on paid tickets always failed. /api/admin-process-refund.js is
-// the admin-auth-aware version of the same PayMongo call.
+// NOTE: this used to call /api/refund-ticket.js with no action (i.e. the
+// student-only "request" branch) using the admin's own ID token — but
+// that branch only allows the ticket's OWNER to request a refund (it
+// 404s on any uid mismatch), so admin-initiated voids on paid tickets
+// always failed. action: "approve" is the admin-auth-aware branch added
+// to the same file, so this stays a single Vercel function.
 async function voidTicket(t, btn) {
   const hasPayment = !!t.paymentId;
 
@@ -372,28 +371,28 @@ async function voidTicket(t, btn) {
     return;
   }
 
-  await callAdminRefundEndpoint(t, "refund", btn);
+  await callAdminRefundEndpoint(t, "approve", btn);
 }
 
 // Approve or reject a STUDENT-INITIATED pending refund request (the
 // "Refund Requested" rows under the Cancelled filter). Approving calls
-// PayMongo through the same admin endpoint used above; rejecting just
+// PayMongo through the same admin branch used above; rejecting just
 // clears the request and leaves the ticket valid.
 async function decideRefund(t, action, btn) {
   const confirmed = await showConfirmModal(
-    action === "refund"
+    action === "approve"
       ? `Approve the refund request for "${t.attendeeName || 'this student'}"? This will contact PayMongo and cannot be undone once processed.`
       : `Reject the refund request for "${t.attendeeName || 'this student'}"? The ticket stays valid.`,
-    { confirmLabel: action === "refund" ? "Approve & Refund" : "Reject Request" }
+    { confirmLabel: action === "approve" ? "Approve & Refund" : "Reject Request" }
   );
   if (!confirmed) return;
 
   await callAdminRefundEndpoint(t, action, btn);
 }
 
-// Shared caller for /api/admin-process-refund.js — used by both the
+// Shared caller for /api/refund-ticket's admin actions — used by both the
 // direct admin void flow and the approve/reject-request flow, since both
-// end up hitting the same admin-auth-checked endpoint.
+// end up hitting the same admin-auth-checked branches of that endpoint.
 async function callAdminRefundEndpoint(t, action, btn) {
   if (btn) {
     btn.disabled = true;
@@ -412,7 +411,7 @@ async function callAdminRefundEndpoint(t, action, btn) {
     // Firestore path (events/{eventId}/tickets/{ticketId}).
     const eventId = t.ref.parent.parent.id;
 
-    const res = await fetch("/api/admin-process-refund", {
+    const res = await fetch("/api/refund-ticket", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -8,6 +8,15 @@
 // living on that same document. A refund flips status to 'void' (see
 // paymongo-webhook.js's handleRefund) and sets refundedAt/refundId.
 //
+// A ticket can also be MID-refund: refundRequestedAt is set (by the
+// student's own request, or by an admin approving/initiating one from
+// registrations.js/tickets.js) while status is still 'issued' — it only
+// flips to 'void' once paymongo-webhook.js's handleRefund() gets
+// PayMongo's confirmation. getEffectiveStatus() below surfaces that
+// in-between state as its own "pending_refund" bucket so it shows up
+// under the Refunded tab (as "Refund Requested") instead of silently
+// looking like a normal Paid transaction.
+//
 // The difference from the attendee page: this query is UNFILTERED by
 // uid — every ticket, from every student, across every event.
 //
@@ -46,14 +55,17 @@ protectAdminPage((userData) => {
 });
 
 // Same badge classes tickets.js uses for ticket status — .badge.valid/
-// .used/.voided are defined in admin-style.css specifically for this
-// issued/used/void tri-state, unlike .status-pill's status-live/draft/
-// closed classes which are for EVENT lifecycle, not payment status.
+// .used/.voided/.pending are defined in admin-style.css specifically for
+// this issued/used/void/pending-refund state, unlike .status-pill's
+// status-live/draft/closed classes which are for EVENT lifecycle, not
+// payment status.
 const STATUS_META = {
   void: { label: "Refunded", badgeClass: "voided" },
   used: { label: "Paid · Used", badgeClass: "used" },
   issued: { label: "Paid", badgeClass: "valid" },
 };
+
+const PENDING_REFUND_META = { label: "Refund Requested", badgeClass: "pending" };
 
 let allPayments = [];
 let currentFilter = "all";
@@ -96,6 +108,18 @@ function watchAllPayments() {
 }
 
 // ---------------------------------------------------------------------------
+// STATUS — folds "issued but a refund is in flight" into its own bucket,
+// distinct from a plain 'issued' payment and from a fully-'void' one.
+// ---------------------------------------------------------------------------
+function getEffectiveStatus(payment) {
+  const raw = (payment.status || "issued").toLowerCase().trim();
+  if (raw === "issued" && payment.refundRequestedAt) {
+    return "pending_refund";
+  }
+  return raw;
+}
+
+// ---------------------------------------------------------------------------
 // STATS
 // ---------------------------------------------------------------------------
 function renderStats(payments) {
@@ -104,14 +128,22 @@ function renderStats(payments) {
 
   payments.forEach((p) => {
     const amount = Number(p.amount || 0);
-    if (p.status === "void") {
+    const effective = getEffectiveStatus(p);
+    if (effective === "void" || effective === "pending_refund") {
+      // A pending request isn't money back in the attendee's pocket yet,
+      // but it's no longer "revenue" either — it's in the process of
+      // leaving. Counting it here (rather than in Total Revenue) keeps
+      // the two cards summing to the same total either way.
       refundedAmount += amount;
     } else {
       totalRevenue += amount;
     }
   });
 
-  const paidCount = payments.filter((p) => p.status !== "void").length;
+  const paidCount = payments.filter((p) => {
+    const effective = getEffectiveStatus(p);
+    return effective !== "void" && effective !== "pending_refund";
+  }).length;
   const avg = paidCount > 0 ? totalRevenue / paidCount : 0;
   const currency = payments[0]?.currency || "PHP";
 
@@ -126,34 +158,41 @@ function renderStats(payments) {
 // pattern as admin-dashboard.js's events table.
 //
 // Filter chip semantics: "Paid" means any payment that actually went
-// through and hasn't been refunded — that includes tickets already
-// checked in (status: 'used'), not just unscanned ones (status:
+// through and isn't refunded or mid-refund — that includes tickets
+// already checked in (status: 'used'), not just unscanned ones (status:
 // 'issued'). "Used" narrows that down to just the checked-in subset.
-// "Refunded" is the void subset. (Normalized to lowercase/trimmed as a
-// defensive guard against any stray casing/whitespace in the status
-// field.)
+// "Refunded" now covers BOTH fully-refunded tickets (status: 'void')
+// AND tickets with a refund request in flight (status still 'issued',
+// but refundRequestedAt is set) — so an admin reviewing refunds sees
+// pending requests in the same place they'll see the completed ones.
 // ---------------------------------------------------------------------------
 function matchesFilter(payment, filter) {
-  const status = (payment.status || "issued").toLowerCase().trim();
+  const status = getEffectiveStatus(payment);
   if (filter === "all") return true;
-  if (filter === "issued") return status !== "void"; // "Paid" tab: paid, whether scanned or not
-  return status === filter; // "used" and "void" stay exact matches
+  if (filter === "issued") return status !== "void" && status !== "pending_refund"; // "Paid" tab
+  if (filter === "void") return status === "void" || status === "pending_refund"; // "Refunded" tab
+  return status === filter; // "used" stays an exact match
 }
 
 // The STATUS column's label/color depends on which tab you're looking
 // at, not just the raw Firestore status:
-// - Under "All": show the literal status — "Paid" for issued, the
-//   combined "Paid · Used" for checked-in tickets (so you can still
-//   tell they've been paid AND scanned), "Refunded" for void.
+// - A pending refund request always shows as "Refund Requested"
+//   (amber), regardless of tab — it's never actually "Paid" or "Used"
+//   from here on out, and it's not yet "Refunded" either.
+// - Under "All": show the literal status otherwise — "Paid" for
+//   issued, the combined "Paid · Used" for checked-in tickets (so you
+//   can still tell they've been paid AND scanned), "Refunded" for void.
 // - Under "Paid": every visible row is labeled just "Paid" (green)
 //   even if it's actually been scanned — that tab is about "did this
 //   person pay", not "have they checked in yet".
 // - Under "Used": every visible row is labeled just "Used" — these
 //   rows are already known to be checked-in (that's what the filter
 //   matched on), so the combined label would be redundant here.
-// - Under "Refunded": literal status, which is trivially "Refunded"
-//   for every row shown there.
+// - Under "Refunded": literal status for the void rows ("Refunded");
+//   pending rows keep showing "Refund Requested" so the two are never
+//   confused for each other even though they share a tab.
 function displayStatusFor(payment) {
+  if (getEffectiveStatus(payment) === "pending_refund") return PENDING_REFUND_META;
   if (currentFilter === "issued") return STATUS_META.issued;
   if (currentFilter === "used") return { label: "Used", badgeClass: "used" };
   return STATUS_META[payment.status] || STATUS_META.issued;
@@ -204,7 +243,7 @@ function emptyStateMessage() {
     case "used":
       return "No tickets have been checked in yet.";
     case "void":
-      return "No refunds yet.";
+      return "No refunds or pending refund requests yet.";
     default:
       return "No payments match these filters.";
   }

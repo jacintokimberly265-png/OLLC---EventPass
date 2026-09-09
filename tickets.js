@@ -224,12 +224,8 @@ function render() {
     tbody.innerHTML = filtered.map((t) => ticketRowHtml(t)).join("");
 
     filtered.forEach((t) => {
-      const checkinBtn = tbody.querySelector(`[data-checkin="${t.id}"]`);
       const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
 
-      if (checkinBtn) {
-        checkinBtn.addEventListener("click", () => setStatus(t.ref, "used"));
-      }
       if (voidBtn) {
         voidBtn.addEventListener("click", () => voidTicket(t, voidBtn));
       }
@@ -266,12 +262,14 @@ function ticketRowHtml(t) {
 }
 
 function actionButtons(t, meta) {
+  // Check-in is intentionally NOT an admin button here — it should only
+  // ever happen via an actual QR scan (see scan-logs.js), so a Valid
+  // ticket doesn't get marked as attended by someone who never showed up.
+  // Void is still available directly, since cancelling doesn't carry that
+  // same risk.
   let extra = "";
   if (t.status === "issued") {
     extra = `
-      <button class="action-btn checkin" title="Check in" data-checkin="${t.id}">
-        <i class="fa-solid fa-check"></i>
-      </button>
       <button class="action-btn void" title="${meta.pending ? 'Void (skips refund review)' : 'Void'}" data-void="${t.id}">
         <i class="fa-solid fa-xmark"></i>
       </button>`;
@@ -331,19 +329,20 @@ async function setStatus(ticketRef, newStatus) {
 // Refund" button — it represents refunding the ticket, not just
 // relabeling it. So: confirm first (this is irreversible once PayMongo
 // processes it), then if the ticket was actually paid for, route through
-// /api/admin-process-refund (admin auth, action: "refund") so the
-// buyer's payment is genuinely refunded. The status itself flips to
-// "void" later via paymongo-webhook.js once PayMongo confirms — same as
-// the student path — so we don't set it here for paid tickets. Only
-// tickets with no paymentId (nothing was ever charged) get their status
-// flipped directly, since there's no refund to wait on.
+// /api/refund-ticket with action: "approve" (admin auth) so the buyer's
+// payment is genuinely refunded. The status itself flips to "void" later
+// via paymongo-webhook.js once PayMongo confirms — same as the student
+// path — so we don't set it here for paid tickets. Only tickets with no
+// paymentId (nothing was ever charged) get their status flipped
+// directly, since there's no refund to wait on.
 //
-// NOTE: this used to call /api/refund-ticket.js directly with the admin's
-// own ID token — but that endpoint only allows the ticket's OWNER to
-// request a refund (it 404s on any uid mismatch), so this button never
-// actually worked for paid tickets. /api/admin-process-refund.js is the
-// admin-auth-aware version of the same PayMongo call, and also doubles as
-// the "approve" action for pending requests reviewed from Registrations.
+// NOTE: this used to call /api/refund-ticket.js's default (student-only,
+// action-less) branch with the admin's own ID token — but that branch
+// only allows the ticket's OWNER to request a refund (it 404s on any uid
+// mismatch), so this button never actually worked for paid tickets.
+// action: "approve" is the admin-auth-aware branch added to the same
+// file (kept as one Vercel function), and also doubles as the "approve"
+// action for pending requests reviewed from Registrations.
 async function voidTicket(t, btn) {
   const hasPayment = !!t.paymentId;
   const meta = getEffectiveMeta(t);
@@ -384,13 +383,13 @@ async function voidTicket(t, btn) {
     // my-tickets.js derives it from the doc reference.
     const eventId = t.ref.parent.parent.id;
 
-    const res = await fetch("/api/admin-process-refund", {
+    const res = await fetch("/api/refund-ticket", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ eventId, ticketCode: t.id, action: "refund" }),
+      body: JSON.stringify({ eventId, ticketCode: t.id, action: "approve" }),
     });
 
     const data = await res.json();
