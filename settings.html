@@ -29,9 +29,6 @@
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     } catch (error) {}
     try {
-      sessionStorage.removeItem('admin_sidebar_scroll_' + window.location.pathname);
-    } catch (error) {}
-    try {
       window.scrollTo(0, 0);
     } catch (error) {}
   })();
@@ -110,22 +107,29 @@
     </div>
 
     <script>
-  (function () {
-    // This page lives at the bottom of the sidebar menu, so the safest
-    // behavior is to keep the active link in view instead of restoring a
-    // stale scroll position from a previous page. This avoids the jump to
-    // the top while leaving all other admin pages untouched.
-    var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
-    if (!sidebarEl) return;
+      (function () {
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
 
-    var target = sidebarEl.querySelector(".sidebar__link.active")
-      || document.querySelector(".sidebar__footer-settings.active")
-      || document.querySelector(".sidebar__footer-settings");
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem("admin_sidebar_scroll");
+        } catch (error) {
+          savedValue = null;
+        }
 
-    if (!target) return;
-    target.scrollIntoView({ block: "nearest" });
-  })();
-</script>
+        if (savedValue !== null) {
+          var scrollPos = parseInt(savedValue, 10);
+          if (!Number.isNaN(scrollPos) && scrollPos >= 0) {
+            var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+            sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+            requestAnimationFrame(function () {
+              sidebarEl.scrollTop = Math.min(scrollPos, Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0));
+            });
+          }
+        }
+      })();
+    </script>
 
     <div class="sidebar__footer">
       <a href="settings.html" class="sidebar__footer-settings active" title="Settings">
