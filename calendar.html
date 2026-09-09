@@ -98,37 +98,33 @@
 
     <script>
       (function () {
+        // Runs synchronously right after the sidebar markup — before first
+        // paint — so scrollTop can be set directly with no rAF delay and
+        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
+        // in admin-style.css, so there's no smooth-scroll to fight either.
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
+
+        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var savedValue;
         try {
-          var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
-          if (!sidebar) return;
-
-          var saved = sessionStorage.getItem("admin_sidebar_scroll_" + window.location.pathname);
-          if (saved !== null) {
-            sidebar.scrollTop = parseInt(saved, 10);
-          }
-
-          // The saved value may have been carried over from a different
-          // page (see the CARRY_OVER_SCROLL_PAGES note in
-          // sidebar-scroll.js) that needed less — or more — scrolling to
-          // reveal its own active link. Reusing that raw pixel amount
-          // here doesn't guarantee THIS page's active link ends up
-          // visible, so nudge it into view if it isn't, rather than
-          // trusting the inherited number blindly.
-          var active = sidebar.querySelector(".sidebar__link.active");
-          if (active) {
-            var containerHeight = sidebar.clientHeight;
-            var linkTop = active.offsetTop;
-            var linkBottom = linkTop + active.offsetHeight;
-
-            if (linkBottom > sidebar.scrollTop + containerHeight) {
-              sidebar.scrollTop = linkBottom - containerHeight;
-            } else if (linkTop < sidebar.scrollTop) {
-              sidebar.scrollTop = linkTop;
-            }
-          }
+          savedValue = sessionStorage.getItem(storageKey);
         } catch (error) {
-          // Storage blocked/unavailable — sidebar just starts at the top.
+          return;
         }
+
+        if (savedValue === null) return;
+        var scrollPos = parseInt(savedValue, 10);
+        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
+
+        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+        // Clamp instead of aborting: if this page's content is now shorter
+        // than it was when scrollPos was saved (e.g. after removing sidebar
+        // links), scrolling to the new bottom is correct — snapping back to
+        // the very top (the old "give up and leave at 0" behavior) is what
+        // read as an unwanted jump.
+        if (scrollPos > maxScroll) scrollPos = maxScroll;
+        sidebarEl.scrollTop = scrollPos;
       })();
     </script>
 
