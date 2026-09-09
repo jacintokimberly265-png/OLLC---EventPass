@@ -268,6 +268,46 @@ function showConfirmModal(message) {
     });
 }
 
+// Custom alert modal — replaces the native window.alert() popup with
+// one styled to match the site (reuses the .confirm-modal styles, just
+// with a single OK button). Returns a Promise<void> that resolves once
+// the user dismisses it.
+function showAlertModal(message) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.className = 'confirm-modal__overlay';
+
+        overlay.innerHTML = `
+            <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="alertModalMsg">
+                <p class="confirm-modal__message" id="alertModalMsg">${escapeHtml(message)}</p>
+                <div class="confirm-modal__actions">
+                    <button type="button" class="confirm-modal__btn confirm-modal__btn--ok">OK</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        const cleanup = () => {
+            overlay.remove();
+            document.removeEventListener('keydown', onKeydown);
+            resolve();
+        };
+
+        const onKeydown = (e) => {
+            if (e.key === 'Escape' || e.key === 'Enter') cleanup();
+        };
+        document.addEventListener('keydown', onKeydown);
+
+        overlay.querySelector('.confirm-modal__btn--ok').addEventListener('click', cleanup);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) cleanup();
+        });
+
+        overlay.querySelector('.confirm-modal__btn--ok').focus();
+    });
+}
+
 // Only one ticket's QR accordion open at a time (desktop card only —
 // the mobile row navigates to its own page instead of expanding inline).
 ticketContainer.addEventListener('click', (e) => {
@@ -326,7 +366,7 @@ ticketContainer.addEventListener('click', async (e) => {
         const data = await res.json();
 
         if (!res.ok) {
-            alert(data.message || 'Could not request a refund. Please try again.');
+            await showAlertModal(data.message || 'Could not request a refund. Please try again.');
             btn.disabled = false;
             btn.textContent = originalText;
             return;
@@ -339,10 +379,10 @@ ticketContainer.addEventListener('click', async (e) => {
         // the label stays until the user reloads or Firestore data is
         // re-fetched elsewhere.
         btn.textContent = 'Refund requested…';
-        alert(data.message);
+        await showAlertModal(data.message);
     } catch (err) {
         console.error('Refund request failed:', err);
-        alert('Something went wrong requesting the refund. Please try again.');
+        await showAlertModal('Something went wrong requesting the refund. Please try again.');
         btn.disabled = false;
         btn.textContent = originalText;
     }
