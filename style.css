@@ -3692,6 +3692,26 @@ body.event-details-page .nav-back {
     font-size: 15px;
 }
 
+.ticket__refund-btn {
+    margin-top: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #c0392b;
+    background: transparent;
+    border: 1px solid #c0392b;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.ticket__refund-btn:hover:not(:disabled) {
+    background: #fdecea;
+}
+.ticket__refund-btn:disabled {
+    color: #94a3b8;
+    border-color: #cbd5e1;
+    cursor: default;
+}
+
 .ticket__qr-block {
     display: flex;
     flex-direction: column;
