@@ -36,11 +36,25 @@ function formatDate(eventDate) {
 }
 
 function statusLabel(status) {
-    return status === "active" ? "Ongoing" : "Upcoming";
+    return status === "ongoing" ? "Ongoing" : "Upcoming";
+}
+
+// Keep the public homepage's labels in sync with the admin event list:
+// published events become ongoing once their start date has arrived, while
+// they remain stored as "upcoming" until an admin closes them.
+function displayStatus(event) {
+    if (event.status === "ongoing" || event.status === "active") return "ongoing";
+    if (!event.eventDate) return "upcoming";
+
+    const startDate = event.eventDate?.toDate
+        ? event.eventDate.toDate()
+        : new Date(event.eventDate);
+    return !isNaN(startDate) && new Date() >= startDate ? "ongoing" : "upcoming";
 }
 
 function cardHTML(event, index) {
     const dateStr = formatDate(event.eventDate);
+    const eventStatus = displayStatus(event);
     const extraClass = index >= COLLAPSED_LIMIT ? " home-events__card--extra" : "";
 
     return `
@@ -48,7 +62,7 @@ function cardHTML(event, index) {
             <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card${extraClass}" style="text-decoration:none;">
                 <div class="home-events__image">
                   <img src="${event.image || 'images/Gemini_Generated_Image_5uuaeh5uuaeh5uua (1).jpg'}" alt="${event.name || 'Event'}" draggable="false">
-                    <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
+                    <span class="home-events__status home-events__status--${eventStatus}">${statusLabel(eventStatus)}</span>
                 </div>
                 <div class="home-events__info">
                     <h3 class="home-events__title">${event.name || "Untitled Event"}</h3>
@@ -142,7 +156,7 @@ async function fetchEvents() {
     const eventsRef = collection(db, "events");
     const q = query(
         eventsRef,
-        where("status", "in", ["active", "upcoming"]),
+        where("status", "in", ["upcoming", "ongoing", "active"]),
         orderBy("eventDate", "asc")
     );
     const snapshot = await getDocs(q);
@@ -170,8 +184,8 @@ async function loadSplitView() {
     try {
         const events = await fetchEvents();
 
-        const ongoing = events.filter(e => e.status === "active");
-        const upcoming = events.filter(e => e.status === "upcoming");
+        const ongoing = events.filter(e => displayStatus(e) === "ongoing");
+        const upcoming = events.filter(e => displayStatus(e) === "upcoming");
 
         renderGrid(ongoingGrid, ongoing, document.getElementById("ongoingViewAllBtn"));
         renderGrid(upcomingGrid, upcoming, document.getElementById("upcomingViewAllBtn"));
