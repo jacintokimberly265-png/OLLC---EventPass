@@ -2,22 +2,18 @@ import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
-import { showConfirmModal, showAlertModal } from "./admin-confirm-modal.js";
 import {
-  auth,
   db,
   collection,
   collectionGroup,
   doc,
   getDoc,
   getDocs,
-  updateDoc,
   onSnapshot,
   query,
   where,
   orderBy,
   limit,
-  serverTimestamp,
 } from "./firebase-config.js";
 
 protectAdminPage(() => {
@@ -222,14 +218,7 @@ function render() {
     }
   } else {
     tbody.innerHTML = filtered.map((t) => ticketRowHtml(t)).join("");
-
-    filtered.forEach((t) => {
-      const voidBtn = tbody.querySelector(`[data-void="${t.id}"]`);
-
-      if (voidBtn) {
-        voidBtn.addEventListener("click", () => voidTicket(t, voidBtn));
-      }
-    });
+    // No row actions to wire anymore — see actionButtons()'s comment.
   }
 
   updateStats();
@@ -262,19 +251,14 @@ function ticketRowHtml(t) {
 }
 
 function actionButtons(t, meta) {
-  // Check-in is intentionally NOT an admin button here — it should only
-  // ever happen via an actual QR scan (see scan-logs.js), so a Valid
-  // ticket doesn't get marked as attended by someone who never showed up.
-  // Void is still available directly, since cancelling doesn't carry that
-  // same risk.
-  let extra = "";
-  if (t.status === "issued") {
-    extra = `
-      <button class="action-btn void" title="${meta.pending ? 'Void (skips refund review)' : 'Void'}" data-void="${t.id}">
-        <i class="fa-solid fa-xmark"></i>
-      </button>`;
-  }
-  return `${extra}`;
+  // Neither check-in nor voiding is an admin button here anymore.
+  // Check-in only happens via an actual QR scan (see scan-logs.js), and
+  // cancellation only happens through Approve/Reject on an actual
+  // student refund request, reviewed from the Registrations page. This
+  // page is a status view — nothing to action from here.
+  void t;
+  void meta;
+  return "";
 }
 
 function badge(meta) {
@@ -301,121 +285,6 @@ function updateStats() {
   setText("stat-used", counts.used);
   setText("stat-valid", counts.issued);
   setText("stat-voided", counts.void);
-}
-
-// ---------------------------------------------------------------------------
-// ACTIONS
-// ---------------------------------------------------------------------------
-
-// Plain status flip — used for check-in, and as the fallback for voiding
-// tickets that were never actually paid for (no paymentId, so there's
-// nothing to refund through PayMongo).
-async function setStatus(ticketRef, newStatus) {
-  try {
-    const updates = { status: newStatus };
-    if (newStatus === "used") {
-      updates.scanned_at = serverTimestamp();
-      updates.scanned_by = auth.currentUser?.uid || null;
-    }
-    await updateDoc(ticketRef, updates);
-    // No manual re-render needed — onSnapshot picks up the change.
-  } catch (err) {
-    console.error("Failed to update ticket status:", err);
-    await showAlertModal("Couldn't update this ticket. Please try again.");
-  }
-}
-
-// Void is the admin-side equivalent of the student's "Cancel / Request
-// Refund" button — it represents refunding the ticket, not just
-// relabeling it. So: confirm first (this is irreversible once PayMongo
-// processes it), then if the ticket was actually paid for, route through
-// /api/refund-ticket with action: "approve" (admin auth) so the buyer's
-// payment is genuinely refunded. The status itself flips to "void" later
-// via paymongo-webhook.js once PayMongo confirms — same as the student
-// path — so we don't set it here for paid tickets. Only tickets with no
-// paymentId (nothing was ever charged) get their status flipped
-// directly, since there's no refund to wait on.
-//
-// NOTE: this used to call /api/refund-ticket.js's default (student-only,
-// action-less) branch with the admin's own ID token — but that branch
-// only allows the ticket's OWNER to request a refund (it 404s on any uid
-// mismatch), so this button never actually worked for paid tickets.
-// action: "approve" is the admin-auth-aware branch added to the same
-// file (kept as one Vercel function), and also doubles as the "approve"
-// action for pending requests reviewed from Registrations.
-async function voidTicket(t, btn) {
-  const hasPayment = !!t.paymentId;
-  const meta = getEffectiveMeta(t);
-
-  const confirmed = await showConfirmModal(
-    hasPayment
-      ? `Void this ticket and refund the payment for "${t.attendeeName || 'this attendee'}"? This cannot be undone once processed.${meta.pending ? " This attendee already requested a refund — voiding here approves it immediately." : ""}`
-      : `Void this ticket for "${t.attendeeName || 'this attendee'}"? This cannot be undone.`,
-    { confirmLabel: hasPayment ? "Void & Refund" : "Void" }
-  );
-  if (!confirmed) return;
-
-  if (btn) {
-    btn.disabled = true;
-    btn.style.opacity = "0.6";
-  }
-
-  if (!hasPayment) {
-    // Nothing was ever charged for this ticket — just flip the status.
-    await setStatus(t.ref, "void");
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = "";
-    }
-    return;
-  }
-
-  try {
-    const user = auth.currentUser;
-    if (!user) {
-      await showAlertModal("Your session expired. Please log in again.");
-      return;
-    }
-    const idToken = await user.getIdToken();
-
-    // eventId isn't stored on the ticket doc itself — it lives in the
-    // Firestore path (events/{eventId}/tickets/{ticketId}), same as
-    // my-tickets.js derives it from the doc reference.
-    const eventId = t.ref.parent.parent.id;
-
-    const res = await fetch("/api/refund-ticket", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ eventId, ticketCode: t.id, action: "approve" }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      await showAlertModal(data.message || "Couldn't process this refund. Please try again.");
-      if (btn) {
-        btn.disabled = false;
-        btn.style.opacity = "";
-      }
-      return;
-    }
-
-    // Success — mirrors the student flow: the refund has been requested
-    // with PayMongo, and the ticket's status will flip to "void" once
-    // paymongo-webhook.js confirms it. onSnapshot will pick that up and
-    // re-render, so no manual UI update needed here beyond the alert.
-    await showAlertModal(data.message || "Refund requested. This ticket will update automatically once it's confirmed.");
-  } catch (err) {
-    console.error("Failed to void/refund ticket:", err);
-    await showAlertModal("Something went wrong processing this refund. Please try again.");
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = "";
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
