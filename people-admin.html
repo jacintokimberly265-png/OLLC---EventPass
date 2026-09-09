@@ -215,7 +215,7 @@
         var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
         if (!sidebarEl) return;
 
-        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var storageKey = "admin_sidebar_scroll";
         var savedValue;
         try {
           savedValue = sessionStorage.getItem(storageKey);

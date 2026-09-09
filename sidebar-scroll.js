@@ -15,25 +15,13 @@
 (function () {
   var STORAGE_KEY = "admin_sidebar_scroll";
 
-  // One-time cleanup: remove the old global stale key (without pathname)
-  // that was used before the fix. Pages now use page-specific keys.
-  try {
-    sessionStorage.removeItem(STORAGE_KEY);
-  } catch (error) {
-    // Storage blocked/unavailable — nothing to clean up.
-  }
-
-  function getPageStorageKey(pathname) {
-    return STORAGE_KEY + "_" + pathname;
-  }
-
   function trackScroll() {
     var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebar) return;
 
     var save = function (pathname) {
       try {
-        sessionStorage.setItem(getPageStorageKey(pathname || window.location.pathname), String(sidebar.scrollTop));
+        sessionStorage.setItem(STORAGE_KEY, String(sidebar.scrollTop));
       } catch (error) {
         // Ignore storage failures (private mode / blocked access) — worst
         // case, the next page load just doesn't restore scroll position.
