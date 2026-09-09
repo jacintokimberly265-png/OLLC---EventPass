@@ -226,6 +226,48 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
+// Custom confirm modal — replaces the native window.confirm() popup with
+// one styled to match the site (see .confirm-modal rules in style.css).
+// Returns a Promise<boolean> that resolves true if the user clicked OK,
+// false for Cancel, click-outside, or Escape.
+function showConfirmModal(message) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.className = 'confirm-modal__overlay';
+
+        overlay.innerHTML = `
+            <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalMsg">
+                <p class="confirm-modal__message" id="confirmModalMsg">${escapeHtml(message)}</p>
+                <div class="confirm-modal__actions">
+                    <button type="button" class="confirm-modal__btn confirm-modal__btn--cancel">Cancel</button>
+                    <button type="button" class="confirm-modal__btn confirm-modal__btn--ok">OK</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        const cleanup = (result) => {
+            overlay.remove();
+            document.removeEventListener('keydown', onKeydown);
+            resolve(result);
+        };
+
+        const onKeydown = (e) => {
+            if (e.key === 'Escape') cleanup(false);
+        };
+        document.addEventListener('keydown', onKeydown);
+
+        overlay.querySelector('.confirm-modal__btn--ok').addEventListener('click', () => cleanup(true));
+        overlay.querySelector('.confirm-modal__btn--cancel').addEventListener('click', () => cleanup(false));
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) cleanup(false);
+        });
+
+        overlay.querySelector('.confirm-modal__btn--ok').focus();
+    });
+}
+
 // Only one ticket's QR accordion open at a time (desktop card only —
 // the mobile row navigates to its own page instead of expanding inline).
 ticketContainer.addEventListener('click', (e) => {
@@ -255,7 +297,7 @@ ticketContainer.addEventListener('click', async (e) => {
     const eventId = btn.dataset.eventId;
     const ticketId = btn.dataset.ticketId;
 
-    const confirmed = window.confirm(
+    const confirmed = await showConfirmModal(
         'Request a refund for this ticket? This cannot be undone once processed.'
     );
     if (!confirmed) return;
