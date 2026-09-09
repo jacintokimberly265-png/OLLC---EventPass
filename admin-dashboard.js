@@ -38,6 +38,17 @@ let allEvents = [];
 let currentFilter = "all";
 let currentSearch = "";
 
+function getDisplayStatus(event) {
+  if (event.status === "ongoing" || event.status === "active") return "ongoing";
+  if (event.status === "draft" || event.status === "closed") return event.status;
+  if (!event.eventDate) return "upcoming";
+
+  const startDate = event.eventDate?.toDate
+    ? event.eventDate.toDate()
+    : new Date(event.eventDate);
+  return !isNaN(startDate) && new Date() >= startDate ? "ongoing" : "upcoming";
+}
+
 function initAdminDashboard(userData) {
   listenToEvents();
   listenToRecentActivity();
@@ -78,7 +89,7 @@ function listenToEvents() {
 }
 
 function renderStatCards(events) {
-  const ongoingEvents = events.filter((e) => e.status === "ongoing");
+  const ongoingEvents = events.filter((e) => getDisplayStatus(e) === "ongoing");
   const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
   const venueSet = new Set(events.map((e) => e.venue).filter(Boolean));
 
@@ -121,7 +132,7 @@ function renderEventsTable() {
   let filtered = allEvents;
 
   if (currentFilter !== "all") {
-    filtered = filtered.filter((e) => e.status === currentFilter);
+    filtered = filtered.filter((e) => getDisplayStatus(e) === currentFilter);
   }
 
   if (currentSearch) {
@@ -162,7 +173,8 @@ function renderEventsTable() {
 }
 
 function eventRowHtml(event) {
-  const status = STATUS_META[event.status] || { label: event.status || "Unknown", pillClass: "" };
+  const displayStatus = getDisplayStatus(event);
+  const status = STATUS_META[displayStatus] || { label: displayStatus || "Unknown", pillClass: "" };
   const registered = event.registeredCount || 0;
   const capacity = event.capacity || 0;
   const dateStr = formatEventDate(event.eventDate);
