@@ -16,21 +16,6 @@
 (function () {
   var STORAGE_KEY = "admin_sidebar_scroll";
 
-  // Calendar, Attendance, and People Admin sit together at the bottom of
-  // the sidebar (the "Add-Ons" section). Landing on any of them should
-  // carry over whatever scroll position you had right before clicking,
-  // regardless of which page you clicked from — otherwise the sidebar
-  // resets to the top and the link you just clicked jumps out of view.
-  // For these 3 destinations only, save keyed by the link you're headed
-  // to instead of the page you're leaving. Every other destination keeps
-  // the normal self-referential behavior (a page remembers its own last
-  // scroll position from the last time you were on that exact page).
-  var CARRY_OVER_SCROLL_PAGES = [
-    "/calendar.html",
-    "/attendance.html",
-    "/people-admin.html",
-  ];
-
   // One-time cleanup: remove the old global stale key (without pathname)
   // that was used before the fix. Pages now use page-specific keys.
   try {
@@ -84,12 +69,12 @@
         return;
       }
 
-      if (CARRY_OVER_SCROLL_PAGES.indexOf(link.pathname) !== -1) {
-        save(link.pathname);
-        return;
-      }
-
-      save();
+      // Save under the page we're navigating TO, not the one we're
+      // leaving. The sidebar is the same shared element on every admin
+      // page, so the destination should pick up right where the sidebar
+      // was left, not restore to whatever it happened to be the last
+      // time that particular page was visited.
+      save(link.pathname);
     });
   }
 
