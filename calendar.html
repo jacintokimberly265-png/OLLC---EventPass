@@ -106,15 +106,16 @@
         try {
           savedValue = sessionStorage.getItem(storageKey);
         } catch (error) {
-          return;
+          savedValue = null;
         }
 
-        if (savedValue === null) return;
-        var scrollPos = parseInt(savedValue, 10);
-        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
-
-        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
-        sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+        if (savedValue !== null) {
+          var scrollPos = parseInt(savedValue, 10);
+          if (!Number.isNaN(scrollPos) && scrollPos >= 0) {
+            var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+            sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+          }
+        }
       })();
     </script>
 
