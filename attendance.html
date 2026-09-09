@@ -123,6 +123,9 @@
           if (!Number.isNaN(scrollPos) && scrollPos >= 0) {
             var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
             sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+            requestAnimationFrame(function () {
+              sidebarEl.scrollTop = Math.min(scrollPos, Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0));
+            });
           }
         }
       })();

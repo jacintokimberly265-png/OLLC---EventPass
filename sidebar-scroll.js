@@ -31,6 +31,11 @@
     // Covers scrolling with the mouse/trackpad directly...
     sidebar.addEventListener("scroll", function () { save(); }, { passive: true });
 
+    // Capture the position before the browser begins following a sidebar
+    // link. This runs earlier than a bubbling click handler and avoids losing
+    // the final offset during fast navigation.
+    sidebar.addEventListener("pointerdown", function () { save(); }, { passive: true, capture: true });
+
     // Persist the final position even when navigation happens before the
     // browser delivers the last scroll or click event.
     window.addEventListener("pagehide", function () { save(); });
