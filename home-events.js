@@ -12,13 +12,39 @@ const upcomingGrid = document.getElementById("upcomingEventsGrid");
 
 let cachedEvents = null; // avoid refetching every toggle click
 
-function cardHTML(event, index) {
+// How many cards stay visible while a section is collapsed. Anything
+// beyond this index gets a ".home-events__card--extra" class, which CSS
+// hides while the grid has ".home-events__grid--collapsed". This makes
+// the collapse count-based instead of height-based, so toggling always
+// visibly changes what's on screen (previously the collapsed max-height
+// happened to be tall enough to fit a single row without clipping
+// anything, so the button did nothing but swap its own label).
+const COLLAPSED_LIMIT = 3;
+
+let ongoingSwiper = null;
+let upcomingSwiper = null;
+
+function formatDate(eventDate) {
+    if (!eventDate) return "TBA";
+    const date = eventDate?.toDate ? eventDate.toDate() : new Date(eventDate);
+    if (isNaN(date)) return "TBA";
+    return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+    });
+}
+
+function statusLabel(status) {
+    return status === "active" ? "Ongoing" : "Upcoming";
+}
+
+function cardHTML(event) {
     const dateStr = formatDate(event.eventDate);
-    const extraClass = index >= COLLAPSED_LIMIT ? " home-events__card--extra" : "";
 
     return `
         <div class="swiper-slide">
-            <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card${extraClass}" style="text-decoration:none;">
+            <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card" style="text-decoration:none;">
                 <div class="home-events__image">
                   <img src="${event.image || 'images/Gemini_Generated_Image_5uuaeh5uuaeh5uua (1).jpg'}" alt="${event.name || 'Event'}" draggable="false">
                     <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
@@ -43,7 +69,7 @@ function renderGrid(container, events, btn) {
 
     container.innerHTML = `
         <div class="swiper-wrapper">
-            ${events.map((e, i) => cardHTML(e, i)).join("")}
+            ${events.map((e) => cardHTML(e)).join("")}
         </div>
         <div class="swiper-pagination"></div>
     `;
@@ -157,19 +183,23 @@ async function loadSplitView() {
     }
 }
 
+// Per-section expand/collapse toggle. Purely a CSS class toggle on the
+// grid container — no extra Firestore query, no page navigation.
 function setupToggle(btnId, gridEl) {
     const btn = document.getElementById(btnId);
     if (!btn || !gridEl) return;
 
     // Force the correct COLLAPSED starting state on every page
-    // load/refresh. Label reflects the ACTION the button performs:
-    // collapsed (fewer cards visible) -> "View all Events" (click to see more)
-    // expanded (all cards visible)    -> "View less" (click to collapse)
+    // load/refresh, regardless of whatever classes/markup shipped in
+    // the HTML. Label reflects what's currently ON SCREEN, not the
+    // click action:
+    // expanded (all cards visible)    -> "View all Events" (already showing all)
+    // collapsed (fewer cards visible) -> "View less" (already showing fewer)
     let expanded = false;
     gridEl.classList.remove("home-events__grid--expanded");
     gridEl.classList.add("home-events__grid--collapsed");
     btn.classList.remove("is-open");
-    btn.innerHTML = 'View all Events <i class="fa-solid fa-chevron-down"></i>';
+    btn.innerHTML = 'View less <i class="fa-solid fa-chevron-down"></i>';
 
     btn.addEventListener("click", () => {
         expanded = !expanded;
@@ -177,8 +207,8 @@ function setupToggle(btnId, gridEl) {
         gridEl.classList.toggle("home-events__grid--collapsed", !expanded);
         btn.classList.toggle("is-open", expanded);
         btn.innerHTML = expanded
-            ? 'View less <i class="fa-solid fa-chevron-down"></i>'
-            : 'View all Events <i class="fa-solid fa-chevron-down"></i>';
+            ? 'View all Events <i class="fa-solid fa-chevron-down"></i>'
+            : 'View less <i class="fa-solid fa-chevron-down"></i>';
     });
 }
 
