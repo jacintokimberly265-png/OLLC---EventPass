@@ -31,6 +31,11 @@
     // Covers scrolling with the mouse/trackpad directly...
     sidebar.addEventListener("scroll", function () { save(); }, { passive: true });
 
+    // Persist the final position even when navigation happens before the
+    // browser delivers the last scroll or click event.
+    window.addEventListener("pagehide", function () { save(); });
+    window.addEventListener("beforeunload", function () { save(); });
+
     // ...and clicking a link (belt-and-suspenders in case a click
     // navigates away before a scroll event would've fired).
     //
