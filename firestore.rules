@@ -29,6 +29,24 @@ service cloud.firestore {
              (before.status == 'issued' && after.status in ['used', 'void']);
     }
 
+    // TICKETS — refund flow backstop (refund-ticket.js / paymongo-webhook.js).
+    // Both of those write via firebase-admin's Admin SDK, which bypasses
+    // Security Rules entirely — so this function has NO effect on the
+    // actual refund flow itself; that keeps working exactly as before.
+    // What it DOES do is block refundRequestedAt/paymentId from being
+    // touched by any write that Security Rules actually govern — that
+    // includes non-admins (already impossible, since there's no
+    // non-admin update branch at all) AND isAdmin() writes made through
+    // Firestore directly (dashboard UI, Firebase console). Those two
+    // fields should only ever move through the trusted server code
+    // path in refund-ticket.js/paymongo-webhook.js, never through an
+    // ad-hoc edit that skips that code's own validation (e.g. clearing
+    // a stuck cooldown or "fixing" a paymentId by hand).
+    function ticketRefundFieldsUntouchedByRulesGovernedWrite(before, after) {
+      return before.get('refundRequestedAt', null) == after.get('refundRequestedAt', null) &&
+             before.get('paymentId', null) == after.get('paymentId', null);
+    }
+
     // USERS
     // Course must always be stored fully uppercase (e.g. "BSIT", not
     // "bsit" or "Bsit") — the admin dashboard's attendance/registrations/
@@ -162,6 +180,14 @@ service cloud.firestore {
       // queries, which span every event's tickets subcollection at once —
       // see the top-level {path=**}/tickets rule below, which mirrors this
       // one and is what actually authorizes tickets.js / my-tickets.js.
+      //
+      // There is intentionally no "allow update" branch for non-admin
+      // callers here — a signed-in attendee can never write to their own
+      // ticket doc directly through this rule set, including
+      // refundRequestedAt. The refund flow (refund-ticket.js) writes that
+      // field server-side via the Admin SDK, which bypasses these rules
+      // entirely, so this doesn't block the feature — it only closes off
+      // every *other* path to that field.
       match /tickets/{ticketId} {
         allow get: if isSignedIn() && (
           resource.data.uid == request.auth.uid ||
@@ -173,7 +199,16 @@ service cloud.firestore {
           (isSignedIn() && resource.data.uid == request.auth.uid);
 
         allow create: if isAdmin();
-        allow update: if isAdmin() && ticketStatusTransitionValid(resource.data, request.resource.data);
+        // isAdmin() here covers writes made through Firestore itself
+        // (e.g. an admin using the dashboard UI, or the Firebase
+        // console) — NOT refund-ticket.js/paymongo-webhook.js, which
+        // write via the Admin SDK and bypass these rules entirely (see
+        // the comment on ticketRefundFieldsUntouchedByRulesGovernedWrite
+        // above for why this check still matters even though it can
+        // never block the actual refund flow).
+        allow update: if isAdmin() &&
+          ticketStatusTransitionValid(resource.data, request.resource.data) &&
+          ticketRefundFieldsUntouchedByRulesGovernedWrite(resource.data, request.resource.data);
         allow delete: if isAdmin();
       }
     }
@@ -185,7 +220,9 @@ service cloud.firestore {
     // queries — those need a rule declared at the TOP LEVEL using the
     // {path=**} wildcard, or the whole request is rejected with
     // "Missing or insufficient permissions", even for an admin. Keep this
-    // logic identical to the nested /events/{eventId}/tickets rule above.
+    // logic identical to the nested /events/{eventId}/tickets rule above,
+    // including the "no non-admin update, ever" posture that protects
+    // refundRequestedAt/paymentId (see the comment on that nested rule).
     match /{path=**}/tickets/{ticketId} {
       allow get: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
@@ -197,7 +234,9 @@ service cloud.firestore {
         (isSignedIn() && resource.data.uid == request.auth.uid);
 
       allow create: if isAdmin();
-      allow update: if isAdmin() && ticketStatusTransitionValid(resource.data, request.resource.data);
+      allow update: if isAdmin() &&
+        ticketStatusTransitionValid(resource.data, request.resource.data) &&
+        ticketRefundFieldsUntouchedByRulesGovernedWrite(resource.data, request.resource.data);
       allow delete: if isAdmin();
     }
 
