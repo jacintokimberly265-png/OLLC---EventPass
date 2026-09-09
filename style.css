@@ -5474,7 +5474,7 @@ body.event-details-embedded .immersive-hero--embedded .nav-back:hover {
     margin: 0 0 14px;
     color: #ffffff;
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 4;   /* restored */
     line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
@@ -5739,19 +5739,19 @@ body.dashboard-page .dashboard__container {
     }
 
     .event-hero__body {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 2;
-    width: 280px;
-    max-width: none;
-    height: 100%;
-    background: rgba(5, 7, 15, 0.94);
-    padding: 58px 24px 36px;
-    justify-content: space-between;   /* was: flex-start */
-    display: flex;
-    flex-direction: column;
-}
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        width: 320px; /* was 280px — gives wrapped date/time text room to breathe */
+        max-width: none;
+        height: 100%;
+        background: rgba(5, 7, 15, 0.94);
+        padding: 58px 24px 36px;
+        justify-content: space-between;   /* was: flex-start */
+        display: flex;
+        flex-direction: column;
+    }
 
     .event-hero__title-row h1 {
         font-size: clamp(1.55rem, 2.5vw, 1.9rem);
@@ -5765,23 +5765,26 @@ body.dashboard-page .dashboard__container {
     .event-hero__desc {
         font-size: 1rem;
         overflow-wrap: anywhere;
+        -webkit-line-clamp: unset; /* remove the mobile 4-line clamp so desktop doesn't cut it off */
+        line-clamp: unset;
+        overflow: visible;
     }
 
-        .meta-row--vertical {
+    .meta-row--vertical {
         position: static;
         margin-top: auto;
         width: 100%;
         box-sizing: border-box;
         flex-direction: column;
         align-items: flex-start;
-        gap: 10px;
+        gap: 18px; /* was 10px — more space between the date pill and location pill */
         padding: 0 24px;
     }
 
     .meta-row--vertical span:first-child {
         width: 100%;
         max-width: none;
-        white-space: nowrap;
+        white-space: normal; /* was nowrap — lets the time text wrap instead of overflowing the pill */
     }
 
     body.event-details-embedded .event-hero .btn-register {
@@ -5793,11 +5796,11 @@ body.dashboard-page .dashboard__container {
     }
 
     .event-hero__actions {
-    position: static;
-    margin-top: auto;
-    justify-content: center;
-    padding-top: 16px;
-}
+        position: static;
+        margin-top: auto;
+        justify-content: center;
+        padding-top: 40px; /* was 16px — more gap between the pills and the button */
+    }
 
     /* Price badge: bottom-right of the whole card instead of top-right
        of the image */
@@ -5807,7 +5810,6 @@ body.dashboard-page .dashboard__container {
         right: 20px;
     }
 }
-
 
 /* ============================================================
    DASHBOARD TOPBAR: align profile block (avatar, name, chevron)
