@@ -1,8 +1,13 @@
 // sidebar-scroll.js — SAVES sidebar scroll position as the user scrolls
 // or clicks a sidebar link, so the next page load knows where to put it.
 //
-// Saving and restoring are handled here so every admin page uses the same
-// page-specific sessionStorage key and scroll behavior.
+// Restoring is intentionally NOT done here. This is a module script, so
+// it only runs after the browser has already parsed and painted the
+// sidebar at scrollTop: 0 — setting scrollTop after that, even one frame
+// later, is visible as a jump. The actual restore happens via a tiny
+// inline <script> placed directly after the sidebar's scroll container
+// in each page's HTML, which runs synchronously during parsing, before
+// first paint — so there's nothing to visibly snap into place.
 //
 // Import at the very top of every admin page's module script:
 //   import "./sidebar-scroll.js";
@@ -25,17 +30,6 @@
   function trackScroll() {
     var sidebar = document.querySelector(".sidebar__scroll, .admin-sidebar");
     if (!sidebar) return;
-
-    try {
-      var savedValue = sessionStorage.getItem(getPageStorageKey(window.location.pathname));
-      var scrollPos = savedValue === null ? NaN : parseInt(savedValue, 10);
-      if (!Number.isNaN(scrollPos) && scrollPos >= 0) {
-        var maxScroll = Math.max(sidebar.scrollHeight - sidebar.clientHeight, 0);
-        sidebar.scrollTop = Math.min(scrollPos, maxScroll);
-      }
-    } catch (error) {
-      // Storage blocked/unavailable — leave the sidebar at its default position.
-    }
 
     var save = function (pathname) {
       try {
