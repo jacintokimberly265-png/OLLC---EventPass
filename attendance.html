@@ -105,6 +105,28 @@
   </div>
 </div>
 
+    <script>
+      (function () {
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
+
+        var storageKey = "admin_sidebar_scroll_" + window.location.pathname;
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem(storageKey);
+        } catch (error) {
+          return;
+        }
+
+        if (savedValue === null) return;
+        var scrollPos = parseInt(savedValue, 10);
+        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
+
+        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+        sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+      })();
+    </script>
+
     <div class="sidebar__footer">
      <a href="settings.html" class="sidebar__footer-settings" title="Settings">
   <i class="fa-solid fa-gear"></i>
