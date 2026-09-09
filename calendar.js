@@ -1,5 +1,4 @@
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
-import "./sidebar-scroll.js";
 import { protectAdminPage } from "./admin-guard.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import {
