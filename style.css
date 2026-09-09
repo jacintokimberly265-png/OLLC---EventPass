@@ -5739,17 +5739,19 @@ body.dashboard-page .dashboard__container {
     }
 
     .event-hero__body {
-        position: absolute;
-        top: 0;
-        left: 0;
-        z-index: 2;
-        width: 280px;
-        max-width: none;
-        height: 100%;
-        background: rgba(5, 7, 15, 0.94);
-        padding: 58px 24px 36px;
-        justify-content: flex-start;
-    }
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 280px;
+    max-width: none;
+    height: 100%;
+    background: rgba(5, 7, 15, 0.94);
+    padding: 58px 24px 36px;
+    justify-content: space-between;   /* was: flex-start */
+    display: flex;
+    flex-direction: column;
+}
 
     .event-hero__title-row h1 {
         font-size: clamp(1.55rem, 2.5vw, 1.9rem);
@@ -5790,12 +5792,12 @@ body.dashboard-page .dashboard__container {
         align-self: flex-start;
     }
 
-     .event-hero__actions {
-        position: static;
-        margin-top: 16px;
-        justify-content: center;
-        padding: 0 24px;
-    }
+    .event-hero__actions {
+    position: static;
+    margin-top: auto;
+    justify-content: center;
+    padding-top: 16px;
+}
 
     /* Price badge: bottom-right of the whole card instead of top-right
        of the image */
