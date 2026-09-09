@@ -39,12 +39,13 @@ function statusLabel(status) {
     return status === "active" ? "Ongoing" : "Upcoming";
 }
 
-function cardHTML(event) {
+function cardHTML(event, index) {
     const dateStr = formatDate(event.eventDate);
+    const extraClass = index >= COLLAPSED_LIMIT ? " home-events__card--extra" : "";
 
     return `
         <div class="swiper-slide">
-            <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card" style="text-decoration:none;">
+            <a href="event-details.html?id=${encodeURIComponent(event.id)}" class="home-events__card${extraClass}" style="text-decoration:none;">
                 <div class="home-events__image">
                   <img src="${event.image || 'images/Gemini_Generated_Image_5uuaeh5uuaeh5uua (1).jpg'}" alt="${event.name || 'Event'}" draggable="false">
                     <span class="home-events__status home-events__status--${event.status}">${statusLabel(event.status)}</span>
@@ -69,7 +70,7 @@ function renderGrid(container, events, btn) {
 
     container.innerHTML = `
         <div class="swiper-wrapper">
-            ${events.map((e) => cardHTML(e)).join("")}
+            ${events.map((e, index) => cardHTML(e, index)).join("")}
         </div>
         <div class="swiper-pagination"></div>
     `;
