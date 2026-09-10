@@ -176,12 +176,39 @@
     </div>
 </footer>
 
+<!-- Ollie floating chat widget (guest-friendly — no login required) -->
+<div id="ollie-widget" class="ollie-widget">
+    <button id="ollie-widget-bubble" class="ollie-widget__bubble" aria-label="Chat with Ollie">
+        <img src="/images/ollie-bot-icon.png" alt="" class="ollie-widget__bubble-img">
+    </button>
+
+    <div id="ollie-widget-panel" class="ollie-widget__panel" hidden>
+        <div class="ollie-widget__header">
+            <span class="ollie-widget__header-title">
+                <img src="/images/ollie-bot-icon.png" alt="" class="ollie-widget__header-icon">
+                Ollie
+            </span>
+            <button id="ollie-widget-close" class="ollie-widget__close" aria-label="Close chat">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div id="ollie-widget-messages" class="ollie-widget__messages"></div>
+        <div class="ollie-widget__input-row">
+            <input type="text" id="ollie-widget-input" class="ollie-widget__input" placeholder="Ask Ollie anything...">
+            <button id="ollie-widget-send" class="ollie-widget__send" aria-label="Send">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
 <script src="script.js"></script>
 <script src="bottom-nav.js"></script>
 <script src="hero-search-autocomplete.js"></script>
 <script src="features-carousel.js"></script>
 <script src="/vendor/swiper/swiper-bundle.min.js"></script>
 <script type="module" src="home-events.js"></script>
+<script src="ollie-widget.js"></script>
 
 </body>
 </html>
