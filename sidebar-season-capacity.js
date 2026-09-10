@@ -43,7 +43,9 @@ export function initSeasonCapacityWidget() {
       const events = snap.docs.map((d) => d.data());
       const totalCapacity = events.reduce((sum, e) => sum + (e.capacity || 0), 0);
       const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
-      const pct = totalCapacity > 0 ? Math.min(100, Math.round((totalRegistered / totalCapacity) * 100)) : 0;
+      const pct = totalCapacity > 0
+        ? Math.min(100, Math.round((totalRegistered / totalCapacity) * 1000) / 10)
+        : 0;
 
       paint(ring, detailLabel, pct, totalRegistered, totalCapacity);
 
