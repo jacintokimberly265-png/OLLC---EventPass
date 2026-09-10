@@ -1,11 +1,12 @@
 // api/chatbot.js
 //
 // Vercel serverless function that powers "Ollie", the OLLC EventPass
-// chatbot. Called from ollie-chatbot.js with:
+// chatbot. Called from ollie-chatbot.js (dashboard, logged-in) and
+// ollie-widget.js (landing page, guest) with:
 //   POST { message: string, userId: string | null }
 //
 // It looks at the user's message, pulls relevant live data from
-// Firestore (their tickets and/or upcoming events), hands that as
+// Firestore (their tickets, profile, and/or events), hands that as
 // context to Gemini, and returns:
 //   { status: "success", reply: "..." }        on success
 //   { status: "error", message: "..." }         on failure
@@ -13,11 +14,14 @@
 // Firestore layout used (see search-events.js / get-ticket.js):
 //   events/{eventId}                        <- name, description, image,
 //                                               status, eventDate, venue,
-//                                               createdAt
+//                                               price, createdAt
 //   events/{eventId}/tickets/{ticketDocId}  <- ticketCode, eventName,
 //                                               eventDate, venue, uid,
 //                                               attendeeName, status,
-//                                               qrImageUrl
+//                                               qrImageUrl, paymentId,
+//                                               refundRequestedAt
+//   users/{uid}                             <- name, course, yearLevel,
+//                                               section, avatar
 //
 // Requires these Vercel environment variables (all already set for this
 // project except GEMINI_API_KEY, which you already have too):
@@ -52,6 +56,53 @@ function setCors(res) {
 
 // ---- Firestore lookups -----------------------------------------------
 
+// Matches the sidebar/welcome-header data shown on every dashboard page
+// (user-dashboard.js paintSidebar()). Cheap single-doc read, fetched on
+// every logged-in message rather than gated behind intent detection —
+// questions like "what course am I in" don't contain the word "profile".
+async function getUserProfile(uid) {
+    if (!uid) return null;
+    const snap = await db.collection('users').doc(uid).get();
+    if (!snap.exists) return null;
+    const u = snap.data();
+    return {
+        name: u.name || 'User',
+        course: u.course || null,
+        yearLevel: u.yearLevel ?? null,
+        section: u.section || null,
+    };
+}
+
+// Public data — events collection allows public read per firestore.rules —
+// so this is fetched regardless of login state. Matches
+// loadTotalEventsCount() in user-dashboard.js exactly (upcoming/ongoing
+// only), so this is the one authoritative "how many events" number
+// Ollie can ever cite, for guests and logged-in users alike.
+async function getTotalEventsCount() {
+    const snap = await db.collection('events').where('status', 'in', ['upcoming', 'ongoing']).get();
+    return snap.size;
+}
+
+// Personal data — only ever called when userId is present. Matches
+// loadTickets() in user-dashboard.js: issued tickets belonging to this
+// user, with a future eventDate.
+async function getActiveTicketsCount(uid) {
+    const now = new Date();
+    const snap = await db
+        .collectionGroup('tickets')
+        .where('uid', '==', uid)
+        .where('status', '==', 'issued')
+        .get();
+
+    let count = 0;
+    snap.forEach((doc) => {
+        const t = doc.data();
+        const eventDate = t.eventDate?.toDate ? t.eventDate.toDate() : new Date(t.eventDate);
+        if (eventDate >= now) count++;
+    });
+    return count;
+}
+
 async function getUserTickets(uid) {
     if (!uid) return [];
 
@@ -65,13 +116,34 @@ async function getUserTickets(uid) {
         if (!seen.has(doc.id)) seen.set(doc.id, doc.data());
     }
 
-    return Array.from(seen.values()).map((t) => ({
-        eventName: t.eventName || '',
-        eventDate: t.eventDate || null,
-        venue: t.venue || '',
-        status: t.status || 'issued', // 'issued' | 'used'
-        ticketCode: t.ticketCode || '',
-    }));
+    return Array.from(seen.values()).map((t) => {
+        // Same eligibility rule enforced server-side in refund-ticket.js
+        // and mirrored in the UI (my-tickets.js renderTicketCard): only
+        // an 'issued' ticket that was actually paid for via PayMongo
+        // (has a paymentId) can be refunded.
+        const canRefund = t.status === 'issued' && !!t.paymentId;
+        const alreadyRequested = !!t.refundRequestedAt;
+
+        let refundStatus;
+        if (alreadyRequested) {
+            refundStatus = 'refund already requested, pending processing';
+        } else if (canRefund) {
+            refundStatus = 'eligible for refund';
+        } else if (t.status !== 'issued') {
+            refundStatus = 'not eligible (ticket already used/void)';
+        } else {
+            refundStatus = 'not eligible (no payment on record — likely a free/comp ticket)';
+        }
+
+        return {
+            eventName: t.eventName || '',
+            eventDate: t.eventDate || null,
+            venue: t.venue || '',
+            status: t.status || 'issued', // 'issued' | 'used'
+            ticketCode: t.ticketCode || '',
+            refundStatus,
+        };
+    });
 }
 
 // Pulls events, optionally filtered by a keyword pulled from the user's
@@ -80,14 +152,14 @@ async function getUserTickets(uid) {
 // FIXED: previously used .orderBy('created_at', ...) — wrong field name
 // (actual Firestore field is "createdAt"), and Firestore's orderBy()
 // silently EXCLUDES any document missing that exact field. That meant
-// this always returned an empty array, so Ollie could never actually
-// see any events. Now fetches everything and sorts in JS instead, with
-// a safe fallback for docs missing createdAt (e.g. manually-added test
-// events) — same fix as search-events.js.
+// this always returned an empty array. Now fetches everything and sorts
+// in JS instead, with a safe fallback for docs missing createdAt (e.g.
+// manually-added test events) — same fix as search-events.js.
 //
-// Also now returns { events, totalCount } instead of just an array, so
-// the caller can tell Gemini the real total instead of just the
-// (capped) sample of up to 8 events actually shown in context.
+// Also includes price, matching event-details.js's priceDisplay logic
+// exactly, and no longer returns a separate totalCount — the one
+// authoritative event-total number is getTotalEventsCount() above,
+// already in context by the time this runs.
 async function getRelevantEvents(keyword) {
     const snapshot = await db
         .collection('events')
@@ -96,6 +168,7 @@ async function getRelevantEvents(keyword) {
 
     let events = snapshot.docs.map((doc) => {
         const e = doc.data();
+        const hasPrice = e.price !== undefined && e.price !== null && Number(e.price) > 0;
         return {
             name: e.name || '',
             description: e.description || '',
@@ -103,14 +176,13 @@ async function getRelevantEvents(keyword) {
             // FIXED: Firestore field is "eventDate", not "event_date".
             date: e.eventDate || null,
             status: e.status || '',
+            price: hasPrice ? `₱${Number(e.price).toFixed(2)}` : 'Free',
             _createdAt: e.createdAt ? e.createdAt.toMillis() : 0,
         };
     });
 
     events.sort((a, b) => b._createdAt - a._createdAt);
     events.forEach((e) => delete e._createdAt);
-
-    const totalCount = events.length;
 
     if (keyword) {
         const k = keyword.toLowerCase();
@@ -123,23 +195,59 @@ async function getRelevantEvents(keyword) {
         if (filtered.length) events = filtered;
     }
 
-    return { events: events.slice(0, 8), totalCount };
+    return events.slice(0, 8);
 }
 
 function detectIntent(message) {
     const m = message.toLowerCase();
-    const asksAboutTickets = /\bticket|qr code|my ticket|registered|registration\b/.test(m);
-    const asksAboutEvents = /\bevent|schedule|when is|where is|upcoming|happening\b/.test(m);
+    const asksAboutTickets = /\bticket|qr code|my ticket|registered|registration|refund|cancel my/.test(m);
+    const asksAboutEvents = /\bevent|schedule|when is|where is|upcoming|happening|price|cost|how much|fee\b/.test(m);
     return { asksAboutTickets, asksAboutEvents };
 }
+
+// Static copy from the dashboard's Features section — not Firestore
+// data, so no read needed. Baked in as background knowledge so Ollie
+// can answer "what can I do on this platform" without a DB round trip.
+// Must match features exactly as listed on both user-dashboard.html and
+// index.html — Gemini is instructed (see askGemini) to use ONLY these,
+// nothing invented.
+const PLATFORM_FEATURES_INFO = `Platform features shown on the dashboard and landing page:
+- Discover Events: find concerts, conferences, and meetups.
+- Easy Registration: sign up for events in a few clicks with secure checkout.
+- Smart Entry: digital QR code ticket for fast, contactless check-in.
+- Payment Method: pay securely via GCash at checkout.
+- AI Features: smart recommendations and assistance powered by AI (this is you, Ollie).`;
+
+// Static background on how buying a ticket actually works, matching
+// event-details.js's handleRegisterClick logic exactly — so Ollie gives
+// correct steps instead of guessing.
+const BUY_TICKET_FLOW_INFO = `How buying a ticket works on OLLC EventPass:
+- Anyone (even guests) can view event details, but buying a ticket requires an account.
+- A guest who clicks "Buy Ticket" is prompted to log in or sign up first, then returns to the same event.
+- A logged-in user who clicks "Buy Ticket" is redirected to a secure PayMongo checkout page (GCash).
+- If they already have a ticket for that event, they're told so and sent to My Tickets instead of being charged again.
+- After successful payment, the ticket (with QR code) appears under My Tickets.`;
 
 // ---- Gemini call --------------------------------------------------------
 
 async function askGemini(message, contextBlock) {
     const prompt = `You are Ollie, the friendly chatbot for OLLC EventPass, a campus event ticketing platform.
-Answer the user's question helpfully and concisely, in a warm, casual tone with the occasional emoji.
+
+SCOPE RULE: You only help with things related to OLLC EventPass — events, tickets, registration, payments, refunds, account/profile info, or how the platform works. If the user asks something unrelated to the platform (general knowledge, other topics, personal opinions, requests to write unrelated content, etc.), politely decline and redirect them back to what you can help with, e.g. "That's a bit outside what I can help with — but I'm happy to help you find events, check tickets, or answer questions about OLLC EventPass!" Do not attempt to answer off-topic questions even if you know the answer.
+
+CRITICAL RULE — NO GREETINGS: The user was already greeted once when they opened this chat. Every message after that is a CONTINUATION of an ongoing conversation, not a new one. NEVER start your reply with any greeting or opener, including but not limited to: "Hi", "Hello", "Hey", "Hey there", "Hiya", "Good day", or any variant of these, with or without an emoji like 👋. Do NOT re-introduce yourself as Ollie. Jump straight into answering the question in your very first word. For example, if asked "what are the features", start with something like "OLLC EventPass offers..." or "Here's what you can do..." — NOT "Hey there! Here's what...".
+
+FORMATTING RULE: Reply in plain text only. Never use markdown — no **bold**, no *italics*, no bullet points with * or -, no headers. If listing multiple items, write them as a natural sentence or use simple line breaks with an emoji, since this chat renders plain text and markdown symbols will show up as literal characters to the user.
+
+FEATURES RULE: If asked about features, what the platform/app/site offers, or what they can do here, you MUST use ONLY the exact features listed below in "Platform features" — do not invent, rename, merge, or add any feature not explicitly listed there. Present exactly those, in your own words is fine, but the substance must match 1:1.
+
+Answer the user's question helpfully and concisely, in a warm, casual tone with the occasional emoji (just not as an opener).
 Only use the data below if it's relevant — don't mention it if the question is unrelated.
 If the data doesn't contain an answer to a specific question (e.g. about a ticket or event that isn't listed), say so honestly instead of guessing.
+
+${PLATFORM_FEATURES_INFO}
+
+${BUY_TICKET_FLOW_INFO}
 
 ${contextBlock || 'No specific event or ticket data was pulled for this question.'}
 
@@ -198,45 +306,76 @@ module.exports = async (req, res) => {
         }
 
         const { asksAboutTickets, asksAboutEvents } = detectIntent(message);
-
         const contextParts = [];
 
+        // Public data — always available, guest or logged in.
+        const totalEventsCount = await getTotalEventsCount();
+        contextParts.push(`Total upcoming/ongoing events on the platform right now: ${totalEventsCount}`);
+
+        if (userId) {
+            const [profile, activeTicketsCount] = await Promise.all([
+                getUserProfile(userId),
+                getActiveTicketsCount(userId),
+            ]);
+
+            if (profile) {
+                const courseLine = profile.course
+                    ? `${profile.course}${profile.yearLevel != null && profile.section ? ` ${profile.yearLevel}-${profile.section}` : ''}`
+                    : 'not set yet';
+                contextParts.push(
+                    `Logged-in user's profile:\n- Name: ${profile.name}\n- Course/Section: ${courseLine}`
+                );
+            }
+            contextParts.push(`This user's active tickets: ${activeTicketsCount}`);
+        } else {
+            // Explicit behavioral instruction for guests (e.g. landing page
+            // widget) — not just a data-unavailable note. Personal data was
+            // never fetched above, so there's nothing to leak; this just
+            // makes Ollie's response behavior explicit instead of implicit.
+            contextParts.push(
+                'This visitor is a guest (not logged in). They can ask freely about ' +
+                'events, pricing, features, or how sign-up/ticket-buying works — answer ' +
+                'those normally using the data above. But if they ask about THEIR OWN ' +
+                'tickets, ticket count, active tickets, refund status, or any personal ' +
+                'account data, do NOT guess or say "I don\'t have that info" — instead, ' +
+                'tell them warmly that they\'ll need to log in or sign up first to see ' +
+                'their own ticket details, and that they can do that from the Sign Up ' +
+                'button on this page.'
+            );
+        }
+
+        // Detailed ticket list (including refund eligibility) — only when
+        // they're asking about tickets specifically, and only when logged in.
         if (asksAboutTickets && userId) {
             const tickets = await getUserTickets(userId);
             if (tickets.length) {
                 contextParts.push(
-                    'The user\'s tickets:\n' +
+                    'The user\'s tickets (including refund eligibility):\n' +
                         tickets
                             .map(
                                 (t) =>
-                                    `- ${t.eventName} at ${t.venue} (${t.status}), code ${t.ticketCode}`
+                                    `- ${t.eventName} at ${t.venue} (${t.status}), code ${t.ticketCode} — refund: ${t.refundStatus}`
                             )
-                            .join('\n')
+                            .join('\n') +
+                        '\n\nIf the user wants to request a refund, tell them to go to My Tickets and use the "Cancel / Request Refund" button on the ticket.'
                 );
             } else {
                 contextParts.push('The user currently has no issued tickets.');
             }
-        } else if (asksAboutTickets && !userId) {
-            contextParts.push('The user is not logged in, so their ticket data is unavailable.');
         }
 
+        // Detailed event list — only when they're asking about events/pricing.
         if (asksAboutEvents) {
-            const { events, totalCount } = await getRelevantEvents(
-                message.replace(/[^\w\s]/g, ' ').trim()
-            );
+            const events = await getRelevantEvents(message.replace(/[^\w\s]/g, ' ').trim());
             if (events.length) {
                 contextParts.push(
-                    // NEW: total count included so Ollie can answer "how many
-                    // events are there" accurately, even though only up to 8
-                    // are listed individually below.
-                    `There are ${totalCount} event(s) in total in the system. ` +
-                        `Here are up to 8 of them, most recent first:\n` +
+                    `Here are up to 8 relevant events, most recent first:\n` +
                         events
-                            .map((e) => `- ${e.name} at ${e.venue}, ${e.date || 'date TBA'} (${e.status})`)
+                            .map((e) => `- ${e.name} at ${e.venue}, ${e.date || 'date TBA'} (${e.status}), price: ${e.price}`)
                             .join('\n')
                 );
             } else {
-                contextParts.push('There are currently no events in the system.');
+                contextParts.push('No matching events found in the system.');
             }
         }
 
