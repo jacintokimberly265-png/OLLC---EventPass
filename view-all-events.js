@@ -45,12 +45,23 @@ async function loadEvents() {
             }
             const startDate = e.eventDate?.toDate ? e.eventDate.toDate() : null;
             const endDate = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : null;
+            const hasEnded = endDate && endDate <= new Date();
+
+            // Close published events automatically after their configured
+            // end time. The display status is updated immediately, while
+            // this write keeps other admin pages and future loads in sync.
+            if (hasEnded && ['upcoming', 'ongoing', 'active'].includes(e.status)) {
+                updateDoc(doc(db, 'events', docSnap.id), { status: 'closed' })
+                    .catch(err => console.error(`Failed to auto-close event ${docSnap.id}:`, err));
+            }
 
             allEvents.push({
                 id: docSnap.id,
                 name: e.name,
                 banner: e.image || '',
-                status: e.status || 'draft', // raw Firestore status: draft | upcoming | closed
+                status: hasEnded && ['upcoming', 'ongoing', 'active'].includes(e.status)
+                    ? 'closed'
+                    : (e.status || 'draft'),
                 venue: e.venue || e.location || '',
                 capacity: e.capacity ?? 0,
                 // Keep the card total aligned with the field incremented by
@@ -80,13 +91,12 @@ async function loadEvents() {
 // the label actually shown/filtered on this page: 'draft', 'ongoing',
 // 'upcoming', or 'closed'.
 //
-// draft/closed are explicit, admin-set states and pass through as-is.
+// draft/closed are explicit states and pass through as-is. Published events
+// automatically become closed after their configured end time.
 // A published event (status === 'upcoming') is split by real time:
 //   - now < start        -> 'upcoming' (hasn't started yet)
 //   - now >= start        -> 'ongoing'  (has started)
-// There's no automatic "finished" bucket once the end time passes —
-// an event stays 'ongoing' until an admin explicitly marks it Closed,
-// same manual-close pattern the rest of this app already uses.
+//   - now >= end          -> 'closed'
 function computeDisplayStatus(e) {
     if (e.status === 'draft' || e.status === 'closed') return e.status;
 
