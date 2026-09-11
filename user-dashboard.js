@@ -196,7 +196,14 @@ async function loadTotalEventsCount() {
       where("status", "in", ["upcoming", "ongoing"])
     );
     const snapshot = await getDocs(q);
-    const count = snapshot.size;
+    const count = snapshot.docs.filter((docSnap) => {
+      const event = docSnap.data();
+      if (!event.eventEndDate) return true;
+      const endDate = event.eventEndDate?.toDate
+        ? event.eventEndDate.toDate()
+        : new Date(event.eventEndDate);
+      return isNaN(endDate) || new Date() < endDate;
+    }).length;
 
     paintTotalEvents(count);
     try {

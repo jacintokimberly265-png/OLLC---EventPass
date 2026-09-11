@@ -52,6 +52,14 @@ function displayStatus(event) {
     return !isNaN(startDate) && new Date() >= startDate ? "ongoing" : "upcoming";
 }
 
+function hasEnded(event) {
+    if (!event.eventEndDate) return false;
+    const endDate = event.eventEndDate?.toDate
+        ? event.eventEndDate.toDate()
+        : new Date(event.eventEndDate);
+    return !isNaN(endDate) && new Date() >= endDate;
+}
+
 function cardHTML(event, index) {
     const dateStr = formatDate(event.eventDate);
     const eventStatus = displayStatus(event);
@@ -172,7 +180,8 @@ async function fetchEvents() {
             eventDate: e.eventDate,
             description: e.description,
             price: e.price ?? null,
-            venue: e.venue || e.location || ""
+            venue: e.venue || e.location || "",
+            eventEndDate: e.eventEndDate || null
         });
     });
 
@@ -184,8 +193,11 @@ async function loadSplitView() {
     try {
         const events = await fetchEvents();
 
-        const ongoing = events.filter(e => displayStatus(e) === "ongoing");
-        const upcoming = events.filter(e => displayStatus(e) === "upcoming");
+        // Status writes can happen after this public query returns. Filter
+        // by the end time too, so ended events never appear to students.
+        const activeEvents = events.filter(e => !hasEnded(e));
+        const ongoing = activeEvents.filter(e => displayStatus(e) === "ongoing");
+        const upcoming = activeEvents.filter(e => displayStatus(e) === "upcoming");
 
         renderGrid(ongoingGrid, ongoing, document.getElementById("ongoingViewAllBtn"));
         renderGrid(upcomingGrid, upcoming, document.getElementById("upcomingViewAllBtn"));
