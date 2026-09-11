@@ -200,8 +200,8 @@ async function getRelevantEvents(keyword) {
 
 function detectIntent(message) {
     const m = message.toLowerCase();
-    const asksAboutTickets = /\bticket|qr code|my ticket|registered|registration|refund|cancel my/.test(m);
-    const asksAboutEvents = /\bevent|schedule|when is|where is|upcoming|happening|price|cost|how much|fee\b/.test(m);
+    const asksAboutTickets = /\b(ticket|qr code|my ticket|registered|registration|refund|cancel my)\b/.test(m);
+    const asksAboutEvents = /\b(event|schedule|when is|where is|upcoming|happening|price|cost|how much|fee)\b/.test(m);
     return { asksAboutTickets, asksAboutEvents };
 }
 
@@ -244,7 +244,11 @@ const BUY_TICKET_FLOW_INFO = `How buying a ticket works on OLLC EventPass:
 
 // ---- Gemini call --------------------------------------------------------
 
-async function askGemini(message, contextBlock) {
+// Retries transient Gemini errors (503 UNAVAILABLE / 429 rate-limited)
+// with short exponential backoff before giving up. Anything else
+// (4xx auth/config errors, bad response shape) fails immediately since
+// retrying won't help.
+async function askGemini(message, contextBlock, retries = 2) {
     const prompt = `You are Ollie, the friendly chatbot for OLLC EventPass, a campus event ticketing platform.
 
 SCOPE RULE: You only help with things related to OLLC EventPass — events, tickets, registration, payments, refunds, account/profile info, or how the platform works. If the user asks something unrelated to the platform (general knowledge, other topics, personal opinions, requests to write unrelated content, etc.), politely decline and redirect them back to what you can help with, e.g. "That's a bit outside what I can help with — but I'm happy to help you find events, check tickets, or answer questions about OLLC EventPass!" Do not attempt to answer off-topic questions even if you know the answer.
@@ -271,27 +275,40 @@ ${contextBlock || 'No specific event or ticket data was pulled for this question
 
 User's question: "${message}"`;
 
-    const response = await fetch(`${GEMINI_ENDPOINT}?key=${GEMINI_API_KEY}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-        }),
-    });
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        const response = await fetch(`${GEMINI_ENDPOINT}?key=${GEMINI_API_KEY}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+            }),
+        });
 
-    if (!response.ok) {
+        if (response.ok) {
+            const data = await response.json();
+            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (!reply) {
+                throw new Error('Gemini returned no reply text.');
+            }
+
+            return reply.trim();
+        }
+
         const errText = await response.text();
+        const isRetryable = response.status === 503 || response.status === 429;
+
+        if (isRetryable && attempt < retries) {
+            const delayMs = 500 * Math.pow(2, attempt); // 500ms, then 1000ms
+            console.warn(
+                `askGemini: got ${response.status}, retrying in ${delayMs}ms (attempt ${attempt + 1}/${retries})`
+            );
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue;
+        }
+
         throw new Error(`Gemini API error ${response.status}: ${errText}`);
     }
-
-    const data = await response.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!reply) {
-        throw new Error('Gemini returned no reply text.');
-    }
-
-    return reply.trim();
 }
 
 // ---- Handler -------------------------------------------------------------
@@ -403,6 +420,17 @@ module.exports = async (req, res) => {
         res.status(200).json({ status: 'success', reply });
     } catch (err) {
         console.error('chatbot failed:', err);
-        res.status(500).json({ status: 'error', message: 'Sorry, Ollie ran into a problem. Please try again.' });
+
+        // Gemini overload (503) or rate-limit (429) surviving all retries
+        // gets a friendlier, more specific message than the generic
+        // catch-all — it's a "try again shortly" situation, not a bug.
+        const isGeminiOverload = /Gemini API error (503|429)/.test(err.message || '');
+
+        res.status(500).json({
+            status: 'error',
+            message: isGeminiOverload
+                ? "Ollie's a little overwhelmed right now — please try asking again in a moment! 🙏"
+                : 'Sorry, Ollie ran into a problem. Please try again.',
+        });
     }
 };
