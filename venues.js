@@ -97,8 +97,8 @@ async function loadVenues() {
 
 // Builds two things from the "events" collection in one pass:
 //  - counts: Map of venue name -> total event count (historical, all-time)
-//  - bookedVenues: Set of venue names with at least one "upcoming"
-//    (not draft, not closed) event whose end hasn't passed yet.
+//  - occupiedVenues: Set of venue names with at least one upcoming event
+//    whose end hasn't passed, or an ongoing/legacy active event.
 // Events store venue as a plain name string — whatever was selected in
 // add-new-event.js's Venue dropdown at save time — not a venueId, so
 // matching here is by exact name. Note: renaming a venue on this page
@@ -111,9 +111,9 @@ async function getVenueEventData() {
     const now = new Date();
     // Diagnostics: helps spot why a venue with known events isn't
     // showing as "Occupied" — check the browser console. Common causes
-    // are a status value other than exactly 'upcoming', a date field
-    // that isn't a Firestore Timestamp, or a venue name that doesn't
-    // match the venue doc's name exactly (case, spacing, punctuation).
+    // are a draft/closed status, a date field that isn't a Firestore
+    // Timestamp, or a venue name that doesn't match the venue doc's name
+    // exactly (case, spacing, punctuation).
     const skippedForStatus = new Set();
     const skippedForDate = new Set();
 
@@ -125,14 +125,22 @@ async function getVenueEventData() {
             if (!ev.venue) return;
             counts.set(ev.venue, (counts.get(ev.venue) || 0) + 1);
 
-            // Only "upcoming" events (published, not draft/closed) can
-            // hold a venue as booked. Use eventEndDate when the admin
-            // set one, otherwise fall back to eventDate itself — an
-            // event with no end time is treated as ending at its start.
-            if (ev.status !== 'upcoming') {
+            // Upcoming and ongoing events hold a venue as booked. Ongoing
+            // events remain occupied until an admin closes them, matching
+            // the lifecycle used on the admin events page. Keep active as
+            // a legacy alias for ongoing during the migration period.
+            if (!['upcoming', 'ongoing', 'active'].includes(ev.status)) {
                 skippedForStatus.add(`${ev.venue} (status: "${ev.status}")`);
                 return;
             }
+
+            if (ev.status === 'ongoing' || ev.status === 'active') {
+                occupiedVenues.add(ev.venue);
+                return;
+            }
+
+            // Upcoming events are occupied through their end time. If no
+            // end time is set, fall back to the start time.
             const endTs = ev.eventEndDate || ev.eventDate;
             if (!endTs || !endTs.toDate) {
                 skippedForDate.add(`${ev.venue} (eventEndDate/eventDate missing or not a Timestamp)`);
@@ -144,7 +152,7 @@ async function getVenueEventData() {
         });
 
         if (skippedForStatus.size) {
-            console.warn('[venues] Events skipped for "Occupied" because status !== "upcoming":', [...skippedForStatus]);
+            console.warn('[venues] Events skipped for "Occupied" because their status is not active:', [...skippedForStatus]);
         }
         if (skippedForDate.size) {
             console.warn('[venues] Events skipped for "Occupied" because of a missing/invalid date field:', [...skippedForDate]);
