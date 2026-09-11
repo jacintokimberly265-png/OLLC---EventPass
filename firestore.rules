@@ -356,7 +356,7 @@ service cloud.firestore {
              data.name is string && data.name.size() > 0 &&
              data.address is string && data.address.size() > 0 &&
              data.capacity is number && data.capacity > 0 &&
-             data.status in ['available', 'booked', 'maintenance'] &&
+             data.status in ['available', 'occupied', 'maintenance'] &&
              (!('eventsHosted' in data) || data.eventsHosted is number) &&
              (!('image' in data) || (data.image is string && data.image.size() > 0));
     }
