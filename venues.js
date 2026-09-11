@@ -52,20 +52,32 @@ async function loadVenues() {
         // (see openVenueModal's Add Venue branch below) and nothing
         // increments it when events are created, edited, or deleted.
         // Compute it live from the events collection instead of trusting
-        // the stored field, so it always reflects reality.
-        const eventCounts = await getEventCountsByVenue();
+        // the stored field, so it always reflects reality. Same pass also
+        // tells us which venues currently have a live upcoming booking.
+        const { counts: eventCounts, bookedVenues } = await getVenueEventData();
 
         allVenues = [];
         let i = 0;
         snapshot.forEach((docSnap) => {
             const v = docSnap.data();
             const name = v.name || 'Untitled Venue';
+            const storedStatus = v.status || 'available';
+            // Derive "booked" (shown to admins as "Occupied") from real
+            // event data rather than the manually-set field, so the badge
+            // can't drift out of sync with what's actually scheduled.
+            // "Maintenance" stays a manual-only override (events data
+            // can't tell us that); it wins over a matching upcoming event,
+            // since taking a venue offline should be respected even if
+            // something was already booked there.
+            const status = storedStatus === 'maintenance'
+                ? 'maintenance'
+                : (bookedVenues.has(name) ? 'booked' : 'available');
             allVenues.push({
                 id: docSnap.id,
                 name,
                 address: v.address || '',
                 capacity: v.capacity ?? 0,
-                status: v.status || 'available',
+                status,
                 eventsHosted: eventCounts.get(name) || 0,
                 image: v.image || null,
                 palette: PALETTE[i % PALETTE.length]
@@ -83,14 +95,21 @@ async function loadVenues() {
     }
 }
 
-// Builds a Map of venue name -> event count from the "events" collection.
+// Builds two things from the "events" collection in one pass:
+//  - counts: Map of venue name -> total event count (historical, all-time)
+//  - bookedVenues: Set of venue names with at least one "upcoming"
+//    (not draft, not closed) event whose end hasn't passed yet.
 // Events store venue as a plain name string — whatever was selected in
 // add-new-event.js's Venue dropdown at save time — not a venueId, so
 // matching here is by exact name. Note: renaming a venue on this page
 // will orphan any existing events still pointing at the old name (they
-// stop counting toward this venue until re-saved).
-async function getEventCountsByVenue() {
+// stop counting toward this venue, and stop keeping it "booked", until
+// re-saved).
+async function getVenueEventData() {
     const counts = new Map();
+    const bookedVenues = new Set();
+    const now = new Date();
+
     try {
         const eventsRef = collection(db, "events");
         const snapshot = await getDocs(eventsRef);
@@ -98,12 +117,23 @@ async function getEventCountsByVenue() {
             const ev = docSnap.data();
             if (!ev.venue) return;
             counts.set(ev.venue, (counts.get(ev.venue) || 0) + 1);
+
+            // Only "upcoming" events (published, not draft/closed) can
+            // hold a venue as booked. Use eventEndDate when the admin
+            // set one, otherwise fall back to eventDate itself — an
+            // event with no end time is treated as ending at its start.
+            if (ev.status !== 'upcoming') return;
+            const endTs = ev.eventEndDate || ev.eventDate;
+            if (!endTs || !endTs.toDate) return;
+            if (endTs.toDate() >= now) {
+                bookedVenues.add(ev.venue);
+            }
         });
     } catch (err) {
-        console.error("Failed to load event counts for venues:", err);
-        // Fall back to empty counts rather than blocking the venues page.
+        console.error("Failed to load event data for venues:", err);
+        // Fall back to empty data rather than blocking the venues page.
     }
-    return counts;
+    return { counts, bookedVenues };
 }
 
 function renderStats() {
@@ -127,7 +157,11 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
+// "booked" is kept as the internal status value everywhere (data
+// attributes, CSS classes, filter chips) — only the label shown to
+// admins is renamed to "Occupied".
 function statusLabel(status) {
+    if (status === 'booked') return 'Occupied';
     return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
@@ -303,7 +337,7 @@ function openVenueModal(existingVenue) {
                     <select id="venueStatusInput"
                             style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
                         <option value="available" ${existingVenue?.status === 'available' ? 'selected' : ''}>Available</option>
-                        <option value="booked" ${existingVenue?.status === 'booked' ? 'selected' : ''}>Booked</option>
+                        <option value="booked" ${existingVenue?.status === 'booked' ? 'selected' : ''}>Occupied</option>
                         <option value="maintenance" ${existingVenue?.status === 'maintenance' ? 'selected' : ''}>Maintenance</option>
                     </select>
                 </label>
