@@ -62,16 +62,16 @@ async function loadVenues() {
             const v = docSnap.data();
             const name = v.name || 'Untitled Venue';
             const storedStatus = v.status || 'available';
-            // Derive "booked" (shown to admins as "Occupied") from real
-            // event data rather than the manually-set field, so the badge
-            // can't drift out of sync with what's actually scheduled.
-            // "Maintenance" stays a manual-only override (events data
-            // can't tell us that); it wins over a matching upcoming event,
-            // since taking a venue offline should be respected even if
-            // something was already booked there.
+            // Derive "occupied" from real event data rather than the
+            // manually-set field, so the badge can't drift out of sync
+            // with what's actually scheduled. "Maintenance" stays a
+            // manual-only override (events data can't tell us that); it
+            // wins over a matching upcoming event, since taking a venue
+            // offline should be respected even if something was already
+            // booked there.
             const status = storedStatus === 'maintenance'
                 ? 'maintenance'
-                : (bookedVenues.has(name) ? 'booked' : 'available');
+                : (bookedVenues.has(name) ? 'occupied' : 'available');
             allVenues.push({
                 id: docSnap.id,
                 name,
@@ -109,6 +109,13 @@ async function getVenueEventData() {
     const counts = new Map();
     const bookedVenues = new Set();
     const now = new Date();
+    // Diagnostics: helps spot why a venue with known events isn't
+    // showing as "Occupied" — check the browser console. Common causes
+    // are a status value other than exactly 'upcoming', a date field
+    // that isn't a Firestore Timestamp, or a venue name that doesn't
+    // match the venue doc's name exactly (case, spacing, punctuation).
+    const skippedForStatus = new Set();
+    const skippedForDate = new Set();
 
     try {
         const eventsRef = collection(db, "events");
@@ -122,13 +129,26 @@ async function getVenueEventData() {
             // hold a venue as booked. Use eventEndDate when the admin
             // set one, otherwise fall back to eventDate itself — an
             // event with no end time is treated as ending at its start.
-            if (ev.status !== 'upcoming') return;
+            if (ev.status !== 'upcoming') {
+                skippedForStatus.add(`${ev.venue} (status: "${ev.status}")`);
+                return;
+            }
             const endTs = ev.eventEndDate || ev.eventDate;
-            if (!endTs || !endTs.toDate) return;
+            if (!endTs || !endTs.toDate) {
+                skippedForDate.add(`${ev.venue} (eventEndDate/eventDate missing or not a Timestamp)`);
+                return;
+            }
             if (endTs.toDate() >= now) {
                 bookedVenues.add(ev.venue);
             }
         });
+
+        if (skippedForStatus.size) {
+            console.warn('[venues] Events skipped for "Occupied" because status !== "upcoming":', [...skippedForStatus]);
+        }
+        if (skippedForDate.size) {
+            console.warn('[venues] Events skipped for "Occupied" because of a missing/invalid date field:', [...skippedForDate]);
+        }
     } catch (err) {
         console.error("Failed to load event data for venues:", err);
         // Fall back to empty data rather than blocking the venues page.
@@ -141,13 +161,13 @@ function renderStats() {
 
     const total = allVenues.length;
     const available = allVenues.filter(v => v.status === 'available').length;
-    const booked = allVenues.filter(v => v.status === 'booked').length;
+    const occupied = allVenues.filter(v => v.status === 'occupied').length;
     const totalCapacity = allVenues.reduce((sum, v) => sum + (Number(v.capacity) || 0), 0);
 
     const cards = statGrid.querySelectorAll('.stat-card .num');
     if (cards[0]) cards[0].textContent = total;
     if (cards[1]) cards[1].textContent = available;
-    if (cards[2]) cards[2].textContent = booked;
+    if (cards[2]) cards[2].textContent = occupied;
     if (cards[3]) cards[3].textContent = totalCapacity.toLocaleString('en-US');
 }
 
@@ -157,11 +177,7 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
-// "booked" is kept as the internal status value everywhere (data
-// attributes, CSS classes, filter chips) — only the label shown to
-// admins is renamed to "Occupied".
 function statusLabel(status) {
-    if (status === 'booked') return 'Occupied';
     return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
@@ -337,7 +353,7 @@ function openVenueModal(existingVenue) {
                     <select id="venueStatusInput"
                             style="width:100%; margin-top:4px; padding:9px 12px; border:1px solid #e7e8f2; border-radius:8px; font-size:13.5px; box-sizing:border-box;">
                         <option value="available" ${existingVenue?.status === 'available' ? 'selected' : ''}>Available</option>
-                        <option value="booked" ${existingVenue?.status === 'booked' ? 'selected' : ''}>Occupied</option>
+                        <option value="occupied" ${existingVenue?.status === 'occupied' ? 'selected' : ''}>Occupied</option>
                         <option value="maintenance" ${existingVenue?.status === 'maintenance' ? 'selected' : ''}>Maintenance</option>
                     </select>
                 </label>
