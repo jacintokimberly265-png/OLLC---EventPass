@@ -53,7 +53,9 @@ async function loadEvents() {
                 status: e.status || 'draft', // raw Firestore status: draft | upcoming | closed
                 venue: e.venue || e.location || '',
                 capacity: e.capacity ?? 0,
-                registered: e.registered ?? 0,
+                // Keep the card total aligned with the field incremented by
+                // ticket purchases and used by the dashboard capacity widget.
+                registered: e.registeredCount ?? e.registered ?? 0,
                 startDate,
                 endDate,
                 date: startDate

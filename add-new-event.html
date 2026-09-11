@@ -216,12 +216,13 @@
                   <span class="field-error">Please pick a date.</span>
                 </div>
                 <div class="field">
-                  <label for="eventTime">Time <span class="optional">(optional)</span></label>
-                  <input type="time" id="eventTime" name="eventTime" autocomplete="off">
+                  <label for="eventTime">Start Time</label>
+                  <input type="time" id="eventTime" name="eventTime" autocomplete="off" required>
+                  <span class="field-error">Please select a start time.</span>
                 </div>
                 <div class="field">
-                  <label for="eventEndTime">End Time <span class="optional">(optional)</span></label>
-                  <input type="time" id="eventEndTime" name="eventEndTime" autocomplete="off">
+                  <label for="eventEndTime">End Time</label>
+                  <input type="time" id="eventEndTime" name="eventEndTime" autocomplete="off" required>
                   <span class="field-error">End time must be after the start time.</span>
                 </div>
               </div>

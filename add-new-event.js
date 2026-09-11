@@ -357,10 +357,16 @@ function validate() {
     }
   });
 
-  // End time is optional, but if given it must be after the start time
-  // (same-day events only — no wraparound-past-midnight support yet).
+  const startTimeInput = document.getElementById('eventTime');
   const startTimeVal = document.getElementById('eventTime')?.value;
-  if (endTimeInput && endTimeInput.value && startTimeVal && endTimeInput.value <= startTimeVal) {
+  if (startTimeInput && !startTimeInput.value) {
+    valid = false;
+    startTimeInput.closest('.field')?.classList.add('has-error');
+  }
+  // 12:00 AM is midnight at the end of the event day, so it is valid
+  // after a daytime start and is stored on the following calendar day.
+  const overnightEnd = endTimeInput?.value === '00:00';
+  if (endTimeInput && (!endTimeInput.value || (startTimeVal && endTimeInput.value <= startTimeVal && !overnightEnd))) {
     valid = false;
     endTimeInput.closest('.field')?.classList.add('has-error');
   }
@@ -444,12 +450,14 @@ function collectEventData(status, imagePath) {
     ? new Date(`${dateInput.value}T${document.getElementById('eventTime').value || '00:00'}:00`)
     : null;
 
-  // Optional end time — same calendar day as the start date. Null when
-  // not provided; view-all-events.js falls back to "no explicit end"
-  // behavior in that case.
+  // Midnight is the end of the event day, so store it as the next day's
+  // midnight. This lets venue occupancy compare the full time interval.
   const eventEndDateTime = dateInput.value && endTimeInput && endTimeInput.value
     ? new Date(`${dateInput.value}T${endTimeInput.value}:00`)
     : null;
+  if (eventEndDateTime && endTimeInput.value === '00:00') {
+    eventEndDateTime.setDate(eventEndDateTime.getDate() + 1);
+  }
 
   // Always lowercase — 'draft' | 'upcoming' | 'closed' — to match the
   // enum enforced in firestore.rules and the calendar's status lookup.
