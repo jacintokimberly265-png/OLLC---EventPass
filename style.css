@@ -5698,6 +5698,67 @@ body.event-details-embedded .immersive-hero--embedded .nav-back:hover {
     padding: 14px 20px;
 }
 
+/* Concerts use the uploaded artwork as a poster panel, keeping the schedule
+   and purchase action readable in a separate information panel. */
+.event-hero--concert {
+    aspect-ratio: 4 / 5;
+    display: block;
+    background: #101329;
+}
+
+.event-hero--concert .event-hero__poster {
+    position: absolute;
+    inset: 0;
+    background-color: #171b35;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.event-hero--concert::after {
+    content: "";
+    position: absolute;
+    inset: 25% 0 0;
+    background: linear-gradient(to top, rgba(2, 4, 14, 0.98), rgba(2, 4, 14, 0.72) 55%, transparent);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.event-hero--concert .event-hero__body {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 32px 28px 24px;
+    box-sizing: border-box;
+    z-index: 2;
+}
+
+.event-hero--concert .event-hero__title-row h1,
+.event-hero--concert .event-hero__desc {
+    color: #fff;
+}
+
+.event-hero--concert .event-hero__price {
+    top: 16px;
+    right: 16px;
+}
+
+@media (max-width: 700px) {
+    .event-hero--concert {
+        aspect-ratio: 4 / 5;
+    }
+
+    .event-hero--concert .event-hero__poster {
+        min-height: 0;
+    }
+
+    .event-hero--concert .event-hero__body {
+        padding: 24px 18px 20px;
+    }
+}
+
 /* Larger screens: give the card more room to breathe instead of a
    different structural layout, so nothing here can re-diverge from
    what mobile already does */

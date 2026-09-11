@@ -19,6 +19,7 @@ const form = document.getElementById('addEventForm');
 
 const titleInput = document.getElementById('eventTitle');
 const descriptionInput = document.getElementById('eventDescription');
+const eventTypeInput = document.getElementById('eventType');
 const descCharCount = document.getElementById('descCharCount');
 const dateInput = document.getElementById('eventDate');
 const endTimeInput = document.getElementById('eventEndTime'); // optional — same calendar day as eventDate
@@ -259,6 +260,7 @@ async function loadExistingEvent(id) {
 
   titleInput.value = ev.name || '';
   descriptionInput.value = ev.description || '';
+  if (eventTypeInput) eventTypeInput.value = ev.eventType === 'concert' ? 'concert' : 'standard';
   updateDescCount(); // reflect the loaded description's word/char count immediately
   venueInput.value = ev.venue || '';
   capacityInput.value = ev.capacity ?? '';
@@ -314,7 +316,7 @@ function updateSummary() {
   sumStatus.textContent = statusLabel;
 }
 
-[titleInput, dateInput, venueInput, capacityInput, priceInput].forEach(el => {
+[titleInput, dateInput, venueInput, capacityInput, priceInput, eventTypeInput].filter(Boolean).forEach(el => {
   el.addEventListener('input', updateSummary);
   el.addEventListener('change', updateSummary);
 });
@@ -466,6 +468,7 @@ function collectEventData(status, imagePath) {
   return {
     name: titleInput.value.trim(),
     description: descriptionInput.value.trim(),
+    eventType: eventTypeInput?.value === 'concert' ? 'concert' : 'standard',
     eventDate: eventDateTime,
     eventEndDate: eventEndDateTime,
     venue: venueInput.value,

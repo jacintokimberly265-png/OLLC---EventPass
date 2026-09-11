@@ -97,11 +97,11 @@ function renderEvent(eventId, event) {
     const hasPrice = event.price !== undefined && event.price !== null && Number(event.price) > 0;
     const priceDisplay = hasPrice ? `₱${Number(event.price).toFixed(2)}` : 'Free';
 
+    const isConcert = event.eventType === 'concert';
     eventContainer.innerHTML = `
         <a href="${backLinkHref()}" class="nav-back"><i class="fa-solid fa-arrow-left"></i> <span> </span></a>
-        <div class="event-hero" style="background-image: url('${escapeHtml(event.image || '')}');" aria-label="Event details">
-           <div class="event-hero__overlay"></div>
-           <div class="event-hero__fold"></div>
+        <div class="event-hero${isConcert ? ' event-hero--concert' : ''}"${isConcert ? '' : ` style="background-image: url('${escapeHtml(event.image || '')}');"`} aria-label="Event details">
+           ${isConcert ? `<div class="event-hero__poster" style="background-image: url('${escapeHtml(event.image || '')}');" aria-label="${escapeHtml(event.name || 'Concert poster')}"></div>` : '<div class="event-hero__overlay"></div><div class="event-hero__fold"></div>'}
            <span class="event-hero__price">${priceDisplay}</span>
             <div class="event-hero__body">
                 <div class="event-hero__title-row">
