@@ -54,7 +54,7 @@ async function loadVenues() {
         // Compute it live from the events collection instead of trusting
         // the stored field, so it always reflects reality. Same pass also
         // tells us which venues currently have a live upcoming booking.
-        const { counts: eventCounts, bookedVenues } = await getVenueEventData();
+        const { counts: eventCounts, occupiedVenues } = await getVenueEventData();
 
         allVenues = [];
         let i = 0;
@@ -71,7 +71,7 @@ async function loadVenues() {
             // booked there.
             const status = storedStatus === 'maintenance'
                 ? 'maintenance'
-                : (bookedVenues.has(name) ? 'occupied' : 'available');
+                : (occupiedVenues.has(name) ? 'occupied' : 'available');
             allVenues.push({
                 id: docSnap.id,
                 name,
@@ -107,7 +107,7 @@ async function loadVenues() {
 // re-saved).
 async function getVenueEventData() {
     const counts = new Map();
-    const bookedVenues = new Set();
+    const occupiedVenues = new Set();
     const now = new Date();
     // Diagnostics: helps spot why a venue with known events isn't
     // showing as "Occupied" — check the browser console. Common causes
@@ -139,7 +139,7 @@ async function getVenueEventData() {
                 return;
             }
             if (endTs.toDate() >= now) {
-                bookedVenues.add(ev.venue);
+                occupiedVenues.add(ev.venue);
             }
         });
 
@@ -153,7 +153,7 @@ async function getVenueEventData() {
         console.error("Failed to load event data for venues:", err);
         // Fall back to empty data rather than blocking the venues page.
     }
-    return { counts, bookedVenues };
+    return { counts, occupiedVenues };
 }
 
 function renderStats() {
