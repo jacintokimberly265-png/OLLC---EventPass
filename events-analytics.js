@@ -244,7 +244,20 @@ function renderStatusBreakdown(tickets) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom" }, datalabels: { display: false } },
+      plugins: {
+        legend: { position: "bottom" },
+        datalabels: { display: false },
+        tooltip: {
+          callbacks: {
+            label(context) {
+              const value = Number(context.raw || 0);
+              const total = context.dataset.data.reduce((sum, count) => sum + Number(count || 0), 0);
+              const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : "0.0";
+              return `${context.label}: ${value} (${percentage}%)`;
+            },
+          },
+        },
+      },
     },
   });
 }
