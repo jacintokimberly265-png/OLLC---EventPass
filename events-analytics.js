@@ -375,6 +375,24 @@ function labelFitsInBar(ctx) {
   return barWidthPx >= textWidthPx + horizontalPadding;
 }
 
+// The chart's canvas has no fixed height of its own — it stretches to
+// fill whatever its wrapper div is sized to (standard Chart.js
+// responsive:true behavior). With a short, fixed wrapper height and 4+
+// venue rows, each bar gets squeezed into a thin sliver, and a label
+// placed just past the end of a tiny "Seats Filled" segment then sits
+// close enough to the next row's bar that it reads as belonging to the
+// wrong venue. Giving the wrapper a height proportional to the number
+// of venues keeps each row's bar and label visually anchored to its own
+// row, with a floor so 1–2 venues still get a reasonably sized chart.
+function ensureVenueChartHeight(canvas, categoryCount) {
+  const wrapper = canvas.parentElement;
+  if (!wrapper) return;
+  const rowHeight = 56; // px of vertical room per venue row
+  const chromeHeight = 40; // legend + top/bottom breathing room
+  const minHeight = 220;
+  wrapper.style.height = `${Math.max(minHeight, categoryCount * rowHeight + chromeHeight)}px`;
+}
+
 function renderVenueUtilization(events, tickets) {
   const ticketCountByVenue = {};
   tickets.forEach((t) => {
@@ -390,6 +408,8 @@ function renderVenueUtilization(events, tickets) {
     // to compute a percentage against — show ticket counts as a plain
     // single-color bar instead of a misleading 0%-everywhere stacked bar.
     const entries = Object.entries(ticketCountByVenue).sort((a, b) => b[1] - a[1]);
+
+    ensureVenueChartHeight(canvas, entries.length || 1);
 
     new Chart(canvas, {
       type: "bar",
@@ -456,6 +476,8 @@ function renderVenueUtilization(events, tickets) {
   const percentages = entries.map(([, s]) =>
     s.capacity ? Math.min(100, Math.round((s.registered / s.capacity) * 100)) : null
   );
+
+  ensureVenueChartHeight(canvas, labels.length || 1);
 
   new Chart(canvas, {
     type: "bar",
