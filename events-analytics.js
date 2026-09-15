@@ -335,27 +335,49 @@ function getEventCapacity(ev) {
   return ev.capacity ?? ev.seatCapacity ?? ev.maxCapacity ?? ev.seats ?? ev.totalSeats ?? null;
 }
 
-// Draws the "70%" style label just past the end of each stacked bar.
-// This has to be a manual canvas draw (not chartjs-plugin-datalabels)
-// because the label sits outside the bar entirely, anchored to the
-// venue's capacity value rather than to either dataset's own segment.
-function makePercentageLabelPlugin(percentages) {
+// Draws each row's "seats filled / total capacity · NN%" summary just
+// past the end of the plotted bars, in one fixed column shared by every
+// row (same x for all of them — only the y, taken from each row's own
+// bar, differs). This has to be a manual canvas draw (not
+// chartjs-plugin-datalabels) because it sits outside the bar entirely.
+//
+// The capacity number used to be drawn separately, anchored to the end
+// of that specific venue's own gray bar. Venues have wildly different
+// capacities sharing one axis, though — a small venue's bar ends early,
+// so its capacity number landed by itself out in empty axis space, far
+// from the venue's row label and not visibly touching anything. Folding
+// it into this fixed right-hand column (next to the percentage, which
+// never had that problem) keeps it clearly attached to its row instead.
+function makeVenueSummaryLabelPlugin(filled, capacities, percentages) {
   return {
-    id: "venuePercentageLabels",
+    id: "venueSummaryLabels",
     afterDatasetsDraw(chart) {
       const meta = chart.getDatasetMeta(0);
       const xScale = chart.scales.x;
       if (!xScale) return;
       const { ctx } = chart;
       ctx.save();
-      ctx.font = "800 13px Inter, sans-serif";
-      ctx.fillStyle = "#0b1257";
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       meta.data.forEach((bar, i) => {
+        const cap = capacities[i];
         const pct = percentages[i];
-        if (pct == null) return;
-        ctx.fillText(`${pct}%`, xScale.right + 10, bar.y);
+        if (cap == null && pct == null) return;
+
+        const filledText = Number(filled[i] || 0).toLocaleString("en-PH");
+        const capText = cap != null ? Number(cap).toLocaleString("en-PH") : "—";
+
+        ctx.font = "700 11.5px Inter, sans-serif";
+        ctx.fillStyle = "#5b628f";
+        const ratioText = `${filledText} / ${capText}`;
+        ctx.fillText(ratioText, xScale.right + 10, bar.y);
+
+        if (pct != null) {
+          const ratioWidth = ctx.measureText(ratioText).width;
+          ctx.font = "800 13px Inter, sans-serif";
+          ctx.fillStyle = "#0b1257";
+          ctx.fillText(`${pct}%`, xScale.right + 10 + ratioWidth + 10, bar.y);
+        }
       });
       ctx.restore();
     },
@@ -370,29 +392,68 @@ function makePercentageLabelPlugin(percentages) {
 // centered white label spills out onto the light-gray "Total Capacity"
 // segment beside it and becomes invisible there.
 //
-// This measures the rendered label against the bar's actual pixel width
-// (using the same font datalabels will draw with) so the color/position
-// logic below can fall back to placing the label just past the end of
-// the bar, in dark text, whenever it wouldn't otherwise fit.
-function labelFitsInBar(ctx) {
-  const value = ctx.dataset.data[ctx.dataIndex];
-  if (!value) return true; // nothing to fit — irrelevant either way
-
-  const meta = ctx.chart.getDatasetMeta(ctx.datasetIndex);
-  const bar = meta.data[ctx.dataIndex];
-  if (!bar) return true;
-
-  const barWidthPx = Math.abs(bar.width ?? 0);
-  const text = Number(value).toLocaleString("en-PH");
-
-  const canvasCtx = ctx.chart.ctx;
-  canvasCtx.save();
-  canvasCtx.font = "700 11.5px Inter, sans-serif";
-  const textWidthPx = canvasCtx.measureText(text).width;
-  canvasCtx.restore();
-
-  const horizontalPadding = 10; // matches datalabels' implicit inner spacing
+// This measures a label's rendered width against a bar's actual pixel
+// width (using the same font the value-label plugin below draws with) to
+// decide whether it can sit centered inside the bar, or needs to move
+// outside it.
+function textFitsInBarWidth(chart, text, barWidthPx) {
+  const { ctx } = chart;
+  ctx.save();
+  ctx.font = "700 11.5px Inter, sans-serif";
+  const textWidthPx = ctx.measureText(text).width;
+  ctx.restore();
+  const horizontalPadding = 10;
   return barWidthPx >= textWidthPx + horizontalPadding;
+}
+
+// Draws the "Seats Filled" value label manually, instead of via
+// chartjs-plugin-datalabels.
+//
+// Why manual: chartjs-plugin-datalabels' anchor:'end'/align:'end' is
+// meant to push a label further along the bar's own length (i.e.
+// further right, for a horizontal bar). On a *stacked* horizontal bar,
+// though, that combination doesn't reliably resolve to a horizontal
+// offset — in practice it drifted the label down by roughly half a row
+// instead. Drawing it directly with the bar element's own real `y`
+// (the same approach makeVenueSummaryLabelPlugin uses) avoids that.
+function makeVenueValueLabelsPlugin(filled) {
+  return {
+    id: "venueValueLabels",
+    afterDatasetsDraw(chart) {
+      const meta = chart.getDatasetMeta(0); // "Seats Filled" bar elements
+      const xScale = chart.scales.x;
+      if (!xScale) return;
+      const { ctx } = chart;
+      const zeroX = xScale.getPixelForValue(0);
+
+      ctx.save();
+      ctx.font = "700 11.5px Inter, sans-serif";
+      ctx.textBaseline = "middle";
+
+      meta.data.forEach((bar, i) => {
+        const filledVal = filled[i];
+        const rowY = bar.y; // same y source the working percentage labels use
+
+        // "Seats Filled" value — centered inside the navy segment when it
+        // fits, otherwise dark text just past the segment's end.
+        if (filledVal) {
+          const text = Number(filledVal).toLocaleString("en-PH");
+          const barWidthPx = Math.abs(bar.width ?? 0);
+          if (textFitsInBarWidth(chart, text, barWidthPx)) {
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.fillText(text, zeroX + barWidthPx / 2, rowY);
+          } else {
+            ctx.fillStyle = "#0b1257";
+            ctx.textAlign = "left";
+            ctx.fillText(text, zeroX + barWidthPx + 4, rowY);
+          }
+        }
+      });
+
+      ctx.restore();
+    },
+  };
 }
 
 // The chart's canvas has no fixed height of its own — it stretches to
@@ -406,6 +467,49 @@ function labelFitsInBar(ctx) {
 // venues, keeping each row's bar and label anchored to its own row.
 function ensureVenueChartHeight(canvas, categoryCount) {
   ensureRowChartHeight(canvas, categoryCount, 56, 40, 220);
+}
+
+// Draws the ticket-count value label on the no-capacity fallback chart
+// manually, for the same reason as makeVenueValueLabelsPlugin above:
+// centered white text inside a bar only works when the bar is wide
+// enough to contain it, so this falls back to dark text just past the
+// bar's end when it isn't, using the bar element's own y directly rather
+// than the third-party plugin's anchor/align resolution.
+function makeSingleBarValueLabelsPlugin(values) {
+  return {
+    id: "singleBarValueLabels",
+    afterDatasetsDraw(chart) {
+      const meta = chart.getDatasetMeta(0);
+      const xScale = chart.scales.x;
+      if (!xScale) return;
+      const { ctx } = chart;
+      const zeroX = xScale.getPixelForValue(0);
+
+      ctx.save();
+      ctx.font = "700 11.5px Inter, sans-serif";
+      ctx.textBaseline = "middle";
+
+      meta.data.forEach((bar, i) => {
+        const value = values[i];
+        if (!value) return;
+        const text = Number(value).toLocaleString("en-PH");
+        const barWidthPx = Math.abs(bar.width ?? 0);
+        const rowY = bar.y;
+
+        if (textFitsInBarWidth(chart, text, barWidthPx)) {
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.fillText(text, zeroX + barWidthPx / 2, rowY);
+        } else {
+          ctx.fillStyle = "#0b1257";
+          ctx.textAlign = "left";
+          ctx.fillText(text, zeroX + barWidthPx + 4, rowY);
+        }
+      });
+
+      ctx.restore();
+    },
+  };
 }
 
 function renderVenueUtilization(events, tickets) {
@@ -426,13 +530,15 @@ function renderVenueUtilization(events, tickets) {
 
     ensureVenueChartHeight(canvas, entries.length || 1);
 
+    const fallbackValues = entries.length ? entries.map(([, count]) => count) : [0];
+
     new Chart(canvas, {
       type: "bar",
       data: {
         labels: entries.length ? entries.map(([venue]) => venue) : ["No data yet"],
         datasets: [{
           label: "Tickets",
-          data: entries.length ? entries.map(([, count]) => count) : [0],
+          data: fallbackValues,
           backgroundColor: "#e08e00",
           borderRadius: 6,
           barThickness: 22,
@@ -445,24 +551,16 @@ function renderVenueUtilization(events, tickets) {
         layout: { padding: { right: 10 } },
         plugins: {
           legend: { display: false },
-          datalabels: {
-            font: { weight: "700" },
-            formatter: (value) => (value > 0 ? value.toLocaleString("en-PH") : ""),
-            // Single-color bar has the same narrow-segment risk as the
-            // stacked chart below, so it gets the same fit check: white
-            // label inside the bar when there's room, dark label just
-            // past the bar's end when there isn't.
-            color: (ctx) => (labelFitsInBar(ctx) ? "#fff" : "#0b1257"),
-            anchor: (ctx) => (labelFitsInBar(ctx) ? "center" : "end"),
-            align: (ctx) => (labelFitsInBar(ctx) ? "center" : "end"),
-            offset: (ctx) => (labelFitsInBar(ctx) ? 0 : 4),
-          },
+          // Value labels are drawn manually by singleBarValueLabelsPlugin
+          // below instead of by this plugin — see that function for why.
+          datalabels: { display: false },
         },
         scales: {
           x: { beginAtZero: true, ticks: { precision: 0 } },
           y: { grid: { display: false } },
         },
       },
+      plugins: [makeSingleBarValueLabelsPlugin(fallbackValues)],
     });
     return;
   }
@@ -521,63 +619,21 @@ function renderVenueUtilization(events, tickets) {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: "y",
-      layout: { padding: { right: 46 } },
+      layout: { padding: { right: 150 } },
       plugins: {
         legend: { position: "top", align: "start", labels: { boxWidth: 12, boxHeight: 12 } },
-        datalabels: {
-          font: { weight: "700", size: 11.5 },
-          formatter: (value, ctx) => {
-            if (!value) return "";
-            // The gray "remaining" segment shows the venue's TOTAL
-            // capacity (matching the reference design), not the leftover
-            // seat count — the leftover number on its own isn't useful
-            // at a glance the way "total capacity" is.
-            const isCapacitySegment = ctx.datasetIndex === 1;
-            const displayValue = isCapacitySegment ? capacities[ctx.dataIndex] : value;
-            return displayValue.toLocaleString("en-PH");
-          },
-          // The navy "Seats Filled" segment defaults to a white label
-          // centered inside the bar. For small filled values that segment
-          // is too thin to actually contain the text, so the white label
-          // spills onto the light-gray "Total Capacity" segment next to
-          // it and disappears (that's the bug being fixed here).
-          // labelFitsInBar() checks the real rendered width; when it
-          // doesn't fit we switch to a dark label anchored just past the
-          // end of the navy segment instead. The gray segment's label
-          // (capacity) is unaffected — it's already a wide bar and uses
-          // dark text on a light background.
-          //
-          // The gray "Total Capacity" segment used to center its label
-          // in the middle of the bar. For a venue with low utilization
-          // that gray bar stretches most of the chart's width, so the
-          // number ended up landing far from the row's venue name and
-          // navy segment — it read as an unrelated floating value rather
-          // than "this row's capacity". Anchoring it to the *end* of
-          // that venue's own bar instead keeps it clearly attached to
-          // the row it belongs to, no matter how wide the bar is.
-          color: (ctx) => {
-            if (ctx.datasetIndex !== 0) return "#33333f";
-            return labelFitsInBar(ctx) ? "#fff" : "#0b1257";
-          },
-          anchor: (ctx) => {
-            if (ctx.datasetIndex === 1) return "end";
-            return !labelFitsInBar(ctx) ? "end" : "center";
-          },
-          align: (ctx) => {
-            if (ctx.datasetIndex === 1) return "end";
-            return !labelFitsInBar(ctx) ? "end" : "center";
-          },
-          offset: (ctx) => {
-            if (ctx.datasetIndex === 1) return 6;
-            return !labelFitsInBar(ctx) ? 4 : 0;
-          },
-        },
+        // Value labels ("Seats Filled" number and "Total Capacity"
+        // number) are drawn manually by makeVenueValueLabelsPlugin below
+        // instead of by this plugin — see that function's comment for
+        // why (chartjs-plugin-datalabels mis-positions labels vertically
+        // on stacked horizontal bars).
+        datalabels: { display: false },
       },
       scales: {
         x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
         y: { stacked: true, grid: { display: false } },
       },
     },
-    plugins: [makePercentageLabelPlugin(percentages)],
+    plugins: [makeVenueSummaryLabelPlugin(filled, capacities, percentages), makeVenueValueLabelsPlugin(filled)],
   });
 }
