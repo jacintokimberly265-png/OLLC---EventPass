@@ -303,7 +303,7 @@ function renderTopEvents(tickets) {
 }
 
 // ---------------------------------------------------------------------------
-// VENUE UTILIZATION (stacked horizontal bar chart — orange "Seats Filled"
+// VENUE UTILIZATION (stacked horizontal bar chart — navy "Seats Filled"
 // segment + gray "Total Capacity" segment, matching the reference design)
 // Capacity field existence is unconfirmed, so this checks a few common
 // names on the event doc. If NONE of your events have any of these fields,
@@ -342,6 +342,39 @@ function makePercentageLabelPlugin(percentages) {
   };
 }
 
+// The "Seats Filled" (navy) bar segment shows its value as a white label
+// centered inside the bar by default. That only reads correctly if the
+// segment is wide enough on screen to actually contain the text — for
+// small values (e.g. "41" on an axis that runs into the hundreds/
+// thousands) the navy segment is only a handful of pixels wide, so a
+// centered white label spills out onto the light-gray "Total Capacity"
+// segment beside it and becomes invisible there.
+//
+// This measures the rendered label against the bar's actual pixel width
+// (using the same font datalabels will draw with) so the color/position
+// logic below can fall back to placing the label just past the end of
+// the bar, in dark text, whenever it wouldn't otherwise fit.
+function labelFitsInBar(ctx) {
+  const value = ctx.dataset.data[ctx.dataIndex];
+  if (!value) return true; // nothing to fit — irrelevant either way
+
+  const meta = ctx.chart.getDatasetMeta(ctx.datasetIndex);
+  const bar = meta.data[ctx.dataIndex];
+  if (!bar) return true;
+
+  const barWidthPx = Math.abs(bar.width ?? 0);
+  const text = Number(value).toLocaleString("en-PH");
+
+  const canvasCtx = ctx.chart.ctx;
+  canvasCtx.save();
+  canvasCtx.font = "700 11.5px Inter, sans-serif";
+  const textWidthPx = canvasCtx.measureText(text).width;
+  canvasCtx.restore();
+
+  const horizontalPadding = 10; // matches datalabels' implicit inner spacing
+  return barWidthPx >= textWidthPx + horizontalPadding;
+}
+
 function renderVenueUtilization(events, tickets) {
   const ticketCountByVenue = {};
   tickets.forEach((t) => {
@@ -378,9 +411,16 @@ function renderVenueUtilization(events, tickets) {
         plugins: {
           legend: { display: false },
           datalabels: {
-            color: "#fff",
             font: { weight: "700" },
             formatter: (value) => (value > 0 ? value.toLocaleString("en-PH") : ""),
+            // Single-color bar has the same narrow-segment risk as the
+            // stacked chart below, so it gets the same fit check: white
+            // label inside the bar when there's room, dark label just
+            // past the bar's end when there isn't.
+            color: (ctx) => (labelFitsInBar(ctx) ? "#fff" : "#0b1257"),
+            anchor: (ctx) => (labelFitsInBar(ctx) ? "center" : "end"),
+            align: (ctx) => (labelFitsInBar(ctx) ? "center" : "end"),
+            offset: (ctx) => (labelFitsInBar(ctx) ? 0 : 4),
           },
         },
         scales: {
@@ -459,7 +499,23 @@ function renderVenueUtilization(events, tickets) {
             const displayValue = isCapacitySegment ? capacities[ctx.dataIndex] : value;
             return displayValue.toLocaleString("en-PH");
           },
-          color: (ctx) => (ctx.datasetIndex === 0 ? "#fff" : "#33333f"),
+          // The navy "Seats Filled" segment defaults to a white label
+          // centered inside the bar. For small filled values that segment
+          // is too thin to actually contain the text, so the white label
+          // spills onto the light-gray "Total Capacity" segment next to
+          // it and disappears (that's the bug being fixed here).
+          // labelFitsInBar() checks the real rendered width; when it
+          // doesn't fit we switch to a dark label anchored just past the
+          // end of the navy segment instead. The gray segment's label
+          // (capacity) is unaffected — it's already a wide bar and uses
+          // dark text on a light background.
+          color: (ctx) => {
+            if (ctx.datasetIndex !== 0) return "#33333f";
+            return labelFitsInBar(ctx) ? "#fff" : "#0b1257";
+          },
+          anchor: (ctx) => (ctx.datasetIndex === 0 && !labelFitsInBar(ctx) ? "end" : "center"),
+          align: (ctx) => (ctx.datasetIndex === 0 && !labelFitsInBar(ctx) ? "end" : "center"),
+          offset: (ctx) => (ctx.datasetIndex === 0 && !labelFitsInBar(ctx) ? 4 : 0),
         },
       },
       scales: {
