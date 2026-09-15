@@ -262,6 +262,17 @@ function renderStatusBreakdown(tickets) {
   });
 }
 
+// Shared by any horizontal bar chart in this file whose wrapper div has a
+// fixed CSS height: with a fixed height and a growing number of category
+// rows, Chart.js packs the bars edge-to-edge with almost no gap between
+// them. Sizing the wrapper based on the actual row count gives each bar
+// consistent breathing room instead.
+function ensureRowChartHeight(canvas, categoryCount, rowHeight, chromeHeight, minHeight) {
+  const wrapper = canvas.parentElement;
+  if (!wrapper) return;
+  wrapper.style.height = `${Math.max(minHeight, categoryCount * rowHeight + chromeHeight)}px`;
+}
+
 // ---------------------------------------------------------------------------
 // TOP EVENTS BY ATTENDANCE (horizontal bar chart, teal — matches the
 // "Top Ranking Booths" reference style)
@@ -277,7 +288,10 @@ function renderTopEvents(tickets) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
-  new Chart(document.getElementById("topEventsChart"), {
+  const canvas = document.getElementById("topEventsChart");
+  ensureRowChartHeight(canvas, ranked.length || 1, 52, 30, 200);
+
+  new Chart(canvas, {
     type: "bar",
     data: {
       labels: ranked.length ? ranked.map(([name]) => name) : ["No data yet"],
@@ -293,6 +307,12 @@ function renderTopEvents(tickets) {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: "y",
+      // categoryPercentage/barPercentage control how much of each row's
+      // allotted vertical space the bar itself fills. Lowering both
+      // (defaults are ~0.8/0.9) leaves a visible gap between consecutive
+      // bars instead of them sitting almost flush against each other.
+      categoryPercentage: 0.6,
+      barPercentage: 0.7,
       plugins: { legend: { display: false }, datalabels: { display: false } },
       scales: {
         x: { beginAtZero: true, ticks: { precision: 0 } },
@@ -381,16 +401,11 @@ function labelFitsInBar(ctx) {
 // venue rows, each bar gets squeezed into a thin sliver, and a label
 // placed just past the end of a tiny "Seats Filled" segment then sits
 // close enough to the next row's bar that it reads as belonging to the
-// wrong venue. Giving the wrapper a height proportional to the number
-// of venues keeps each row's bar and label visually anchored to its own
-// row, with a floor so 1–2 venues still get a reasonably sized chart.
+// wrong venue. ensureRowChartHeight (defined above, shared with the Top
+// Events chart) gives the wrapper a height proportional to the number of
+// venues, keeping each row's bar and label anchored to its own row.
 function ensureVenueChartHeight(canvas, categoryCount) {
-  const wrapper = canvas.parentElement;
-  if (!wrapper) return;
-  const rowHeight = 56; // px of vertical room per venue row
-  const chromeHeight = 40; // legend + top/bottom breathing room
-  const minHeight = 220;
-  wrapper.style.height = `${Math.max(minHeight, categoryCount * rowHeight + chromeHeight)}px`;
+  ensureRowChartHeight(canvas, categoryCount, 56, 40, 220);
 }
 
 function renderVenueUtilization(events, tickets) {
@@ -531,13 +546,31 @@ function renderVenueUtilization(events, tickets) {
           // end of the navy segment instead. The gray segment's label
           // (capacity) is unaffected — it's already a wide bar and uses
           // dark text on a light background.
+          //
+          // The gray "Total Capacity" segment used to center its label
+          // in the middle of the bar. For a venue with low utilization
+          // that gray bar stretches most of the chart's width, so the
+          // number ended up landing far from the row's venue name and
+          // navy segment — it read as an unrelated floating value rather
+          // than "this row's capacity". Anchoring it to the *end* of
+          // that venue's own bar instead keeps it clearly attached to
+          // the row it belongs to, no matter how wide the bar is.
           color: (ctx) => {
             if (ctx.datasetIndex !== 0) return "#33333f";
             return labelFitsInBar(ctx) ? "#fff" : "#0b1257";
           },
-          anchor: (ctx) => (ctx.datasetIndex === 0 && !labelFitsInBar(ctx) ? "end" : "center"),
-          align: (ctx) => (ctx.datasetIndex === 0 && !labelFitsInBar(ctx) ? "end" : "center"),
-          offset: (ctx) => (ctx.datasetIndex === 0 && !labelFitsInBar(ctx) ? 4 : 0),
+          anchor: (ctx) => {
+            if (ctx.datasetIndex === 1) return "end";
+            return !labelFitsInBar(ctx) ? "end" : "center";
+          },
+          align: (ctx) => {
+            if (ctx.datasetIndex === 1) return "end";
+            return !labelFitsInBar(ctx) ? "end" : "center";
+          },
+          offset: (ctx) => {
+            if (ctx.datasetIndex === 1) return 6;
+            return !labelFitsInBar(ctx) ? 4 : 0;
+          },
         },
       },
       scales: {
