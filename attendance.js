@@ -84,9 +84,9 @@ let filters = { event: "all", course: "all", year: "all", section: "all", search
 // too; this file never enforces it, just shows it.
 const MAX_TIME_OUTS = 3;
 
-protectAdminPage(() => {
+protectAdminPage((userData, uid) => {
   initSeasonCapacityWidget();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
   initAttendance();
 });
 

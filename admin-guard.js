@@ -76,7 +76,7 @@ export function protectAdminPage(onReady) {
         const label = document.getElementById('adminNameLabel');
         if (label) label.textContent = displayName;
 
-        onReady?.(userData);
+        onReady?.(userData, user.uid);
     });
 
     const logoutBtn = document.getElementById('logoutBtn');

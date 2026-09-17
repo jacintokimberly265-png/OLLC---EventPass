@@ -36,10 +36,10 @@ const PALETTE = [
     { icon: 'fa-building-columns', from: '#e05a5a', to: '#7a1f1f' },
 ];
 
-protectAdminPage((userData) => {
+protectAdminPage((userData, uid) => {
     initSeasonCapacityWidget();
     loadVenues();
-    initTopbarNotifications();
+    initTopbarNotifications(uid);
 });
 
 async function loadVenues() {

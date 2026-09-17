@@ -8,10 +8,10 @@ import {
   onSnapshot,
 } from "./firebase-config.js";
 
-protectAdminPage(() => {
+protectAdminPage((userData, uid) => {
   initSeasonCapacityWidget();
   initCalendar();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
 });
 
 // Matched case-insensitively below (ev.status is normalized to lowercase

@@ -650,9 +650,9 @@ toggleArchivedBtn.addEventListener("click", () => {
 // exposing the "create login" / "disable account" / "delete permanently"
 // actions. Gated behind protectAdminPage() now, matching the rest of the
 // admin panel.
-protectAdminPage(async () => {
+protectAdminPage(async (userData, uid) => {
   initSeasonCapacityWidget();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
   await loadEvents();
   await loadUsersMap();
   await loadPeople();

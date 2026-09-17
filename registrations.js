@@ -18,10 +18,10 @@ import {
   limit,
 } from "./firebase-config.js";
 
-protectAdminPage(() => {
+protectAdminPage((userData, uid) => {
   initSeasonCapacityWidget();
   initRegistrations();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
 });
 
 const STATUS_META = {

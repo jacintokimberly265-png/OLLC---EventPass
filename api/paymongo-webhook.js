@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const cloudinary = require('cloudinary').v2;
+const nodemailer = require('nodemailer');
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
@@ -20,6 +21,17 @@ cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
     api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+// Same Gmail SMTP setup as send-otp.js — reuses the same env vars
+// (GMAIL_USER, GMAIL_APP_PASSWORD) so there's only one email
+// configuration for the whole project.
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD,
+    },
 });
 
 const PAYMONGO_WEBHOOK_SECRET = process.env.PAYMONGO_WEBHOOK_SECRET;
@@ -147,6 +159,125 @@ async function generateAndUploadQr(ticketCode, eventId) {
     });
 
     return uploadResult.secure_url;
+}
+
+// ---------------------------------------------------------------------------
+// RECEIPT EMAIL — sent after a payment.paid webhook successfully creates
+// the ticket. Kept as its own function, called from its own try/catch at
+// the call site, so a Gmail/SMTP hiccup can NEVER fail the ticket-issuing
+// transaction that already succeeded — the payment is real and the ticket
+// is real either way; losing the receipt email is not worth retrying
+// (or worse, failing) the whole webhook over.
+function formatReceiptDate(date) {
+    return date.toLocaleString('en-PH', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Asia/Manila',
+    });
+}
+
+async function sendReceiptEmail({ toEmail, attendeeName, eventName, eventDate, venue, amountPesos, ticketCode, paymentId, qrImageUrl }) {
+    if (!toEmail) {
+        console.error('paymongo-webhook: no attendee email on file, skipping receipt email for', ticketCode);
+        return;
+    }
+
+    const paidOnLabel = formatReceiptDate(new Date());
+    const eventDateLabel = eventDate?.toDate ? formatReceiptDate(eventDate.toDate()) : (eventDate || 'TBA');
+    const amountLabel = `₱${Number(amountPesos).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+
+    const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #e2e2e2; border-radius: 12px; overflow: hidden;">
+      <div style="background: linear-gradient(135deg, #02030d 0%, #050b3f 45%, #0c1374 100%); padding: 24px 28px; color: #ffffff;">
+        <div style="font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75;">OLLC EventPass</div>
+        <div style="font-size: 20px; font-weight: 700; margin-top: 4px;">Payment Receipt</div>
+      </div>
+      <div style="padding: 24px 28px;">
+        <p style="margin: 0 0 18px; color: #1a1a2e; font-size: 14px;">
+          Hi ${escapeHtmlEmail(attendeeName)}, your payment was successful and your ticket has been issued. Keep this email as your official proof of payment.
+        </p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280;">Event</td>
+            <td style="padding: 8px 0; text-align: right; font-weight: 600; color: #111827;">${escapeHtmlEmail(eventName)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280;">Venue</td>
+            <td style="padding: 8px 0; text-align: right; color: #111827;">${escapeHtmlEmail(venue || 'TBA')}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280;">Event Date</td>
+            <td style="padding: 8px 0; text-align: right; color: #111827;">${escapeHtmlEmail(eventDateLabel)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280; border-top: 1px dashed #e2e2e2;">Ticket Code</td>
+            <td style="padding: 8px 0; text-align: right; font-family: 'Courier New', monospace; border-top: 1px dashed #e2e2e2;">${escapeHtmlEmail(ticketCode)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280;">Payment Reference</td>
+            <td style="padding: 8px 0; text-align: right; font-family: 'Courier New', monospace; font-size: 12px;">${escapeHtmlEmail(paymentId)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280;">Paid On</td>
+            <td style="padding: 8px 0; text-align: right; color: #111827;">${escapeHtmlEmail(paidOnLabel)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #6b7280;">Payment Method</td>
+            <td style="padding: 8px 0; text-align: right; color: #111827;">GCash</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0 0; color: #0c1374; font-weight: 700; font-size: 15px; border-top: 1px solid #e2e2e2;">Amount Paid</td>
+            <td style="padding: 12px 0 0; text-align: right; color: #0c1374; font-weight: 700; font-size: 15px; border-top: 1px solid #e2e2e2;">${amountLabel}</td>
+          </tr>
+        </table>
+        <div style="text-align: center; margin: 8px 0 0; padding: 10px 14px; background: #e6f6ec; color: #1a7f43; border-radius: 8px; font-weight: 600; font-size: 13px;">
+          ✓ Payment Successful
+        </div>
+        ${qrImageUrl ? `
+        <div style="text-align: center; margin-top: 22px;">
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px;">Your ticket QR code</div>
+          <img src="${qrImageUrl}" alt="Ticket QR code" width="160" height="160" style="display: inline-block; border: 1px solid #e2e2e2; border-radius: 8px;">
+        </div>` : ''}
+        <p style="margin: 22px 0 0; font-size: 12px; color: #9ca3af; line-height: 1.6;">
+          This is an automated receipt from OLLC EventPass. You can also view this ticket anytime under "My Tickets" in your account. If you did not make this payment, please contact support immediately.
+        </p>
+      </div>
+    </div>`;
+
+    const text = [
+        `OLLC EventPass — Payment Receipt`,
+        ``,
+        `Hi ${attendeeName}, your payment was successful and your ticket has been issued.`,
+        ``,
+        `Event: ${eventName}`,
+        `Venue: ${venue || 'TBA'}`,
+        `Event Date: ${eventDateLabel}`,
+        `Ticket Code: ${ticketCode}`,
+        `Payment Reference: ${paymentId}`,
+        `Paid On: ${paidOnLabel}`,
+        `Payment Method: GCash`,
+        `Amount Paid: ${amountLabel}`,
+        ``,
+        `Status: Payment Successful`,
+        ``,
+        `You can view this ticket anytime under "My Tickets" in your account.`,
+    ].join('\n');
+
+    await transporter.sendMail({
+        from: `"OLLC EventPass" <${process.env.GMAIL_USER}>`,
+        to: toEmail,
+        subject: `Payment Receipt — ${eventName}`,
+        text,
+        html,
+    });
+}
+
+function escapeHtmlEmail(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
 // ---------------------------------------------------------------------------
@@ -385,6 +516,28 @@ module.exports = async (req, res) => {
         });
         batch.update(eventRef, { registeredCount: FieldValue.increment(1) });
         await batch.commit();
+
+        // ---- Receipt email — proof of successful payment ----
+        // Isolated on purpose: the payment already succeeded and the ticket
+        // already exists at this point, so an email/SMTP failure here must
+        // never turn into a 500 (which would make PayMongo retry a webhook
+        // that already fully succeeded, and could double-process the
+        // ticket logic above). Log and move on.
+        try {
+            await sendReceiptEmail({
+                toEmail: userData.email || '',
+                attendeeName,
+                eventName,
+                eventDate: eventData.eventDate,
+                venue: eventData.venue || '',
+                amountPesos,
+                ticketCode,
+                paymentId,
+                qrImageUrl,
+            });
+        } catch (emailErr) {
+            console.error('paymongo-webhook: receipt email failed to send for ticket', ticketCode, emailErr);
+        }
 
         res.status(200).json({ status: 'success' });
     } catch (err) {

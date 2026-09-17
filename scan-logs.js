@@ -13,10 +13,10 @@ import {
 } from "./firebase-config.js";
 import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-log-helpers.js";
 
-protectAdminPage((userData) => {
+protectAdminPage((userData, uid) => {
   initScanLogsPage(userData);
   initSeasonCapacityWidget();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
 });
 
 const PAGE_SIZE = 25;

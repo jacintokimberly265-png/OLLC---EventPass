@@ -14,9 +14,9 @@ import {
 } from "./firebase-config.js";
 import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-log-helpers.js";
 
-protectAdminPage((userData) => {
+protectAdminPage((userData, uid) => {
   initAdminDashboard(userData);
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
 });
 
 const STATUS_META = {

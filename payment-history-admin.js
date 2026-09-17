@@ -49,9 +49,9 @@ import {
   onSnapshot,
 } from "./firebase-config.js";
 
-protectAdminPage((userData) => {
+protectAdminPage((userData, uid) => {
   initPaymentHistoryAdmin();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
 });
 
 // Same badge classes tickets.js uses for ticket status — .badge.valid/

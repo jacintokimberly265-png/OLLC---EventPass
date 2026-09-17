@@ -19,10 +19,10 @@ const tagFilter = document.querySelector('.tag-filter');
 let allEvents = [];
 let activeStatus = 'all';
 
-protectAdminPage((userData) => {
+protectAdminPage((userData, uid) => {
     initSeasonCapacityWidget();
     loadEvents();
-    initTopbarNotifications();
+    initTopbarNotifications(uid);
 });
 
 async function loadEvents() {

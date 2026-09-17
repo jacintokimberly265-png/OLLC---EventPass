@@ -24,9 +24,9 @@ async function loadDataLabelsPlugin() {
   }
 }
 
-protectAdminPage(async () => {
+protectAdminPage(async (userData, uid) => {
   initSeasonCapacityWidget();
-  initTopbarNotifications();
+  initTopbarNotifications(uid);
   await loadDataLabelsPlugin();
   initAnalytics();
 });
