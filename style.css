@@ -7709,3 +7709,14 @@ body.payment-success-page {
 .confirm-modal__btn--ok:hover {
     background: #c82333;
 }
+
+/* ==================== HIDE NATIVE BROWSER PASSWORD REVEAL ICON ====================
+   Edge/IE inject their own "eye" reveal button inside type="password"
+   fields once text is typed in, which visually overlaps our own custom
+   .signup__toggle-password / .login__toggle-password icon in the same
+   corner (looks like a garbled double-eye). Chrome/Firefox don't add
+   one, so this is a no-op there. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
