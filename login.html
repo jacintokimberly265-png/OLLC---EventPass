@@ -12,6 +12,30 @@
       padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
       box-sizing: border-box;
     }
+
+    /* Password show/hide eye icon */
+    .login__field--password {
+      position: relative;
+    }
+
+    .login__toggle-password {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: #888;
+      font-size: 0.95em;
+    }
+
+    .login__toggle-password:hover {
+      color: #333;
+    }
+
+    /* Reserve room so typed text doesn't run under the icon */
+    .login__field--password input {
+      padding-right: 40px;
+    }
   </style>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_7po2vl7po2vl7po2.png">
@@ -39,9 +63,10 @@
           <label for="loginEmail">Email</label>
         </div>
 
-        <div class="login__field">
+        <div class="login__field login__field--password">
           <input id="loginPassword" name="password" type="password" placeholder=" " autocomplete="current-password" required>
           <label for="loginPassword">Password</label>
+          <i class="fa-solid fa-eye login__toggle-password" data-target="loginPassword" aria-label="Show password" role="button" tabindex="0"></i>
         </div>
 
         <p class="login__forgot-link">
@@ -58,6 +83,7 @@
   </div>
 
   <script src="script.js"></script>
+  <script src="password-toggle.js"></script>
   <script type="module" src="login.js"></script>
 </body>
 </html>

@@ -12,6 +12,30 @@
             padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
             box-sizing: border-box;
         }
+
+        /* Password show/hide eye icon */
+        .signup__field--password {
+            position: relative;
+        }
+
+        .signup__toggle-password {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #888;
+            font-size: 0.95em;
+        }
+
+        .signup__toggle-password:hover {
+            color: #333;
+        }
+
+        /* Reserve room so typed text doesn't run under the icon */
+        .signup__field--password input {
+            padding-right: 40px;
+        }
     </style>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_7po2vl7po2vl7po2.png">
@@ -71,14 +95,16 @@
                         <label for="signupEmail">Email</label>
                     </div>
 
-                    <div class="signup__field">
+                    <div class="signup__field signup__field--password">
                         <input id="signupPassword" name="password" type="password" placeholder=" " autocomplete="new-password" required>
                         <label for="signupPassword">Password</label>
+                        <i class="fa-solid fa-eye signup__toggle-password" data-target="signupPassword" aria-label="Show password" role="button" tabindex="0"></i>
                     </div>
 
-                    <div class="signup__field">
+                    <div class="signup__field signup__field--password">
                         <input id="signupConfirmPassword" name="confirm_password" type="password" placeholder=" " autocomplete="new-password" required>
                         <label for="signupConfirmPassword">Confirm Password</label>
+                        <i class="fa-solid fa-eye signup__toggle-password" data-target="signupConfirmPassword" aria-label="Show password" role="button" tabindex="0"></i>
                     </div>
 
                     <div class="signup__checkbox">
@@ -97,6 +123,7 @@
     </div>
 
     <script src="script.js"></script>
+    <script src="password-toggle.js"></script>
     <script type="module" src="signup.js"></script>
 </body>
 </html>

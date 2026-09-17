@@ -3190,6 +3190,7 @@ body.ollie-page-body {
     text-decoration: underline;
 }
 
+
 /* ==================== SUPPORT PAGE ==================== */
 .support-page {
     padding-top: 80px;
@@ -3631,6 +3632,27 @@ body.ollie-page-body {
     .signup__visual::before {
         height: 560px; /* was 402px */
     }
+}
+
+.signup__field--password,
+.login__field--password {
+    position: relative;
+}
+
+.signup__toggle-password,
+.login__toggle-password {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #888;
+    font-size: 0.95em;
+}
+
+.signup__toggle-password:hover,
+.login__toggle-password:hover {
+    color: #333;
 }
 
 /* The Dark Background from your code */
