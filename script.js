@@ -257,12 +257,12 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 
 // --- Password show/hide eye icon (Sign Up / Log In forms) ---
-// Any <i> with class .password-toggle-icon and a data-target pointing at
-// a password input's id gets wired up here. Works regardless of when
-// script.js loads relative to DOMContentLoaded, same readyState guard
-// used elsewhere in this file.
+// Any <i> with class .signup__toggle-password or .login__toggle-password
+// and a data-target pointing at a password input's id gets wired up here.
+// Works regardless of when script.js loads relative to DOMContentLoaded,
+// same readyState guard used elsewhere in this file.
 function initPasswordToggles() {
-    document.querySelectorAll('.password-toggle-icon').forEach(function (icon) {
+    document.querySelectorAll('.signup__toggle-password, .login__toggle-password').forEach(function (icon) {
         if (icon.dataset.toggleBound) return; // never bind twice
         icon.dataset.toggleBound = 'true';
 
