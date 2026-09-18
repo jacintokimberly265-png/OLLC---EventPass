@@ -21,6 +21,39 @@
 <link rel="stylesheet" href="admin-style.css">
 <script src="admin-theme.js"></script>
 <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_7po2vl7po2vl7po2.png">
+<style>
+  /*
+    Calendar page only: keep the whole page pinned to the viewport height
+    (no outer page scrollbar) and let only the day-schedule-body panel
+    scroll internally, the way an hour-by-hour calendar view normally works.
+    Scoped to .calendar-page-content so it doesn't affect any other admin
+    page that shares admin-style.css.
+  */
+  .calendar-page-content{
+    height:100vh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .calendar-page-content .calendar-layout{
+    flex:1;
+    min-height:0;
+    align-items:stretch; /* was align-items:start in admin-style.css */
+  }
+  .calendar-page-content .calendar-sidebar-col{
+    min-height:0;
+    overflow-y:auto; /* safety net if the mini-cal + legend are ever taller than available space */
+  }
+  .calendar-page-content .day-schedule-card{
+    min-height:0;
+    height:100%;
+  }
+  .calendar-page-content .day-schedule-body{
+    flex:1;
+    min-height:0;
+    max-height:none; /* replaces the fixed 640px cap so it fills whatever space is left */
+  }
+</style>
 </head>
 <body>
 
@@ -136,7 +169,7 @@
     </div>
   </aside>
 
-  <main class="admin-content">
+  <main class="admin-content calendar-page-content">
 
     <div class="page-head">
       <h1>Calendar</h1>
