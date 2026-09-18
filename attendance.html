@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Tickets — OLLC EventPass</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance — OLLC EventPass</title>
 <script>
   (function () {
     try {
@@ -23,12 +23,22 @@
 <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_7po2vl7po2vl7po2.png">
 </head>
 <body>
+<script>
+  (function () {
+    try {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    } catch (error) {}
+    try {
+      window.scrollTo(0, 0);
+    } catch (error) {}
+  })();
+</script>
 
 <div class="layout">
 
   <!-- SIDEBAR -->
   <aside class="sidebar">
-      <div class="sidebar__brand">
+    <div class="sidebar__brand">
       <div class="sidebar__brand-icon" style="background:#ffffff;">
         <img src="/images/logo-cropped.png" alt="OLLC Logo" style="width:32px; height:32px; object-fit:contain; border-radius:8px;">
       </div>
@@ -45,63 +55,58 @@
         <div class="d" id="seasonCapacityDetail">Loading…</div>
       </div>
     </div>
+  <div class="sidebar__scroll">
+  <div class="sidebar__label">Overview</div>
+  <div class="sidebar__menu">
+    <a href="admin-dashboard.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
+    </a>
+    <a href="add-new-event.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
+    </a>
+    <a href="view-all-events.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events
+    </a>
+    <a href="venues.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
+    </a>
+    <a href="events-analytics.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
+    </a>
+  </div>
 
-    <div class="sidebar__scroll">
-      <div class="sidebar__label">Overview</div>
-      <div class="sidebar__menu">
-        <a href="admin-dashboard.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-grip"></i></span> Dashboard
-        </a>
-        <a href="add-new-event.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-plus"></i></span> Add New Event
-        </a>
-        <a href="view-all-events.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> View All Events 
-        </a>
-         <a href="venues.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-building-columns"></i></span> Venues
-        </a>
-        <a href="events-analytics.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-chart-line"></i></span> Event Analytics
-        </a>
-      </div>
+  <div class="sidebar__label">Manage</div>
+  <div class="sidebar__menu">
+    <a href="registrations.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registrations
+    </a>
+    <a href="tickets.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
+    </a>
+    <a href="payment-history-admin.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-receipt"></i></span> Payment History
+    </a>
+    <a href="scan-logs.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-qrcode"></i></span> Scan Logs
+    </a>
+  </div>
 
-      <div class="sidebar__label">Manage</div>
-      <div class="sidebar__menu">
-        <a href="registrations.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> Registrations
-        </a>
-         <a href="tickets.html" class="sidebar__link active">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-ticket"></i></span> Tickets
-        </a>
-        <a href="payment-history-admin.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-receipt"></i></span> Payment History
-        </a>
-         <a href="scan-logs.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-qrcode"></i></span> Scan Logs
-        </a>
-      </div>
-
-      <div class="sidebar__label">Others</div>
-      <div class="sidebar__menu">
-        <a href="calendar.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
-        </a>
-          <a href="attendance.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-clipboard-user"></i></span> Attendance
-        </a>
-        <a href="people-admin.html" class="sidebar__link">
-          <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
-        </a>
-      </div>
-    </div>
+  <div class="sidebar__label">Others</div>
+  <div class="sidebar__menu">
+    <a href="calendar.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-calendar-days"></i></span> Calendar
+    </a>
+     <a href="attendance.html" class="sidebar__link active">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-clipboard-user"></i></span> Attendance
+    </a>
+    <a href="people-admin.html" class="sidebar__link">
+      <span class="sidebar__link-icon"><i class="fa-solid fa-users"></i></span> People Admin
+    </a>
+  </div>
+</div>
 
     <script>
       (function () {
-        // Runs synchronously right after the sidebar markup — before first
-        // paint — so scrollTop can be set directly with no rAF delay and
-        // no visible jump. .sidebar__scroll already has scroll-behavior:auto
-        // in admin-style.css, so there's no smooth-scroll to fight either.
         var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
         if (!sidebarEl) return;
 
@@ -110,28 +115,27 @@
         try {
           savedValue = sessionStorage.getItem(storageKey);
         } catch (error) {
-          return;
+          savedValue = null;
         }
 
-        if (savedValue === null) return;
-        var scrollPos = parseInt(savedValue, 10);
-        if (Number.isNaN(scrollPos) || scrollPos < 0) return;
-
-        var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
-        // Clamp instead of aborting: if this page's content is now shorter
-        // than it was when scrollPos was saved (e.g. after removing sidebar
-        // links), scrolling to the new bottom is correct — snapping back to
-        // the very top (the old "give up and leave at 0" behavior) is what
-        // read as an unwanted jump.
-        if (scrollPos > maxScroll) scrollPos = maxScroll;
-        sidebarEl.scrollTop = scrollPos;
+        if (savedValue !== null) {
+          var scrollPos = parseInt(savedValue, 10);
+          if (!Number.isNaN(scrollPos) && scrollPos >= 0) {
+            var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+            sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+            requestAnimationFrame(function () {
+              sidebarEl.scrollTop = Math.min(scrollPos, Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0));
+            });
+          }
+        }
       })();
     </script>
 
     <div class="sidebar__footer">
-       <a href="settings.html" class="sidebar__footer-settings" title="Settings">
+     <a href="settings.html" class="sidebar__footer-settings" title="Settings">
   <i class="fa-solid fa-gear"></i>
 </a>
+
       <div class="sidebar__admin">
         <div class="sidebar__admin-avatar"> </div>
         <div class="sidebar__admin-info">
@@ -157,23 +161,22 @@
   <div class="main">
     <div class="topbar">
       <div>
-        <h1>Tickets</h1>
-        <div class="topbar__sub">Issue, verify, and check in tickets across every event</div>
+        <h1>Attendance</h1>
+        <div class="topbar__sub">Who showed up, sorted by course and section — with Time In / Time Out.</div>
       </div>
       <div class="topbar__actions">
         <div class="topbar__notif-wrap">
-  <button class="icon-btn" id="notificationsBtn" title="Notifications">
-    <i class="fa-regular fa-bell"></i>
-    <span class="icon-btn__badge" id="notificationsBadge">0</span>
-  </button>
-  <div class="topbar-dropdown" id="notificationsDropdown">
-    <div class="topbar-dropdown__head">Notifications</div>
-    <div class="topbar-dropdown__list" id="notificationsList">
-      <p class="empty-row">No new notifications.</p>
-    </div>
-  </div>
-</div>
-        <button class="primary-btn" id="export-btn"><i class="fa-solid fa-download"></i> Export CSV</button>
+          <button class="icon-btn" id="notificationsBtn" title="Notifications">
+            <i class="fa-regular fa-bell"></i>
+            <span class="icon-btn__badge" id="notificationsBadge">0</span>
+          </button>
+          <div class="topbar-dropdown" id="notificationsDropdown">
+            <div class="topbar-dropdown__head">Notifications</div>
+            <div class="topbar-dropdown__list" id="notificationsList">
+              <p class="empty-row">No new notifications.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -183,84 +186,118 @@
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-card__top">
-            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-ticket"></i></div>
+            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-clipboard-check"></i></div>
           </div>
-          <div class="num" id="stat-total">10</div>
-          <div class="label">Tickets Issued</div>
+          <div class="num" id="statCheckedIn">—</div>
+          <div class="label">Total Checked In</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
-            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-door-open"></i></div>
+            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-person-walking"></i></div>
           </div>
-          <div class="num" id="stat-used">4</div>
-          <div class="label">Checked In</div>
+          <div class="num" id="statOnSite">—</div>
+          <div class="label">Currently On-Site</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
-            <div class="stat-card__icon icon-teal"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-card__icon icon-navy"><i class="fa-solid fa-right-from-bracket"></i></div>
           </div>
-          <div class="num" id="stat-valid">4</div>
-          <div class="label">Valid</div>
+          <div class="num" id="statCheckedOut">—</div>
+          <div class="label">Checked Out</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__top">
-            <div class="stat-card__icon icon-crimson"><i class="fa-solid fa-circle-xmark"></i></div>
+            <div class="stat-card__icon icon-amber"><i class="fa-solid fa-users"></i></div>
           </div>
-          <div class="num" id="stat-voided">2</div>
-          <div class="label">Voided</div>
+          <div class="num" id="statUniqueAttendees">—</div>
+          <div class="label">Unique Attendees</div>
         </div>
       </div>
 
+      <!-- Attendance table -->
       <div class="panel">
         <div class="panel__head">
           <div>
-            <h2>Manage Tickets</h2>
-            <p>Search, filter, and check in tickets by holder or ticket ID</p>
+            <h2>Attendance Records</h2>
+            <p>Filter by course, year, section, or event — export the current view as a spreadsheet</p>
           </div>
-          <div class="head-controls">
-            <div class="search-box">
-              <i class="fa-solid fa-magnifying-glass"></i>
-              <input type="text" id="search-input" placeholder="Search holder, ticket ID...">
-            </div>
-            <div class="select-box">
-              <select id="event-filter">
-                <option>All events</option>
-              </select>
-              <i class="fa-solid fa-chevron-down"></i>
-            </div>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="attendanceSearchInput" placeholder="Search name or email...">
           </div>
         </div>
 
-        <div class="tag-filter" id="filter-pills">
-          <span class="tag-chip pill active" data-status="all">All</span>
-          <span class="tag-chip pill" data-status="valid">Valid</span>
-          <span class="tag-chip pill" data-status="used">Checked In</span>
-          <span class="tag-chip pill" data-status="voided">Voided</span>
+        <div class="filter-bar">
+          <select class="filter-select" id="filterEventSelect">
+            <option value="all">All Events</option>
+          </select>
+          <select class="filter-select" id="filterCourseSelect">
+            <option value="all">All Courses</option>
+          </select>
+          <select class="filter-select" id="filterYearSelect">
+            <option value="all">All Years</option>
+          </select>
+          <select class="filter-select" id="filterSectionSelect">
+            <option value="all">All Sections</option>
+          </select>
+          <div class="filter-bar__spacer"></div>
+          <button class="btn btn-outline" id="manageTrackingBtn" title="Choose which events track student attendance"><i class="fa-solid fa-sliders"></i> Manage Tracking</button>
+          <button class="btn btn-danger-outline" id="closeEventBtn" title="Close an event's attendance"><i class="fa-solid fa-door-closed"></i> Close Event</button>
+          <button class="btn btn-primary" id="exportCsvBtn"><i class="fa-solid fa-file-export"></i> Export CSV</button>
         </div>
 
         <table>
           <thead>
             <tr>
-              <th>Ticket ID</th>
-              <th>Holder</th>
-              <th>Section</th>
+              <th>Name</th>
+              <th>Course &amp; Section</th>
+              <th>Email</th>
               <th>Event</th>
-              <th>Price</th>
+              <th>Time In</th>
+              <th>Time Out</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody id="table-body"></tbody>
+          <tbody id="attendanceTableBody">
+            <tr><td colspan="8" style="text-align:center; padding:24px; color:#888;">Loading attendance…</td></tr>
+          </tbody>
         </table>
+      </div>
+
+      <!-- Not yet checked in — read-only, waiting for a QR scan -->
+      <div class="panel">
+        <div class="attendance-toggle-row">
+          <button class="btn btn-outline" id="notCheckedInToggleBtn">
+            <i class="fa-solid fa-chevron-down"></i> Show attendees not yet checked in
+          </button>
+        </div>
+        <div id="notCheckedInPanel" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Course &amp; Section</th>
+                <th>Email</th>
+                <th>Event</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="notCheckedInTableBody">
+              <tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
     </div>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="vendor/chartjs/chart.umd.js"></script>
+<script src="vendor/exceljs/exceljs.min.js"></script>
 <script src="report-export.js"></script>
-<script type="module" src="tickets.js"></script>
+<script type="module" src="attendance.js"></script>
+
 </body>
 </html>
