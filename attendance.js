@@ -889,34 +889,52 @@ function exportCsv() {
     return;
   }
 
-  const header = ["Name", "Course & Section", "Email", "Event", "Time In", "Time Out"];
-  const lines = [header.map(csvEscape).join(",")];
-
+  // Checked-in count by event, for the chart.
+  const countByEvent = new Map();
   rows.forEach((t) => {
-    const courseSection = t.course ? `${t.course} ${t.yearLevel ?? "?"}-${t.section || "?"}` : "Unassigned";
-    lines.push(
-      [
-        t.attendeeName,
-        courseSection,
-        t.attendeeEmail,
-        t.eventName || "",
-        formatDateTime(t.scanned_at) || "",
-        formatDateTime(t.time_out) || "",
-      ]
-        .map(csvEscape)
-        .join(",")
-    );
+    const name = t.eventName || "Unknown event";
+    countByEvent.set(name, (countByEvent.get(name) || 0) + 1);
   });
+  const topEvents = [...countByEvent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
-  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = buildExportFilename();
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  const reportRows = rows.map((t) => ({
+    name: t.attendeeName || "",
+    courseSection: t.course ? `${t.course} ${t.yearLevel ?? "?"}-${t.section || "?"}` : "Unassigned",
+    email: t.attendeeEmail || "",
+    event: t.eventName || "",
+    timeIn: t.scanned_at?.toDate ? t.scanned_at.toDate() : null,
+    timeOut: t.time_out?.toDate ? t.time_out.toDate() : null,
+  }));
+
+  window.exportFormalReport({
+    filename: buildExportFilename().replace(/\.csv$/i, ""),
+    title: "Attendance Report",
+    subtitle: "OLLC EventPass — Admin",
+    summary: [
+      { label: "TOTAL CHECKED IN", value: document.getElementById("statCheckedIn")?.textContent || "—" },
+      { label: "CURRENTLY ON-SITE", value: document.getElementById("statOnSite")?.textContent || "—" },
+      { label: "CHECKED OUT", value: document.getElementById("statCheckedOut")?.textContent || "—" },
+      { label: "UNIQUE ATTENDEES", value: document.getElementById("statUniqueAttendees")?.textContent || "—" },
+    ],
+    chart: topEvents.length
+      ? {
+          type: "bar",
+          title: "Checked In by Event",
+          labels: topEvents.map(([name]) => name),
+          data: topEvents.map(([, count]) => count),
+          label: "Attendees",
+        }
+      : null,
+    columns: [
+      { header: "Name", key: "name", width: 22 },
+      { header: "Course & Section", key: "courseSection", width: 20 },
+      { header: "Email", key: "email", width: 26 },
+      { header: "Event", key: "event", width: 24 },
+      { header: "Time In", key: "timeIn", width: 20, format: "date" },
+      { header: "Time Out", key: "timeOut", width: 20, format: "date" },
+    ],
+    rows: reportRows,
+  });
 }
 
 function buildExportFilename() {

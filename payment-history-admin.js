@@ -330,35 +330,65 @@ function wireExport() {
       );
     }
 
-    const header = ["Attendee", "Email", "Event", "Amount", "Currency", "Status", "Ticket Code", "Payment Ref", "Paid On"];
-    const lines = [header.join(",")];
+    if (rows.length === 0) {
+      alert("Nothing to export for the current filters.");
+      return;
+    }
 
+    // Revenue-by-event chart, same "exclude void" logic as the Total
+    // Revenue stat card — a refunded payment didn't actually stay revenue.
+    const revenueByEvent = new Map();
     rows.forEach((p) => {
-      const paidOn = p.createdAt?.toDate ? p.createdAt.toDate().toISOString() : "";
-      const statusLabel = displayStatusFor(p).label;
-      const cells = [
-        p.attendeeName || "",
-        p.attendeeEmail || "",
-        p.eventName || "",
-        Number(p.amount || 0).toFixed(2),
-        p.currency || "PHP",
-        statusLabel,
-        p.ticketCode || "",
-        p.paymentId || "",
-        paidOn,
-      ].map(csvEscape);
-      lines.push(cells.join(","));
+      if (getEffectiveStatus(p) === "void") return;
+      const name = p.eventName || "Unknown event";
+      revenueByEvent.set(name, (revenueByEvent.get(name) || 0) + Number(p.amount || 0));
     });
+    const topEvents = [...revenueByEvent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `payment-history-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const reportRows = rows.map((p) => ({
+      attendee: p.attendeeName || "",
+      email: p.attendeeEmail || "",
+      event: p.eventName || "",
+      amount: Number(p.amount || 0),
+      currency: p.currency || "PHP",
+      status: displayStatusFor(p).label,
+      ticketCode: p.ticketCode || "",
+      paymentRef: p.paymentId || "",
+      paidOn: p.createdAt?.toDate ? p.createdAt.toDate() : null,
+    }));
+
+    window.exportFormalReport({
+      filename: `payment-history-${new Date().toISOString().slice(0, 10)}`,
+      title: "Payment History Report",
+      subtitle: "OLLC EventPass — Admin",
+      summary: [
+        { label: "TOTAL REVENUE", value: document.getElementById("statTotalRevenue")?.textContent || "—" },
+        { label: "TRANSACTIONS", value: document.getElementById("statTransactionCount")?.textContent || "—" },
+        { label: "REFUNDED", value: document.getElementById("statRefundedAmount")?.textContent || "—" },
+        { label: "AVG. TRANSACTION", value: document.getElementById("statAvgTransaction")?.textContent || "—" },
+      ],
+      chart: topEvents.length
+        ? {
+            type: "bar",
+            title: "Revenue by Event",
+            labels: topEvents.map(([name]) => name),
+            data: topEvents.map(([, total]) => total),
+            label: "Revenue (₱)",
+          }
+        : null,
+      columns: [
+        { header: "Attendee", key: "attendee", width: 22 },
+        { header: "Email", key: "email", width: 26 },
+        { header: "Event", key: "event", width: 24 },
+        { header: "Amount", key: "amount", width: 14, format: "currency" },
+        { header: "Currency", key: "currency", width: 10 },
+        { header: "Status", key: "status", width: 16 },
+        { header: "Ticket Code", key: "ticketCode", width: 16 },
+        { header: "Payment Ref", key: "paymentRef", width: 22 },
+        { header: "Paid On", key: "paidOn", width: 20, format: "date" },
+      ],
+      rows: reportRows,
+    });
   });
 }
 

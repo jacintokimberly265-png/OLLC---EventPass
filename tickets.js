@@ -330,31 +330,57 @@ function wireExport() {
   if (!exportBtn) return;
 
   exportBtn.addEventListener("click", () => {
-    const header = "Ticket ID,Holder,Section,Event,Price,Status\n";
-    const rows = allTickets
-      .map((t) => {
-        const meta = getEffectiveMeta(t);
-        const section = getCourseSectionLabel(t);
-        return [
-          t.ticketCode || t.id,
-          t.attendeeName || "",
-          section,
-          t.eventName || "",
-          t.amount ?? "",
-          meta.label,
-        ]
-          .map((field) => `"${String(field).replace(/"/g, '""')}"`)
-          .join(",");
-      })
-      .join("\n");
+    if (allTickets.length === 0) {
+      alert("Nothing to export.");
+      return;
+    }
 
-    const blob = new Blob([header + rows], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "tickets.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    const statusCounts = { "Valid": 0, "Checked In": 0, "Voided": 0, "Refund Requested": 0 };
+    const reportRows = allTickets.map((t) => {
+      const meta = getEffectiveMeta(t);
+      const section = getCourseSectionLabel(t);
+      if (statusCounts[meta.label] !== undefined) statusCounts[meta.label]++;
+      return {
+        ticketId: t.ticketCode || t.id,
+        holder: t.attendeeName || "",
+        section,
+        event: t.eventName || "",
+        price: Number(t.amount) || 0,
+        status: meta.label,
+      };
+    });
+
+    const chartEntries = Object.entries(statusCounts).filter(([, count]) => count > 0);
+
+    window.exportFormalReport({
+      filename: `tickets-${new Date().toISOString().slice(0, 10)}`,
+      title: "Tickets Report",
+      subtitle: "OLLC EventPass — Admin",
+      summary: [
+        { label: "TICKETS ISSUED", value: document.getElementById("stat-total")?.textContent || "—" },
+        { label: "CHECKED IN", value: document.getElementById("stat-used")?.textContent || "—" },
+        { label: "VALID", value: document.getElementById("stat-valid")?.textContent || "—" },
+        { label: "VOIDED", value: document.getElementById("stat-voided")?.textContent || "—" },
+      ],
+      chart: chartEntries.length
+        ? {
+            type: "pie",
+            title: "Tickets by Status",
+            labels: chartEntries.map(([label]) => label),
+            data: chartEntries.map(([, count]) => count),
+            colors: ["#22c58b", "#3b6bff", "#e0345c", "#f5b942"],
+          }
+        : null,
+      columns: [
+        { header: "Ticket ID", key: "ticketId", width: 18 },
+        { header: "Holder", key: "holder", width: 22 },
+        { header: "Section", key: "section", width: 16 },
+        { header: "Event", key: "event", width: 24 },
+        { header: "Price", key: "price", width: 14, format: "currency" },
+        { header: "Status", key: "status", width: 18 },
+      ],
+      rows: reportRows,
+    });
   });
 }
 

@@ -442,31 +442,57 @@ function wireSelectAll() {
 
 function wireExport() {
   document.getElementById("export-btn").addEventListener("click", () => {
-    const header = "Ticket ID,Name,Section,Event,Date,Status\n";
-    const rows = allTickets
-      .map((t) => {
-        const meta = getEffectiveMeta(t);
-        const section = getCourseSectionLabel(t);
-        return [
-          t.ticketCode || t.id,
-          t.attendeeName || "",
-          section,
-          t.eventName || "",
-          formatEventDate(t.eventDate),
-          meta.label,
-        ]
-          .map((field) => `"${String(field).replace(/"/g, '""')}"`)
-          .join(",");
-      })
-      .join("\n");
+    if (allTickets.length === 0) {
+      alert("Nothing to export.");
+      return;
+    }
 
-    const blob = new Blob([header + rows], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "registrations.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    const statusCounts = { Confirmed: 0, "Checked In": 0, Cancelled: 0 };
+    const reportRows = allTickets.map((t) => {
+      const meta = getEffectiveMeta(t);
+      const section = getCourseSectionLabel(t);
+      if (statusCounts[meta.label] !== undefined) statusCounts[meta.label]++;
+      return {
+        ticketId: t.ticketCode || t.id,
+        name: t.attendeeName || "",
+        section,
+        event: t.eventName || "",
+        date: formatEventDate(t.eventDate),
+        status: meta.label,
+      };
+    });
+
+    const chartEntries = Object.entries(statusCounts).filter(([, count]) => count > 0);
+
+    window.exportFormalReport({
+      filename: `registrations-${new Date().toISOString().slice(0, 10)}`,
+      title: "Registrations Report",
+      subtitle: "OLLC EventPass — Admin",
+      summary: [
+        { label: "TOTAL REGISTRATIONS", value: document.getElementById("stat-total")?.textContent || "—" },
+        { label: "CONFIRMED", value: document.getElementById("stat-confirmed")?.textContent || "—" },
+        { label: "CHECKED IN", value: document.getElementById("stat-pending")?.textContent || "—" },
+        { label: "CANCELLED", value: document.getElementById("stat-cancelled")?.textContent || "—" },
+      ],
+      chart: chartEntries.length
+        ? {
+            type: "pie",
+            title: "Registrations by Status",
+            labels: chartEntries.map(([label]) => label),
+            data: chartEntries.map(([, count]) => count),
+            colors: ["#22c58b", "#3b6bff", "#e0345c"],
+          }
+        : null,
+      columns: [
+        { header: "Ticket ID", key: "ticketId", width: 18 },
+        { header: "Name", key: "name", width: 22 },
+        { header: "Section", key: "section", width: 16 },
+        { header: "Event", key: "event", width: 24 },
+        { header: "Date", key: "date", width: 16 },
+        { header: "Status", key: "status", width: 16 },
+      ],
+      rows: reportRows,
+    });
   });
 }
 
