@@ -28,6 +28,19 @@ const STATUS_LABEL = {
   closed: "Closed",
 };
 
+// Single source of truth for turning a raw Firestore `status` string into
+// both the color class and the human-readable label, so anywhere an event
+// is rendered (compact pill or the hour popover below) shows the same
+// status consistently — including a fallback of "Closed" for any status
+// value that doesn't match one of the three known keys.
+function getStatusMeta(rawStatus) {
+  const key = (rawStatus || "").toLowerCase();
+  return {
+    tag: STATUS_TAG[key] || "evt-closed",
+    label: STATUS_LABEL[key] || "Closed",
+  };
+}
+
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const weekdayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const weekdayShort = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -37,6 +50,9 @@ const MAX_EVENTS_PER_HOUR = 3; // beyond this, collapse into a "+N more" chip
 let events = []; // populated from Firestore: { date, title, time, hour, minute, loc, tag }
 let miniViewDate = new Date(); // month currently shown in the mini calendar
 let selectedDate = new Date(); // day currently shown in the day schedule (defaults to today)
+
+let currentDayEvents = []; // the selected day's events, kept around so the "+N more" popover can look them up
+let openPopoverHour = null; // which hour's popover is open, if any (0-23), else null
 
 const miniCalMonth = document.getElementById('miniCalMonth');
 const miniDayGrid = document.getElementById('miniDayGrid');
@@ -83,6 +99,7 @@ function initCalendar() {
         .filter((ev) => ev.eventDate && ev.eventDate.toDate) // skip events with no date set
         .map((ev) => {
           const d = ev.eventDate.toDate();
+          const meta = getStatusMeta(ev.status);
           return {
             date: fmt(d),
             title: ev.name || "Untitled event",
@@ -90,7 +107,8 @@ function initCalendar() {
             hour: d.getHours(),
             minute: d.getMinutes(),
             loc: ev.venue || "TBA",
-            tag: STATUS_TAG[(ev.status || "").toLowerCase()] || "evt-closed",
+            tag: meta.tag,
+            statusLabel: meta.label,
           };
         });
 
@@ -211,6 +229,9 @@ function renderDaySchedule() {
   const today = new Date();
   const isToday = isSameDay(selectedDate, today);
 
+  currentDayEvents = dayEvents;
+  openPopoverHour = null; // the DOM gets wiped below, so any open popover is gone too
+
   dsdNum.textContent = selectedDate.getDate();
   dsdDay.textContent = weekdayNames[selectedDate.getDay()];
   dsdMonth.textContent = `${monthNames[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
@@ -242,13 +263,13 @@ function renderDaySchedule() {
       <div class="hour-label">${label}</div>
       <div class="hour-slot">
         ${shown.map(e => `
-          <div class="schedule-event ${e.tag}">
+          <div class="schedule-event ${e.tag}" title="${escapeHtml(e.title)} — ${escapeHtml(e.statusLabel)}">
             <span class="se-time">${escapeHtml(e.time)}</span>
             <span class="se-title">${escapeHtml(e.title)}</span>
             <span class="se-loc">${escapeHtml(e.loc)}</span>
           </div>
         `).join('')}
-        ${overflow > 0 ? `<div class="schedule-event more">+${overflow} more</div>` : ''}
+        ${overflow > 0 ? `<button type="button" class="schedule-event more" data-hour="${h}" aria-haspopup="true" aria-expanded="false">+${overflow} more</button>` : ''}
       </div>`;
 
     dayScheduleBody.appendChild(row);
@@ -266,6 +287,72 @@ function renderDaySchedule() {
   const targetRow = dayScheduleBody.querySelectorAll('.hour-row')[scrollHour];
   if (targetRow) targetRow.scrollIntoView({ block: 'start' });
 }
+
+// ---------------------------------------------------------------------------
+// "+N more" POPOVER — clicking the overflow chip on an hour reveals every
+// event in that hour (not just the first MAX_EVENTS_PER_HOUR), each labeled
+// with its status so closed events are clearly identifiable even though
+// they only get 3 pill slots' worth of room in the row itself.
+// ---------------------------------------------------------------------------
+function closeHourPopover() {
+  const existing = dayScheduleBody.querySelector('.hour-popover');
+  if (existing) existing.remove();
+  const openBtn = dayScheduleBody.querySelector('.schedule-event.more[aria-expanded="true"]');
+  if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+  openPopoverHour = null;
+}
+
+function openHourPopover(hour, anchorBtn) {
+  closeHourPopover();
+
+  const hourEvents = currentDayEvents
+    .filter(e => e.hour === hour)
+    .sort((a, b) => a.minute - b.minute);
+
+  const pop = document.createElement('div');
+  pop.className = 'hour-popover';
+  pop.style.top = `${anchorBtn.closest('.hour-row').offsetTop + anchorBtn.closest('.hour-row').offsetHeight}px`;
+  pop.innerHTML = `
+    <div class="hour-popover__head">
+      <span>${hourEvents.length} event${hourEvents.length === 1 ? '' : 's'}</span>
+      <button type="button" class="hour-popover__close" aria-label="Close">&times;</button>
+    </div>
+    <div class="hour-popover__list">
+      ${hourEvents.map(e => `
+        <div class="hour-popover__item ${e.tag}">
+          <span class="hpi-time">${escapeHtml(e.time)}</span>
+          <span class="hpi-title">${escapeHtml(e.title)}</span>
+          <span class="hpi-loc">${escapeHtml(e.loc)}</span>
+          <span class="hpi-status">${escapeHtml(e.statusLabel)}</span>
+        </div>
+      `).join('')}
+    </div>`;
+
+  dayScheduleBody.appendChild(pop);
+  pop.querySelector('.hour-popover__close').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    closeHourPopover();
+  });
+
+  anchorBtn.setAttribute('aria-expanded', 'true');
+  openPopoverHour = hour;
+}
+
+document.addEventListener('click', (e) => {
+  const moreBtn = e.target.closest('.schedule-event.more');
+  if (moreBtn && dayScheduleBody.contains(moreBtn)) {
+    const hour = Number(moreBtn.dataset.hour);
+    if (openPopoverHour === hour) {
+      closeHourPopover();
+    } else {
+      openHourPopover(hour, moreBtn);
+    }
+    return;
+  }
+  if (!e.target.closest('.hour-popover')) {
+    closeHourPopover();
+  }
+});
 
 function escapeHtml(str) {
   const div = document.createElement("div");

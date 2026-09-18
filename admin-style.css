@@ -1083,11 +1083,81 @@ tbody tr:hover{background:#fafbff;}
   color: var(--ink-500);
   background: var(--surface);
   font-weight: 700;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-family: inherit;
 }
+.schedule-event.more:hover { background: var(--accent-tint); color: var(--crimson-600); }
+.schedule-event.more[aria-expanded="true"] { background: var(--accent-tint); color: var(--crimson-600); border-color: var(--crimson-600); }
 
 .schedule-event.evt-upcoming { background: var(--crimson-600); }
 .schedule-event.evt-draft    { background: var(--amber); color: #3b2a06; }
 .schedule-event.evt-closed   { background: #8b5fbf; }
+
+/* ---------------- "+N more" hour popover ---------------- */
+
+.hour-popover {
+  position: absolute;
+  left: 76px;
+  right: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 16px 32px -10px rgba(20, 20, 60, .28);
+  z-index: 5;
+  padding: 8px;
+}
+.hour-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-500);
+  padding: 2px 4px 8px;
+}
+.hour-popover__close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink-500);
+  padding: 0 2px;
+}
+.hour-popover__close:hover { color: var(--crimson-600); }
+.hour-popover__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.hour-popover__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 6px 9px;
+  color: #fff;
+  font-size: 11.5px;
+}
+.hour-popover__item .hpi-time { font-weight: 700; opacity: .9; font-size: 10.5px; flex-shrink: 0; }
+.hour-popover__item .hpi-title { font-weight: 700; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hour-popover__item .hpi-loc { opacity: .85; font-size: 10.5px; flex-shrink: 0; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hour-popover__item .hpi-status {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  background: rgba(255, 255, 255, .25);
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.hour-popover__item.evt-upcoming { background: var(--crimson-600); }
+.hour-popover__item.evt-draft    { background: var(--amber); color: #3b2a06; }
+.hour-popover__item.evt-closed   { background: #8b5fbf; }
 
 .now-line {
   position: absolute;
