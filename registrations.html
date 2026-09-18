@@ -103,16 +103,31 @@
         <div class="sidebar__admin-avatar"> </div>
         <div class="sidebar__admin-info">
           <div class="who" id="adminNameLabel">Admin</div>
-          <script>
-            (function () {
-              try {
-                var cached = sessionStorage.getItem('adminDisplayName');
-                if (cached) document.getElementById('adminNameLabel').textContent = cached;
-              } catch (error) {
-                // Storage blocked/unavailable — label just stays "Admin".
-              }
-            })();
-          </script>
+    <script>
+      (function () {
+        var sidebarEl = document.querySelector(".sidebar__scroll, .admin-sidebar");
+        if (!sidebarEl) return;
+
+        var storageKey = "admin_sidebar_scroll";
+        var savedValue;
+        try {
+          savedValue = sessionStorage.getItem(storageKey);
+        } catch (error) {
+          savedValue = null;
+        }
+
+        if (savedValue !== null) {
+          var scrollPos = parseInt(savedValue, 10);
+          if (!Number.isNaN(scrollPos) && scrollPos >= 0) {
+            var maxScroll = Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0);
+            sidebarEl.scrollTop = Math.min(scrollPos, maxScroll);
+            requestAnimationFrame(function () {
+              sidebarEl.scrollTop = Math.min(scrollPos, Math.max(sidebarEl.scrollHeight - sidebarEl.clientHeight, 0));
+            });
+          }
+        }
+      })();
+    </script>
           <div class="role">Administrator</div>
         </div>
       </div>
