@@ -8,11 +8,19 @@ service cloud.firestore {
     function getUserRole() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
+    // The 6-digit code must have been completed for THIS sign-in session.
+    // api/verify-otp.js stamps the otpAuthTime custom claim with the
+    // token's auth_time once the correct code is entered; a password-only
+    // sign-in never has a matching claim.
+    function otpVerified() {
+      return 'otpAuthTime' in request.auth.token &&
+             request.auth.token.otpAuthTime == request.auth.token.auth_time;
+    }
     function isStaff() {
-      return isSignedIn() && getUserRole() == 'staff';
+      return isSignedIn() && otpVerified() && getUserRole() == 'staff';
     }
     function isAdmin() {
-      return isSignedIn() && getUserRole() == 'admin';
+      return isSignedIn() && otpVerified() && getUserRole() == 'admin';
     }
 
     // TICKETS — one-way status transition, "issued" -> "used"/"void".
@@ -65,11 +73,12 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.auth.uid == userId &&
         request.resource.data.role == 'attendee' &&
         !('status' in request.resource.data) &&
+        !('lastLogin' in request.resource.data) &&
         (!('course' in request.resource.data) || isValidCourse(request.resource.data.course));
 
       allow update: if isSignedIn() && request.auth.uid == userId &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['role', 'status']) &&
+          .hasAny(['role', 'status', 'lastLogin']) &&
         (!('course' in request.resource.data) || isValidCourse(request.resource.data.course));
 
       allow write: if isAdmin();
