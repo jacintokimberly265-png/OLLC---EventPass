@@ -112,12 +112,19 @@ async function getUserProfile(uid) {
 
 // Public data — events collection allows public read per firestore.rules —
 // so this is fetched regardless of login state. Matches
-// loadTotalEventsCount() in user-dashboard.js exactly (upcoming/ongoing
-// only), so this is the one authoritative "how many events" number
-// Ollie can ever cite, for guests and logged-in users alike.
-async function getTotalEventsCount() {
-    const snap = await db.collection('events').where('status', 'in', ['upcoming', 'ongoing']).get();
-    return snap.size;
+// loadTotalEventsCount() in user-dashboard.js (upcoming/ongoing only),
+// but now split by status too so Ollie can answer "how many ongoing"
+// and "how many upcoming" separately, not just the combined total.
+async function getEventStatusCounts() {
+    const [ongoingSnap, upcomingSnap] = await Promise.all([
+        db.collection('events').where('status', '==', 'ongoing').get(),
+        db.collection('events').where('status', '==', 'upcoming').get(),
+    ]);
+    return {
+        ongoing: ongoingSnap.size,
+        upcoming: upcomingSnap.size,
+        total: ongoingSnap.size + upcomingSnap.size,
+    };
 }
 
 // Personal data — only ever called when userId is present. Matches
@@ -414,8 +421,12 @@ module.exports = async (req, res) => {
         const contextParts = [];
 
         // Public data — always available, guest or logged in.
-        const totalEventsCount = await getTotalEventsCount();
-        contextParts.push(`Total upcoming/ongoing events on the platform right now: ${totalEventsCount}`);
+        const eventCounts = await getEventStatusCounts();
+        contextParts.push(
+            `Event counts on the platform right now: ${eventCounts.ongoing} ongoing, ` +
+            `${eventCounts.upcoming} upcoming (${eventCounts.total} combined). ` +
+            `If asked for ongoing and upcoming separately, give both numbers, not just the combined total.`
+        );
 
         if (userId) {
             const [profile, activeTicketsCount] = await Promise.all([
