@@ -31,6 +31,8 @@
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+const crypto = require('crypto');
 
 if (!getApps().length) {
     initializeApp({
@@ -43,6 +45,41 @@ if (!getApps().length) {
 }
 
 const db = getFirestore();
+
+// ---- Abuse protection ----------------------------------------------------
+// Simple fixed-window rate limit stored in Firestore (works across Vercel
+// serverless instances). Signed-in users are keyed by uid, guests by a hash
+// of their IP address. Clients cannot read/write the rate_limits collection
+// (no rule matches it, so it is denied by default).
+const RATE_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_USER = 15;   // messages per minute, signed in
+const RATE_LIMIT_GUEST = 6;   // messages per minute, guest
+const MAX_MESSAGE_LENGTH = 500;
+
+async function checkRateLimit(key, limit) {
+    const ref = db.collection('rate_limits').doc(key);
+    return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const now = Date.now();
+        let windowStart = now;
+        let count = 0;
+        if (snap.exists) {
+            const d = snap.data();
+            if (now - d.windowStart < RATE_WINDOW_MS) {
+                windowStart = d.windowStart;
+                count = d.count;
+            }
+        }
+        if (count >= limit) return false;
+        tx.set(ref, { windowStart, count: count + 1 });
+        return true;
+    });
+}
+
+function clientIp(req) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    return forwarded || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_ENDPOINT =
@@ -161,8 +198,11 @@ async function getUserTickets(uid) {
 // authoritative event-total number is getTotalEventsCount() above,
 // already in context by the time this runs.
 async function getRelevantEvents(keyword) {
+    // Only events students can actually see. Draft/closed events must never
+    // be revealed to guests through the chatbot.
     const snapshot = await db
         .collection('events')
+        .where('status', 'in', ['upcoming', 'ongoing'])
         .limit(50)
         .get();
 
@@ -327,10 +367,40 @@ module.exports = async (req, res) => {
     }
 
     try {
-        const { message, userId } = req.body || {};
+        const { message } = req.body || {};
+
+        // SECURITY: identify the caller from a verified Firebase ID token,
+        // never from a userId sent in the request body (anyone could send
+        // someone else's uid). No Authorization header = guest.
+        let userId = null;
+        const authHeader = req.headers.authorization || '';
+        if (authHeader) {
+            const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+            try {
+                const decoded = await getAuth().verifyIdToken(idToken);
+                userId = decoded.uid;
+            } catch (err) {
+                res.status(401).json({ status: 'error', message: 'Your session expired. Please log in again.' });
+                return;
+            }
+        }
 
         if (!message || typeof message !== 'string' || !message.trim()) {
             res.status(400).json({ status: 'error', message: 'No message provided.' });
+            return;
+        }
+
+        if (message.length > MAX_MESSAGE_LENGTH) {
+            res.status(400).json({ status: 'error', message: `Please keep your message under ${MAX_MESSAGE_LENGTH} characters.` });
+            return;
+        }
+
+        const rateKey = userId
+            ? `u_${userId}`
+            : `g_${crypto.createHash('sha256').update(clientIp(req)).digest('hex').slice(0, 32)}`;
+        const allowed = await checkRateLimit(rateKey, userId ? RATE_LIMIT_USER : RATE_LIMIT_GUEST);
+        if (!allowed) {
+            res.status(429).json({ status: 'error', message: "You're sending messages too fast. Please wait a minute and try again." });
             return;
         }
 

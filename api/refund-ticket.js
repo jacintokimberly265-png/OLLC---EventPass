@@ -177,6 +177,12 @@ module.exports = async (req, res) => {
     // ADMIN FLOW — "approve" / "reject"
     // =========================================================
     if (action === 'approve' || action === 'reject') {
+        // The 6-digit code must have been completed for THIS sign-in session.
+        if (decodedToken.otpAuthTime == null || decodedToken.otpAuthTime !== decodedToken.auth_time) {
+            res.status(403).json({ status: 'error', message: 'Please complete the verification code step first.' });
+            return;
+        }
+
         let callerSnap;
         try {
             callerSnap = await db.collection('users').doc(uid).get();

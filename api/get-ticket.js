@@ -125,6 +125,29 @@ module.exports = async (req, res) => {
 
         const event = eventSnap.data();
 
+        // ---- 2b. SECURITY: this route issues tickets WITHOUT payment, so it
+        // must never work for paid events. Paid tickets are only created by
+        // paymongo-webhook.js after PayMongo confirms the payment. ----
+        if (Number(event.price) > 0) {
+            res.status(403).json({ status: 'error', message: 'This event requires payment. Please use Buy Ticket.' });
+            return;
+        }
+
+        // ---- 2c. Event must be open for registration ----
+        if (!['upcoming', 'ongoing', 'active'].includes(event.status)) {
+            res.status(400).json({ status: 'error', message: 'This event is not open for registration.' });
+            return;
+        }
+        const endTs = event.eventEndDate && event.eventEndDate.toDate ? event.eventEndDate.toDate() : null;
+        if (endTs && endTs <= new Date()) {
+            res.status(400).json({ status: 'error', message: 'This event has already ended.' });
+            return;
+        }
+        if ((event.capacity || 0) > 0 && (event.registeredCount || 0) >= event.capacity) {
+            res.status(409).json({ status: 'error', message: 'This event is sold out.' });
+            return;
+        }
+
         // ---- 3. Look up the current user's profile ----
         const userSnap = await db.collection('users').doc(uid).get();
         const currentUser = userSnap.exists ? userSnap.data() : {};

@@ -25,6 +25,13 @@ onAuthStateChanged(auth, async (user) => {
             return;
         }
 
+        // Require the 6-digit code for THIS sign-in session (see admin-guard.js).
+        const claims = (await user.getIdTokenResult()).claims;
+        if (claims.otpAuthTime == null || claims.otpAuthTime !== claims.auth_time) {
+            window.location.href = "verify-otp.html";
+            return;
+        }
+
         const userData = userSnap.data();
         currentUser = { uid: user.uid, ...userData };
 

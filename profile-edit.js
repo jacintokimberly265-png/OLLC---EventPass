@@ -46,8 +46,8 @@ let currentUserData = null;
 
 // Composes the display/attendance-record name, e.g. "Kimberly E. Jacinto".
 function buildFullName(firstName, middleName, surname) {
-    const middleInitial = middleName ? `${middleName.charAt(0).toUpperCase()}. ` : '';
-    return `${firstName} ${middleInitial}${surname}`.replace(/\s+/g, ' ').trim();
+    // Full middle name (not just an initial), e.g. "Kimberly Eringe Jacinto".
+    return [firstName, middleName, surname].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 onAuthStateChanged(auth, async (user) => {

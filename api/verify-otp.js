@@ -135,6 +135,19 @@ module.exports = async (req, res) => {
             return;
         }
 
+        // ---- Success: stamp this sign-in session as OTP-verified ----
+        // Custom claim otpAuthTime = this sign-in's auth_time. Firestore rules
+        // and the other API routes compare it to the token's auth_time, so a
+        // password-only sign-in (no code) never matches. Done BEFORE the code
+        // is cleared so that, if it fails, the person can simply retry.
+        try {
+            await auth.setCustomUserClaims(uid, { otpAuthTime: decodedToken.auth_time });
+        } catch (claimErr) {
+            console.error('Failed to set otpAuthTime claim:', claimErr);
+            res.status(500).json({ status: 'error', message: 'Server error, try again' });
+            return;
+        }
+
         // ---- Success: clear the code and the attempt counter ----
         await otpRef.update({
             otp_code: FieldValue.delete(),

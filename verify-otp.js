@@ -109,6 +109,7 @@ otpForm.addEventListener('submit', async (e) => {
         const data = await res.json();
 
         if (data.status === 'success') {
+            await user.getIdToken(true); // refresh the token so it carries the new otpAuthTime claim
             switch (data.role) {
                 case 'admin':
                     window.location.href = "admin-dashboard.html";

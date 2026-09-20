@@ -44,13 +44,16 @@ async function sendMessage() {
   const typingEl = addMessage('Ollie is typing...', 'typing');
 
   try {
+    // Send the Firebase ID token so the server can verify who is asking.
+    // (The server ignores any userId in the body.)
+    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
     const res = await fetch(CHATBOT_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: text,
-        userId: currentUserUid || null
-      })
+      headers: {
+        'Content-Type': 'application/json',
+        ...(idToken ? { 'Authorization': 'Bearer ' + idToken } : {})
+      },
+      body: JSON.stringify({ message: text })
     });
     const data = await res.json();
 

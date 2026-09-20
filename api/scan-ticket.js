@@ -155,6 +155,15 @@ module.exports = async (req, res) => {
 
     const staffId = decodedToken.uid;
 
+    // ---- OTP-SESSION CHECK ----
+    // verify-otp.js stamps a custom claim (otpAuthTime) that equals this
+    // sign-in's auth_time once the 6-digit code is entered. A password-only
+    // sign-in has no matching claim, so it is refused here.
+    if (decodedToken.otpAuthTime == null || decodedToken.otpAuthTime !== decodedToken.auth_time) {
+        res.status(403).json({ status: 'error', message: 'Please complete the verification code step first.' });
+        return;
+    }
+
     // ---- 2. Confirm this uid has the 'staff' role in Firestore ----
     const userSnap = await db.collection('users').doc(staffId).get();
     if (!userSnap.exists || userSnap.data().role !== 'staff') {

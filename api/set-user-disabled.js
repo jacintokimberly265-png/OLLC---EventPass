@@ -33,6 +33,10 @@ module.exports = async (req, res) => {
     try {
       const decoded = await auth.verifyIdToken(idToken);
       callerUid = decoded.uid;
+      // The 6-digit code must have been completed for THIS sign-in session.
+      if (decoded.otpAuthTime == null || decoded.otpAuthTime !== decoded.auth_time) {
+        return res.status(403).json({ error: "Verification code step not completed" });
+      }
     } catch (err) {
       return res.status(401).json({ error: "Invalid or expired token" });
     }

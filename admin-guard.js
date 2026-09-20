@@ -67,6 +67,16 @@ export function protectAdminPage(onReady) {
             return;
         }
 
+        // Require the 6-digit code for THIS sign-in session. verify-otp.js
+        // (server) stamps the otpAuthTime claim, and the client refreshes
+        // its token after verifying so the claim is present here.
+        const tokenResult = await user.getIdTokenResult();
+        const claims = tokenResult.claims;
+        if (claims.otpAuthTime == null || claims.otpAuthTime !== claims.auth_time) {
+            window.location.href = "verify-otp.html";
+            return;
+        }
+
         const userData = userDocSnap.data();
         const displayName = user.email;
 

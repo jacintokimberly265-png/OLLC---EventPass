@@ -8,8 +8,8 @@ const errorEl = document.getElementById('signupError');
 // Composes the display/attendance-record name, e.g. "Kimberly E. Jacinto".
 // Middle name is optional — if omitted, no initial is inserted.
 function buildFullName(firstName, middleName, surname) {
-  const middleInitial = middleName ? `${middleName.charAt(0).toUpperCase()}. ` : '';
-  return `${firstName} ${middleInitial}${surname}`.replace(/\s+/g, ' ').trim();
+  // Full middle name (not just an initial), e.g. "Kimberly Eringe Jacinto".
+  return [firstName, middleName, surname].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 // If #signupCourse is a free-text input (not a <select>), force it

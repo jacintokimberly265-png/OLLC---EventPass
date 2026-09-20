@@ -38,6 +38,12 @@ export async function verifyAdmin(req) {
     return { ok: false, status: 401, error: "Invalid auth token" };
   }
 
+  // The 6-digit code must have been completed for THIS sign-in session
+  // (custom claim stamped by verify-otp.js).
+  if (decoded.otpAuthTime == null || decoded.otpAuthTime !== decoded.auth_time) {
+    return { ok: false, status: 403, error: "Verification code step not completed" };
+  }
+
   const userDoc = await db.collection("users").doc(decoded.uid).get();
   const role = userDoc.exists ? userDoc.data().role : null;
 

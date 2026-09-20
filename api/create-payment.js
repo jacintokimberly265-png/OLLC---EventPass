@@ -112,6 +112,22 @@ module.exports = async (req, res) => {
             return;
         }
 
+        // ---- 2b. Event must be open for sale (draft events are publicly
+        // readable, so knowing an eventId must not be enough to buy one) ----
+        if (!['upcoming', 'ongoing', 'active'].includes(eventData.status)) {
+            res.status(400).json({ status: 'error', message: 'This event is not open for ticket sales' });
+            return;
+        }
+        const endTs = eventData.eventEndDate && eventData.eventEndDate.toDate ? eventData.eventEndDate.toDate() : null;
+        if (endTs && endTs <= new Date()) {
+            res.status(400).json({ status: 'error', message: 'This event has already ended' });
+            return;
+        }
+        if ((eventData.capacity || 0) > 0 && (eventData.registeredCount || 0) >= eventData.capacity) {
+            res.status(409).json({ status: 'error', message: 'This event is sold out' });
+            return;
+        }
+
         // ---- 3. Prevent duplicate purchase (1 ticket per user per event) ----
         // Ticket doc IDs are random ticketCodes, not {uid}_{eventId}, so this
         // has to be a query on the `uid` field rather than a direct doc get.
