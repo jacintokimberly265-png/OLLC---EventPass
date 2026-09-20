@@ -189,13 +189,39 @@ function onScanSuccess(decodedText) {
             const scannedAtNow = new Date().toLocaleTimeString();
 
             if (data.status === "success") {
-                renderReceipt("success", "✅", "Admitted", [
-                    data.attendee_name,
-                    data.event_name,
-                    data.venue,
-                    `Ticket ${ticketCode}`,
-                    `Scanned at ${scannedAtNow}`,
-                ]);
+                // scan-ticket.js returns status:"success" for THREE distinct
+                // outcomes on a tracked event (admit / leave / return) — all
+                // used to render as the same green "Admitted" receipt, which
+                // let a student LEAVING flash the identical "✅ Admitted"
+                // staff see for someone walking in. Branch on the server's
+                // message text (it's sent specifically to be matched on,
+                // same pattern as the "Ticket already scanned" check below)
+                // so leaving/returning get their own distinct look.
+                if (data.message === "Time out recorded") {
+                    renderReceipt("warning", "🚪", "Checked Out", [
+                        data.attendee_name,
+                        data.event_name,
+                        data.venue,
+                        `Ticket ${ticketCode}`,
+                        `Left at ${scannedAtNow}`,
+                    ]);
+                } else if (data.message === "Welcome back — time in recorded") {
+                    renderReceipt("success", "🔄", "Welcome Back", [
+                        data.attendee_name,
+                        data.event_name,
+                        data.venue,
+                        `Ticket ${ticketCode}`,
+                        `Re-entered at ${scannedAtNow}`,
+                    ]);
+                } else {
+                    renderReceipt("success", "✅", "Admitted", [
+                        data.attendee_name,
+                        data.event_name,
+                        data.venue,
+                        `Ticket ${ticketCode}`,
+                        `Scanned at ${scannedAtNow}`,
+                    ]);
+                }
             } else if (data.message === "Ticket already scanned") {
                 // Full receipt here too — name/event/venue, same shape as a
                 // fresh admission — not just the bare ticket code, so staff

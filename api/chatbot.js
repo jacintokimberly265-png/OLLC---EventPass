@@ -111,20 +111,46 @@ async function getUserProfile(uid) {
 }
 
 // Public data — events collection allows public read per firestore.rules —
-// so this is fetched regardless of login state. Matches
-// loadTotalEventsCount() in user-dashboard.js (upcoming/ongoing only),
-// but now split by status too so Ollie can answer "how many ongoing"
-// and "how many upcoming" separately, not just the combined total.
+// so this is fetched regardless of login state.
+//
+// IMPORTANT: Firestore's stored `status` field is NOT the source of
+// truth for "ongoing" vs "upcoming" — home-events.js (landing page)
+// computes a displayed status dynamically: an event stays stored as
+// "upcoming" until an admin manually closes it, but is SHOWN as
+// "ongoing" once its eventDate has arrived. If we count by raw stored
+// status here, Ollie disagrees with what the page visibly shows (e.g.
+// says "0 ongoing" for events the page badges as ONGOING). This
+// mirrors displayStatus()/hasEnded() from home-events.js exactly so
+// Ollie's numbers always match what's on screen.
+function computeDisplayStatus(e) {
+    if (e.status === 'ongoing' || e.status === 'active') return 'ongoing';
+    if (!e.eventDate) return 'upcoming';
+    const startDate = e.eventDate?.toDate ? e.eventDate.toDate() : new Date(e.eventDate);
+    return !isNaN(startDate) && new Date() >= startDate ? 'ongoing' : 'upcoming';
+}
+
+function computeHasEnded(e) {
+    if (!e.eventEndDate) return false;
+    const endDate = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : new Date(e.eventEndDate);
+    return !isNaN(endDate) && new Date() >= endDate;
+}
+
 async function getEventStatusCounts() {
-    const [ongoingSnap, upcomingSnap] = await Promise.all([
-        db.collection('events').where('status', '==', 'ongoing').get(),
-        db.collection('events').where('status', '==', 'upcoming').get(),
-    ]);
-    return {
-        ongoing: ongoingSnap.size,
-        upcoming: upcomingSnap.size,
-        total: ongoingSnap.size + upcomingSnap.size,
-    };
+    const snap = await db
+        .collection('events')
+        .where('status', 'in', ['upcoming', 'ongoing', 'active'])
+        .get();
+
+    let ongoing = 0;
+    let upcoming = 0;
+    snap.forEach((doc) => {
+        const e = doc.data();
+        if (computeHasEnded(e)) return; // ended events don't count as either
+        if (computeDisplayStatus(e) === 'ongoing') ongoing++;
+        else upcoming++;
+    });
+
+    return { ongoing, upcoming, total: ongoing + upcoming };
 }
 
 // Personal data — only ever called when userId is present. Matches
@@ -201,15 +227,15 @@ async function getUserTickets(uid) {
 // manually-added test events) — same fix as search-events.js.
 //
 // Also includes price, matching event-details.js's priceDisplay logic
-// exactly, and no longer returns a separate totalCount — the one
-// authoritative event-total number is getTotalEventsCount() above,
+// exactly, and no longer returns a separate totalCount — the
+// authoritative event counts come from getEventStatusCounts() above,
 // already in context by the time this runs.
 async function getRelevantEvents(keyword) {
     // Only events students can actually see. Draft/closed events must never
     // be revealed to guests through the chatbot.
     const snapshot = await db
         .collection('events')
-        .where('status', 'in', ['upcoming', 'ongoing'])
+        .where('status', 'in', ['upcoming', 'ongoing', 'active'])
         .limit(50)
         .get();
 
@@ -222,11 +248,18 @@ async function getRelevantEvents(keyword) {
             venue: e.venue || '',
             // FIXED: Firestore field is "eventDate", not "event_date".
             date: e.eventDate || null,
-            status: e.status || '',
+            ended: computeHasEnded(e),
+            // Computed the same way as home-events.js's displayStatus(), not
+            // the raw stored field — so Ollie never says "upcoming" about an
+            // event the page already badges as "Ongoing".
+            status: computeDisplayStatus(e),
             price: hasPrice ? `₱${Number(e.price).toFixed(2)}` : 'Free',
             _createdAt: e.createdAt ? e.createdAt.toMillis() : 0,
         };
     });
+
+    events = events.filter((e) => !e.ended);
+    events.forEach((e) => delete e.ended);
 
     events.sort((a, b) => b._createdAt - a._createdAt);
     events.forEach((e) => delete e._createdAt);
