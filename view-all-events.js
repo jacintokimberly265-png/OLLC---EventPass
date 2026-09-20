@@ -45,7 +45,9 @@ async function loadEvents() {
             }
             const startDate = e.eventDate?.toDate ? e.eventDate.toDate() : null;
             const endDate = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : null;
-            const hasEnded = endDate && endDate <= new Date();
+            const now = new Date();
+            const hasEnded = endDate && endDate <= now;
+            const hasStarted = startDate && startDate <= now;
 
             // Close published events automatically after their configured
             // end time. The display status is updated immediately, while
@@ -53,6 +55,19 @@ async function loadEvents() {
             if (hasEnded && ['upcoming', 'ongoing', 'active'].includes(e.status)) {
                 updateDoc(doc(db, 'events', docSnap.id), { status: 'closed' })
                     .catch(err => console.error(`Failed to auto-close event ${docSnap.id}:`, err));
+            }
+            // Promote published events from "upcoming" to "ongoing" once
+            // their start time arrives. Without this, the stored status
+            // field stayed "upcoming" forever after the start date passed
+            // — computeDisplayStatus() below (and home-events.js on the
+            // public homepage) already compute the correct display status
+            // live, but anything trusting the raw Firestore field directly
+            // (e.g. the Ollie chatbot's event-count queries) kept seeing
+            // "upcoming" and undercounted "ongoing". This closes that gap
+            // the same way the auto-close write above does.
+            else if (hasStarted && !hasEnded && e.status === 'upcoming') {
+                updateDoc(doc(db, 'events', docSnap.id), { status: 'ongoing' })
+                    .catch(err => console.error(`Failed to promote event ${docSnap.id} to ongoing:`, err));
             }
 
             allEvents.push({
