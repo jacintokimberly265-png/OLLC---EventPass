@@ -1653,7 +1653,7 @@ a.profile__stat:hover {
 .info-row::after, 
 .account-row:not(:has(.toggle)):not(:has(button))::after {
   content: "\f105"; 
-  font-family: "Font Awesome 6 Free";
+  font-family: "Font Awesome 7 Free";
   font-weight: 900;
   color: var(--text-faint, #93a0c2);
   font-size: 14px;
