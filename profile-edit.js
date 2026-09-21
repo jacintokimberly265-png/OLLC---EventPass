@@ -32,7 +32,6 @@ const locationInput = document.getElementById('locationInput');
 const courseInput = document.getElementById('courseInput');
 const yearLevelInput = document.getElementById('yearLevelInput');
 const sectionInput = document.getElementById('sectionInput');
-const twoFactorInput = document.getElementById('twoFactorInput');
 const emailNotifInput = document.getElementById('emailNotifInput');
 const profileForm = document.getElementById('profileForm');
 const flashSuccess = document.getElementById('flashSuccess');
@@ -110,7 +109,6 @@ async function loadProfile() {
     courseInput.value = (currentUserData.course || '').toUpperCase();
     yearLevelInput.value = currentUserData.yearLevel ? String(currentUserData.yearLevel) : '1';
     sectionInput.value = currentUserData.section || 'A';
-    twoFactorInput.checked = currentUserData.two_factor !== false;
     emailNotifInput.checked = currentUserData.email_notifications !== false;
 }
 
@@ -232,7 +230,6 @@ profileForm.addEventListener('submit', async (e) => {
     const course = courseInput.value.trim().toUpperCase();
     const yearLevel = Number(yearLevelInput.value);
     const section = sectionInput.value;
-    const twoFactor = twoFactorInput.checked;
     const emailNotifications = emailNotifInput.checked;
 
     if (!firstName || !surname || !email) {
@@ -252,7 +249,6 @@ profileForm.addEventListener('submit', async (e) => {
         await setDoc(doc(db, "users", currentUser.uid), {
             name, firstName, middleName, surname, email, phone, location,
             course, yearLevel, section,
-            two_factor: twoFactor,
             email_notifications: emailNotifications
         }, { merge: true });
 
@@ -260,7 +256,7 @@ profileForm.addEventListener('submit', async (e) => {
         // If you need the sign-in email itself to change, that requires
         // Firebase Auth's updateEmail() with a recent login/reauth step.
 
-        currentUserData = { ...currentUserData, name, firstName, middleName, surname, email, phone, location, course, yearLevel, section, two_factor: twoFactor, email_notifications: emailNotifications };
+        currentUserData = { ...currentUserData, name, firstName, middleName, surname, email, phone, location, course, yearLevel, section, email_notifications: emailNotifications };
         profileNameHeading.textContent = name;
         profileEmailText.textContent = email;
 

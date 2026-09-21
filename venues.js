@@ -11,9 +11,11 @@ import {
     getDocs,
     addDoc,
     updateDoc,
+    deleteDoc,
     doc,
     serverTimestamp
 } from "./firebase-config.js";
+import { showConfirmModal, showAlertModal } from "./admin-confirm-modal.js";
 
 const searchInput = document.getElementById('venueSearch');
 const tagFilter = document.querySelector('.tag-filter');
@@ -238,6 +240,7 @@ function renderVenues() {
                 <div class="venue-actions">
                     <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
                     <button class="btn" data-action="view"><i class="fa-solid fa-eye"></i> View</button>
+                    <button class="btn" data-action="delete" title="Delete venue"><i class="fa-solid fa-trash"></i> Delete</button>
                 </div>
             </div>
         </div>
@@ -266,7 +269,41 @@ function renderVenues() {
             const venue = allVenues.find(v => v.id === id);
             if (venue) openVenueViewModal(venue);
         });
+
+        card.querySelector('[data-action="delete"]')?.addEventListener('click', async () => {
+            const venue = allVenues.find(v => v.id === id);
+            if (venue) await deleteVenue(venue);
+        });
     });
+}
+
+// Deleting a venue is blocked while ANY event still uses it. Events store the
+// venue by name, so removing a venue that has events would leave them pointing
+// at a venue that no longer exists (and break its Events Hosted / Occupied
+// tracking). To retire a venue that has history, set it to Maintenance instead.
+async function deleteVenue(venue) {
+    if (venue.eventsHosted > 0) {
+        const n = venue.eventsHosted;
+        await showAlertModal(
+            `"${venue.name}" is used by ${n} event${n === 1 ? '' : 's'}, so it can't be deleted. ` +
+            `To stop using this venue, edit it and set its status to Maintenance.`
+        );
+        return;
+    }
+
+    const confirmed = await showConfirmModal(
+        `Delete "${venue.name}"? This can't be undone.`,
+        { confirmLabel: 'Delete' }
+    );
+    if (!confirmed) return;
+
+    try {
+        await deleteDoc(doc(db, 'venues', venue.id));
+        await loadVenues();
+    } catch (err) {
+        console.error('Failed to delete venue:', err);
+        await showAlertModal("Couldn't delete this venue — please try again.");
+    }
 }
 
 // Reads a File into a base64 data URI, e.g. "data:image/png;base64,..."

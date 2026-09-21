@@ -11,7 +11,11 @@ import {
   where,
   limit,
   getDocs,
+  doc,
+  deleteDoc,
+  getCountFromServer,
 } from "./firebase-config.js";
+import { showConfirmModal, showAlertModal } from "./admin-confirm-modal.js";
 import { resultMeta, resolveAttendeeNames, getCachedAttendeeName } from "./scan-log-helpers.js";
 
 protectAdminPage((userData, uid) => {
@@ -165,11 +169,40 @@ function renderEventsTable() {
       });
     }
     if (deleteBtn) {
-      deleteBtn.addEventListener("click", () => {
-        alert("Deleting events isn't available from this table yet.");
-      });
+      deleteBtn.addEventListener("click", () => deleteEventFromTable(event));
     }
   });
+}
+
+// Deletes an event from the dashboard table. Blocked while the event still has
+// active tickets (issued or checked in): deleting it would leave paid tickets
+// pointing at an event that no longer exists, and would NOT refund anyone.
+// Tickets that were refunded/cancelled (void) don't count. The table updates
+// on its own because it is driven by a live Firestore listener.
+async function deleteEventFromTable(event) {
+  const name = event.name || "this event";
+  try {
+    const countSnap = await getCountFromServer(
+      query(collection(db, "events", event.id, "tickets"), where("status", "in", ["issued", "used"]))
+    );
+    const activeTickets = countSnap.data().count;
+
+    if (activeTickets > 0) {
+      await showAlertModal(
+        `"${name}" has ${activeTickets} active ticket${activeTickets === 1 ? "" : "s"}, so it can't be deleted. ` +
+        `Tickets that were already issued must be refunded or cancelled first.`
+      );
+      return;
+    }
+
+    const confirmed = await showConfirmModal(`Delete "${name}"? This can't be undone.`, { confirmLabel: "Delete" });
+    if (!confirmed) return;
+
+    await deleteDoc(doc(db, "events", event.id));
+  } catch (err) {
+    console.error("Failed to delete event:", err);
+    await showAlertModal("Couldn't delete this event — please try again.");
+  }
 }
 
 function eventRowHtml(event) {
