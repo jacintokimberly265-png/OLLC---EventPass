@@ -5,8 +5,20 @@ import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs
 const form = document.getElementById('signupForm');
 const errorEl = document.getElementById('signupError');
 
-// Composes the display/attendance-record name, e.g. "Kimberly E. Jacinto".
-// Middle name is optional — if omitted, no initial is inserted.
+// Accepts only same-site pages for the ?redirect= parameter (no external
+// URLs, no "javascript:" links) and returns them in the relative form
+// verify-otp.js expects, e.g. "/event-details.html?id=abc" -> "event-details.html?id=abc".
+// Returns null when the value is missing or not safe.
+function cleanRedirect(raw) {
+  if (!raw) return null;
+  if (raw.startsWith('//') || raw.includes('\\') || raw.includes('://')) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null; // any "scheme:" such as javascript:
+  const relative = raw.replace(/^\//, '');
+  return relative || null;
+}
+
+// Composes the display/attendance-record name, e.g. "Kimberly Eringe Jacinto".
+// Middle name is optional — if omitted, it is simply left out.
 function buildFullName(firstName, middleName, surname) {
   // Full middle name (not just an initial), e.g. "Kimberly Eringe Jacinto".
   return [firstName, middleName, surname].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
@@ -34,7 +46,7 @@ if (!form) {
     const firstName = document.getElementById('signupFirstName').value.trim();
     const middleName = document.getElementById('signupMiddleName').value.trim();
     const surname = document.getElementById('signupSurname').value.trim();
-    const email = document.getElementById('signupEmail').value.trim();
+    const email = document.getElementById('signupEmail').value.trim().toLowerCase();
     const password = document.getElementById('signupPassword').value;
     const confirmPassword = document.getElementById('signupConfirmPassword').value;
     // Course must always be stored uppercase (e.g. "BSIT") — this is what
@@ -107,16 +119,17 @@ if (!form) {
         createdAt: serverTimestamp()
       });
 
-      // FIXED: this used to always send to "user-dashboard.html"
-      // regardless of how the person got here. Signup intentionally
-      // skips OTP (only login requires it) — that part is unchanged.
-      // The only fix here: if this page was opened with a ?redirect=
-      // param (e.g. a guest sent here from event-details.js after
-      // trying to buy a ticket while signed out), send them back to
-      // that exact page instead of always landing on the dashboard.
+      // New students verify their email right after signing up: the code
+      // page emails a 6-digit code to the address they registered with, which
+      // proves the address is real and belongs to them. If signup was opened
+      // with a ?redirect= (e.g. a guest sent here from event-details.js while
+      // trying to buy a ticket), it is carried through so they land back on
+      // that page after verifying.
       const params = new URLSearchParams(window.location.search);
-      const redirect = params.get('redirect');
-      window.location.href = redirect || "user-dashboard.html";
+      const redirect = cleanRedirect(params.get('redirect'));
+      window.location.href = redirect
+        ? `verify-otp.html?redirect=${encodeURIComponent(redirect)}`
+        : "verify-otp.html";
     } catch (error) {
       console.error("Signup error code:", error.code, error.message);
 

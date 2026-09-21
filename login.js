@@ -8,6 +8,17 @@ function showError(message) {
   errorEl.style.display = 'block';
 }
 
+// Accepts only same-site pages for the redirect parameter (no external URLs,
+// no "javascript:" links) and returns them in the relative form verify-otp.js
+// expects, e.g. "/event-details.html?id=abc" -> "event-details.html?id=abc".
+function cleanRedirect(raw) {
+  if (!raw) return null;
+  if (raw.startsWith('//') || raw.includes('\\') || raw.includes('://')) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return null; // any "scheme:" such as javascript:
+  const relative = raw.replace(/^\//, '');
+  return relative || null;
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   errorEl.style.display = 'none';
@@ -57,7 +68,8 @@ form.addEventListener('submit', async (e) => {
     // OTP verification. If there's no redirect param (the normal
     // top-level login flow), this is a no-op and behavior is unchanged.
     const params = new URLSearchParams(window.location.search);
-    const redirect = params.get('redirect');
+    // payment-success.js and ticket-details.js send ?next=..., other pages send ?redirect=...
+    const redirect = cleanRedirect(params.get('redirect') || params.get('next'));
     window.location.href = redirect
       ? `verify-otp.html?redirect=${encodeURIComponent(redirect)}`
       : "verify-otp.html";

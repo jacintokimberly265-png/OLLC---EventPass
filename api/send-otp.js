@@ -103,7 +103,11 @@ module.exports = async (req, res) => {
             return;
         }
 
-        const email = userData.email || decodedToken.email;
+        // SECURITY: send the code to the email on the verified Firebase login
+        // (from the signed ID token), NOT to users/{uid}.email. That field is
+        // editable by the user, so someone who only knows a password could
+        // change it to their own address and receive the code themselves.
+        const email = decodedToken.email || userData.email;
 
         if (!email) {
             res.status(400).json({ status: 'error', message: 'No email on file' });
