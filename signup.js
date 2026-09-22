@@ -119,17 +119,14 @@ if (!form) {
         createdAt: serverTimestamp()
       });
 
-      // New students verify their email right after signing up: the code
-      // page emails a 6-digit code to the address they registered with, which
-      // proves the address is real and belongs to them. If signup was opened
-      // with a ?redirect= (e.g. a guest sent here from event-details.js while
-      // trying to buy a ticket), it is carried through so they land back on
-      // that page after verifying.
+      // Signup intentionally skips the OTP code step — only login requires
+      // it. If this page was opened with a ?redirect= (e.g. a guest sent
+      // here from event-details.js after trying to buy a ticket while
+      // signed out), send them back to that exact page instead of always
+      // landing on the dashboard.
       const params = new URLSearchParams(window.location.search);
       const redirect = cleanRedirect(params.get('redirect'));
-      window.location.href = redirect
-        ? `verify-otp.html?redirect=${encodeURIComponent(redirect)}`
-        : "verify-otp.html";
+      window.location.href = redirect || "user-dashboard.html";
     } catch (error) {
       console.error("Signup error code:", error.code, error.message);
 
