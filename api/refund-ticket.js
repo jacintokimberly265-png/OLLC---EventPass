@@ -104,6 +104,52 @@ function paymongoAuthHeader() {
     return `Basic ${encoded}`;
 }
 
+// Turns PayMongo's raw refund error codes/details into a message that
+// makes sense to whoever is looking at it (admin or student), instead of
+// surfacing PayMongo's internal wording directly. See PayMongo's Refund
+// errors reference for the full code list this maps from.
+function friendlyRefundErrorMessage(refundData) {
+    const err = refundData?.errors?.[0];
+    const code = err?.code;
+    const detail = err?.detail || '';
+
+    // "parameter_above_maximum" covers a few distinct PayMongo messages,
+    // including "Amount is greater than the remaining refundable value" —
+    // which almost always means this payment was already refunded (in
+    // full or in part) on PayMongo's side, but that never made it back
+    // into Firestore (e.g. the confirming webhook failed or was
+    // misconfigured). Firestore then still shows the ticket as pending,
+    // so approving it again re-attempts a refund that's no longer valid.
+    if (code === 'parameter_above_maximum' || /remaining refundable value/i.test(detail)) {
+        return 'This payment may already be refunded on PayMongo\u2019s side. Check the Payments tab in the PayMongo dashboard before retrying \u2014 if it\u2019s already refunded there, this ticket just needs to be marked Void manually.';
+    }
+    if (code === 'resource_not_found') {
+        return 'The original payment record could not be found on PayMongo. It may have been made with a different mode (test vs live) than the one currently configured.';
+    }
+    if (code === 'livemode_mismatched') {
+        return 'This payment was made in a different mode (test vs live) than the one PayMongo is currently using. Switch to the matching mode and try again.';
+    }
+    if (code === 'resource_pending_state' || code === 'resource_processing_state') {
+        return 'A refund for this payment is already being processed by PayMongo. Please wait a few minutes and check again before retrying.';
+    }
+    if (code === 'resource_failed_state') {
+        return 'This payment was never confirmed as paid on PayMongo, so it can\u2019t be refunded.';
+    }
+    if (code === 'resource_disputed_state') {
+        return 'This payment has an active dispute on PayMongo and can\u2019t be refunded here \u2014 check PayMongo\u2019s dashboard directly.';
+    }
+    if (code === 'allowed_date_exceeded') {
+        return 'Too much time has passed since this payment \u2014 it\u2019s outside PayMongo\u2019s refund window for this payment method.';
+    }
+    if (code === 'available_balance_insufficient') {
+        return 'Your PayMongo balance is too low to cover this refund right now. It should still go through once your balance is replenished.';
+    }
+
+    // Fall back to PayMongo's own detail text if we don't recognize the
+    // code, rather than a generic message that hides useful information.
+    return detail || 'Could not process the refund. Please try again.';
+}
+
 async function callPaymongoRefund(paymentId, amountPesos) {
     const amountInCentavos = Math.round(amountPesos * 100);
     const refundRes = await fetch('https://api.paymongo.com/v1/refunds', {
@@ -279,10 +325,9 @@ module.exports = async (req, res) => {
                     refundApprovedAt: FieldValue.delete(),
                     refundApprovedBy: FieldValue.delete(),
                 });
-                const paymongoMessage = refundData?.errors?.[0]?.detail;
                 res.status(502).json({
                     status: 'error',
-                    message: paymongoMessage || 'Could not process the refund. Please try again.',
+                    message: friendlyRefundErrorMessage(refundData),
                 });
                 return;
             }
@@ -369,10 +414,9 @@ module.exports = async (req, res) => {
             // 2 minutes over a refund that never actually started.
             await ticketRef.update({ refundRequestedAt: FieldValue.delete() });
 
-            const paymongoMessage = refundData?.errors?.[0]?.detail;
             res.status(502).json({
                 status: 'error',
-                message: paymongoMessage || 'Could not process the refund. Please try again or contact support.',
+                message: friendlyRefundErrorMessage(refundData),
             });
             return;
         }

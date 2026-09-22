@@ -117,6 +117,16 @@ onAuthStateChanged(auth, (user) => {
 
 // ==================== TICKET IMAGE: BUILD, AUTO-DOWNLOAD, SHARE FALLBACK ====================
 
+// iOS/iPadOS Safari doesn't reliably honor the <a download> attribute —
+// instead of saving the file, it often just navigates to the blob URL.
+// Since prepareAndSaveTicket() runs automatically (no user click), that
+// would silently replace this whole payment-success page with a raw PNG
+// right after a successful payment. So the automatic download is skipped
+// on iOS; the visible "Save Ticket to Device" button below still lets
+// the user save it manually via the Share Sheet (navigator.share),
+// which iOS handles correctly.
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+
 async function prepareAndSaveTicket(data) {
   try {
     const canvas = await buildTicketCanvas(data);
@@ -125,7 +135,9 @@ async function prepareAndSaveTicket(data) {
 
     pendingTicketFile = { blob, filename };
 
-    triggerAnchorDownload(blob, filename);
+    if (!isIOS) {
+      triggerAnchorDownload(blob, filename);
+    }
 
     if (saveTicketBtn) {
       saveTicketBtn.style.display = 'inline-flex';

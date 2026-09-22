@@ -25,7 +25,12 @@ protectAdminPage((userData, uid) => {
 const STATUS_META = {
   issued: { label: "Valid", filterKey: "valid" },
   used: { label: "Checked In", filterKey: "used" },
-  void: { label: "Voided", filterKey: "void" },
+  // filterKey must match the Voided pill's data-status="voided" in
+  // tickets.html — it was "void" here, which never matched the pill's
+  // "voided", so clicking the Voided tab always showed zero rows even
+  // though the stat card counted them correctly (updateStats() counts
+  // by raw t.status, not filterKey, so it wasn't affected by this).
+  void: { label: "Voided", filterKey: "voided" },
 };
 
 let allTickets = [];
