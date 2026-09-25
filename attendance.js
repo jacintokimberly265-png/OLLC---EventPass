@@ -463,7 +463,56 @@ function closeHistoryModal() {
   if (overlay) overlay.style.display = "none";
 }
 
-function openHistoryModal(t) {
+// Bumped on every open; lets an in-flight staff-name fetch (see below)
+// detect it's been superseded by a newer openHistoryModal() call and bail
+// out instead of overwriting the modal with the wrong ticket's history.
+let historyModalRequestId = 0;
+
+// scanHistory entries only store the staff member's uid (`by`), not their
+// name — resolved here via the same users/{uid} doc enrichWithProfiles()
+// already reads for attendee profiles, and cached in the same `userCache`
+// map (same collection, so no reason to keep a second cache). Only the
+// uids missing from the cache are actually fetched.
+async function resolveStaffNames(uids) {
+  const missing = uids.filter((uid) => !userCache.has(uid));
+  await Promise.all(
+    missing.map(async (uid) => {
+      try {
+        const snap = await getDoc(doc(db, "users", uid));
+        userCache.set(uid, snap.exists() ? snap.data() : null);
+      } catch (err) {
+        console.error("Failed to load staff profile for uid", uid, err);
+        userCache.set(uid, null);
+      }
+    })
+  );
+}
+
+function historyEntryHtml(entry, i) {
+  const isTimeIn = entry.type === "time_in";
+  const isClosed = entry.type === "event_closed";
+  const label = isClosed ? "Event Closed" : isTimeIn ? (i === 0 ? "Entered" : "Returned") : "Left";
+  const icon = isClosed ? "fa-door-closed" : isTimeIn ? "fa-right-to-bracket" : "fa-right-from-bracket";
+  const color = isClosed ? "#6b7189" : isTimeIn ? "#1e8449" : "#c0392b";
+  const time = entry.at?.toDate
+    ? entry.at.toDate().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    : "—";
+  const staffName = entry.by ? userCache.get(entry.by)?.name || "Unknown staff" : null;
+
+  return `
+    <div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f2f3f6;">
+      <span style="color:${color}; width:18px; text-align:center;"><i class="fa-solid ${icon}"></i></span>
+      <div style="flex:1;">
+        <div style="font-size:13px; font-weight:500;">${escapeHtml(label)}</div>
+        <div style="font-size:11.5px; color:#888;">${escapeHtml(time)}${staffName ? ` · by ${escapeHtml(staffName)}` : ""}</div>
+      </div>
+    </div>
+  `;
+}
+
+async function openHistoryModal(t) {
+  const requestId = ++historyModalRequestId;
+
   const overlay = ensureHistoryModal();
   const nameEl = document.getElementById("historyModalName");
   const subEl = document.getElementById("historyModalSub");
@@ -479,34 +528,29 @@ function openHistoryModal(t) {
     return at - bt; // oldest first, so the timeline reads top-to-bottom chronologically
   });
 
+  overlay.style.display = "flex";
+
   if (history.length === 0) {
     listEl.innerHTML = `<p style="text-align:center; color:#888; padding:24px 0;">No scan history recorded yet.</p>`;
-  } else {
-    listEl.innerHTML = history
-      .map((entry, i) => {
-        const isTimeIn = entry.type === "time_in";
-        const isClosed = entry.type === "event_closed";
-        const label = isClosed ? "Event Closed" : isTimeIn ? (i === 0 ? "Entered" : "Returned") : "Left";
-        const icon = isClosed ? "fa-door-closed" : isTimeIn ? "fa-right-to-bracket" : "fa-right-from-bracket";
-        const color = isClosed ? "#6b7189" : isTimeIn ? "#1e8449" : "#c0392b";
-        const time = entry.at?.toDate
-          ? entry.at.toDate().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-          : "—";
-
-        return `
-          <div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f2f3f6;">
-            <span style="color:${color}; width:18px; text-align:center;"><i class="fa-solid ${icon}"></i></span>
-            <div style="flex:1;">
-              <div style="font-size:13px; font-weight:500;">${escapeHtml(label)}</div>
-              <div style="font-size:11.5px; color:#888;">${escapeHtml(time)}</div>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
+    return;
   }
 
-  overlay.style.display = "flex";
+  // Names load in a beat after the modal opens (one Firestore round trip
+  // for any staff uid not already cached) — show the timeline immediately
+  // without the "by" line, then fill it in once resolved, rather than
+  // leaving the whole modal blank while waiting.
+  listEl.innerHTML = history.map((entry, i) => historyEntryHtml(entry, i)).join("");
+
+  const staffUids = [...new Set(history.map((entry) => entry.by).filter(Boolean))];
+  if (staffUids.length === 0) return;
+
+  await resolveStaffNames(staffUids);
+
+  // A different row's "View History" may have been clicked while this
+  // fetch was in flight — if so, this response is stale, don't render it.
+  if (requestId !== historyModalRequestId) return;
+
+  listEl.innerHTML = history.map((entry, i) => historyEntryHtml(entry, i)).join("");
 }
 
 // ---------------------------------------------------------------------------
