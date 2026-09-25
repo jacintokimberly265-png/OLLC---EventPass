@@ -44,21 +44,29 @@ protectAdminPage(async (userData, uid) => {
 //       below) rather than hardcoded exact strings. Once you confirm the
 //       real values, this can be tightened to exact matches.
 
+// Module-scoped (not local to initAnalytics) so wireExport(), called
+// once at page load, can still read the latest tickets/events at the
+// moment the Export button is actually clicked — same pattern
+// registrations.js uses with its module-scoped allTickets.
+let allTickets = [];
+let allEvents = [];
+
 async function initAnalytics() {
   const [ticketsSnap, eventsSnap] = await Promise.all([
     getDocs(collectionGroup(db, "tickets")),
     getDocs(collection(db, "events")),
   ]);
 
-  const tickets = ticketsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const events = eventsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  allTickets = ticketsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  allEvents = eventsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-  renderStats(tickets, events);
-  renderRegistrationsOverTime(tickets);
-  renderRevenueByEvent(tickets);
-  renderStatusBreakdown(tickets);
-  renderTopEvents(tickets);
-  renderVenueUtilization(events, tickets);
+  renderStats(allTickets, allEvents);
+  renderRegistrationsOverTime(allTickets);
+  renderRevenueByEvent(allTickets);
+  renderStatusBreakdown(allTickets);
+  renderTopEvents(allTickets);
+  renderVenueUtilization(allEvents, allTickets);
+  wireExport();
 }
 
 function peso(amount) {
@@ -510,6 +518,96 @@ function makeSingleBarValueLabelsPlugin(values) {
       ctx.restore();
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// EXPORT — one row per event (revenue, ticket counts, capacity/fill),
+// same window.exportFormalReport() call every other admin page uses
+// (see report-export.js). Unlike Registrations (one row per ticket),
+// this page's natural export unit is one row per EVENT, since that's
+// what every chart on this page is already aggregated by.
+// ---------------------------------------------------------------------------
+function wireExport() {
+  const btn = document.getElementById("export-btn");
+  if (!btn) return;
+
+  btn.addEventListener("click", () => {
+    if (allEvents.length === 0) {
+      alert("Nothing to export.");
+      return;
+    }
+
+    const ticketsByEventId = new Map();
+    allTickets.forEach((t) => {
+      const key = t.eventId || t.event_id;
+      if (!key) return;
+      if (!ticketsByEventId.has(key)) ticketsByEventId.set(key, []);
+      ticketsByEventId.get(key).push(t);
+    });
+
+    const statusCounts = { Issued: 0, Used: 0, Void: 0 };
+
+    const reportRows = allEvents.map((ev) => {
+      const evTickets = ticketsByEventId.get(ev.id) || [];
+      const nonVoided = evTickets.filter((t) => !isVoided(t.status));
+      const revenue = nonVoided.reduce((sum, t) => sum + getTicketAmount(t), 0);
+      const avgPrice = nonVoided.length ? revenue / nonVoided.length : 0;
+      const capacity = getEventCapacity(ev);
+
+      let issued = 0, used = 0, voidCount = 0;
+      evTickets.forEach((t) => {
+        if (isVoided(t.status)) voidCount++;
+        else if (isUsed(t.status)) used++;
+        else issued++;
+      });
+      statusCounts.Issued += issued;
+      statusCounts.Used += used;
+      statusCounts.Void += voidCount;
+
+      return {
+        event: ev.name || "Unknown event",
+        venue: ev.venue || "—",
+        ticketsIssued: evTickets.length,
+        revenue,
+        avgPrice,
+        capacity: capacity != null ? capacity : "—",
+        percentFilled: capacity ? `${Math.min(100, Math.round((evTickets.length / capacity) * 100))}%` : "—",
+      };
+    });
+
+    const chartEntries = Object.entries(statusCounts).filter(([, count]) => count > 0);
+
+    window.exportFormalReport({
+      filename: `event-analytics-${new Date().toISOString().slice(0, 10)}`,
+      title: "Event Analytics Report",
+      subtitle: "OLLC EventPass — Admin",
+      summary: [
+        { label: "TOTAL REVENUE", value: document.getElementById("statRevenue")?.textContent || "—" },
+        { label: "TICKETS ISSUED", value: document.getElementById("statTicketsIssued")?.textContent || "—" },
+        { label: "AVG. TICKET PRICE", value: document.getElementById("statAvgPrice")?.textContent || "—" },
+        { label: "ACTIVE EVENTS", value: document.getElementById("statActiveEvents")?.textContent || "—" },
+      ],
+      chart: chartEntries.length
+        ? {
+            type: "pie",
+            title: "Tickets by Status",
+            labels: chartEntries.map(([label]) => label),
+            data: chartEntries.map(([, count]) => count),
+            colors: ["#8b3fd1", "#b8860b", "#c0392b"],
+          }
+        : null,
+      columns: [
+        { header: "Event", key: "event", width: 24 },
+        { header: "Venue", key: "venue", width: 18 },
+        { header: "Tickets Issued", key: "ticketsIssued", width: 14, format: "number" },
+        { header: "Revenue", key: "revenue", width: 16, format: "currency" },
+        { header: "Avg. Price", key: "avgPrice", width: 14, format: "currency" },
+        { header: "Capacity", key: "capacity", width: 12 },
+        { header: "% Filled", key: "percentFilled", width: 12 },
+      ],
+      rows: reportRows,
+    });
+  });
 }
 
 function renderVenueUtilization(events, tickets) {

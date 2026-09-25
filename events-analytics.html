@@ -161,6 +161,9 @@
         <div class="topbar__sub">Revenue, attendance, and trends across every event.</div>
       </div>
       <div class="topbar__actions">
+       <button class="btn btn--primary" id="export-btn">
+         <i class="fa-solid fa-file-export"></i> Export Report
+       </button>
        <div class="topbar__notif-wrap">
   <button class="icon-btn" id="notificationsBtn" title="Notifications">
     <i class="fa-regular fa-bell"></i>
@@ -287,6 +290,9 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="report-export.js"></script>
 <script type="module" src="events-analytics.js"></script>
 
 </body>
