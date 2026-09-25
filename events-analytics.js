@@ -577,6 +577,16 @@ function wireExport() {
 
     const chartEntries = Object.entries(statusCounts).filter(([, count]) => count > 0);
 
+    // Revenue by Event — the chart that actually matches this report's own
+    // table (Event/Venue/Revenue/etc.), mirroring the on-page "Revenue by
+    // Event" panel (horizontal bar, same blue). Capped to the top 10 by
+    // revenue so the embedded image stays legible with many events instead
+    // of squeezing dozens of thin bars into a fixed-height image.
+    const revenueChartRows = reportRows
+      .filter((r) => r.revenue > 0)
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 10);
+
     window.exportFormalReport({
       filename: `event-analytics-${new Date().toISOString().slice(0, 10)}`,
       title: "Event Analytics Report",
@@ -587,15 +597,27 @@ function wireExport() {
         { label: "AVG. TICKET PRICE", value: document.getElementById("statAvgPrice")?.textContent || "—" },
         { label: "ACTIVE EVENTS", value: document.getElementById("statActiveEvents")?.textContent || "—" },
       ],
-      chart: chartEntries.length
-        ? {
-            type: "pie",
-            title: "Tickets by Status",
-            labels: chartEntries.map(([label]) => label),
-            data: chartEntries.map(([, count]) => count),
-            colors: ["#8b3fd1", "#b8860b", "#c0392b"],
-          }
-        : null,
+      charts: [
+        revenueChartRows.length
+          ? {
+              type: "bar",
+              horizontal: true,
+              title: "Revenue by Event",
+              labels: revenueChartRows.map((r) => r.event),
+              data: revenueChartRows.map((r) => r.revenue),
+              colors: revenueChartRows.map(() => "#3b6ee0"),
+            }
+          : null,
+        chartEntries.length
+          ? {
+              type: "pie",
+              title: "Tickets by Status",
+              labels: chartEntries.map(([label]) => label),
+              data: chartEntries.map(([, count]) => count),
+              colors: ["#8b3fd1", "#b8860b", "#c0392b"],
+            }
+          : null,
+      ],
       columns: [
         { header: "Event", key: "event", width: 24 },
         { header: "Venue", key: "venue", width: 18 },

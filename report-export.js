@@ -82,6 +82,12 @@
       canvas.style.top = '0';
       document.body.appendChild(canvas);
 
+      // horizontal: true mirrors a page's own indexAxis:'y' bar chart (e.g.
+      // "Revenue by Event") so the exported image matches what's on screen
+      // instead of always rendering vertical bars.
+      const isHorizontalBar = chart.type === 'bar' && chart.horizontal;
+      const valueScaleKey = isHorizontalBar ? 'x' : 'y';
+
       let chartInstance;
       try {
         chartInstance = new Chart(canvas, {
@@ -99,6 +105,7 @@
             ],
           },
           options: {
+            indexAxis: isHorizontalBar ? 'y' : 'x',
             responsive: false,
             animation: false,
             plugins: {
@@ -109,7 +116,7 @@
               chart.type === 'pie'
                 ? undefined
                 : {
-                    y: { beginAtZero: true },
+                    [valueScaleKey]: { beginAtZero: true },
                   },
           },
         });
@@ -138,7 +145,7 @@
   // ---------------------------------------------------------------------
   // MAIN
   // ---------------------------------------------------------------------
-  async function exportFormalReport({ filename, title, subtitle, summary = [], columns, rows, chart = null }) {
+  async function exportFormalReport({ filename, title, subtitle, summary = [], columns, rows, chart = null, charts = null }) {
     if (typeof ExcelJS === 'undefined') {
       alert('Report library failed to load. Please check your connection and try again.');
       return;
@@ -205,10 +212,15 @@
       currentRow += 2; // spacer after summary
     }
 
-    // ---- Chart (optional, never blocks the rest of the export if it fails) ----
-    if (chart) {
+    // ---- Chart(s) (optional, never blocks the rest of the export if one
+    // fails — each is rendered/embedded independently, stacked vertically).
+    // `charts` (plural, an array) is the current way to pass one or more;
+    // `chart` (singular) still works for any existing caller that only
+    // ever had one.
+    const chartList = (charts && charts.length ? charts : chart ? [chart] : []).filter(Boolean);
+    for (const c of chartList) {
       try {
-        const imageBase64 = await renderChartToPng(chart);
+        const imageBase64 = await renderChartToPng(c);
         const imageId = workbook.addImage({ base64: imageBase64, extension: 'png' });
         sheet.addImage(imageId, {
           tl: { col: 0, row: currentRow - 1 },
