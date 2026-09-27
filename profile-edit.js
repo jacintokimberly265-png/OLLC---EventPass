@@ -70,7 +70,11 @@ async function loadProfile() {
 
 
     setAvatarDisplay(profileAvatar, name, avatar);
-    if (avatarCameraIcon) avatarCameraIcon.style.display = avatar ? 'none' : 'flex';
+    // Camera badge is the "change your photo" affordance, so it should
+    // stay visible whether or not a photo is already set — previously
+    // this hid it permanently once avatar was truthy, so anyone who had
+    // ever uploaded a photo lost the visible way to change it again.
+    if (avatarCameraIcon) avatarCameraIcon.style.display = 'flex';
 
     profileNameHeading.textContent = name || 'No name set';
     profileEmailText.textContent = email;
@@ -196,7 +200,8 @@ avatarInput.addEventListener('change', async () => {
         currentUserData.avatar = base64;
 
         setAvatarDisplay(profileAvatar, currentUserData.name, base64);
-        if (avatarCameraIcon) avatarCameraIcon.style.display = 'none';
+        // Leave the camera badge visible so the user can change the
+        // photo again later — see the matching note in loadProfile().
     } catch (err) {
         console.error("Avatar upload failed:", err);
         showError("Couldn't save your photo. Please try again.");
@@ -292,13 +297,80 @@ logoutBtn.addEventListener('click', async () => {
     }
 });
 
+// ---- Custom confirm/alert modal (replaces native confirm()/alert()) ----
+// Injected once on first use; styled to look like part of the app rather
+// than a raw browser dialog. Returns a Promise<boolean> — true if the
+// user clicked the confirm/OK button, false otherwise (cancel, backdrop
+// click, or Escape).
+function showConfirmModal({ title, message, confirmText = 'Confirm', cancelText = 'Cancel', danger = true, singleButton = false }) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = `
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; opacity: 0; transition: opacity 0.2s ease;
+            padding: 16px; box-sizing: border-box;
+        `;
+
+        const box = document.createElement('div');
+        box.style.cssText = `
+            background: #fff; border-radius: 12px; padding: 24px;
+            max-width: 380px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+            transform: scale(0.95); transition: transform 0.2s ease;
+            font-family: inherit;
+        `;
+
+        const cancelButtonHtml = singleButton ? '' :
+            `<button id="__modalCancel" style="padding:8px 16px; border-radius:8px; border:1px solid #ddd; background:#fff; color:#333; cursor:pointer; font-size:14px;">${cancelText}</button>`;
+
+        box.innerHTML = `
+            <h3 style="margin:0 0 8px; font-size:18px; color:${danger ? '#dc2626' : '#111'};">${title}</h3>
+            <p style="margin:0 0 20px; font-size:14px; color:#555; line-height:1.5;">${message}</p>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                ${cancelButtonHtml}
+                <button id="__modalConfirm" style="padding:8px 16px; border-radius:8px; border:none; background:${danger ? '#dc2626' : '#2563eb'}; color:#fff; cursor:pointer; font-size:14px;">${confirmText}</button>
+            </div>
+        `;
+
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(() => {
+            overlay.style.opacity = '1';
+            box.style.transform = 'scale(1)';
+        });
+
+        function cleanup(result) {
+            overlay.style.opacity = '0';
+            document.removeEventListener('keydown', onKeydown);
+            setTimeout(() => overlay.remove(), 150);
+            resolve(result);
+        }
+
+        function onKeydown(e) {
+            if (e.key === 'Escape') cleanup(false);
+        }
+        document.addEventListener('keydown', onKeydown);
+
+        const cancelBtn = overlay.querySelector('#__modalCancel');
+        if (cancelBtn) cancelBtn.onclick = () => cleanup(false);
+        overlay.querySelector('#__modalConfirm').onclick = () => cleanup(true);
+        overlay.onclick = (e) => { if (e.target === overlay) cleanup(false); };
+    });
+}
+
 // ---- Delete account ----
 // Note: Firebase requires a recent sign-in to delete an account. If this
 // throws "auth/requires-recent-login", you'll need to re-authenticate the
 // user (e.g. reauthenticateWithCredential for email/password, or
 // reauthenticateWithPopup for a federated provider) before retrying.
 deleteAccountBtn.addEventListener('click', async () => {
-    const confirmed = confirm('Are you absolutely sure you want to delete your account?');
+    const confirmed = await showConfirmModal({
+        title: 'Delete your account?',
+        message: 'This action is permanent and cannot be undone. All your data, including tickets and profile info, will be lost.',
+        confirmText: 'Delete account',
+        cancelText: 'Cancel',
+        danger: true
+    });
     if (!confirmed) return;
 
     try {
@@ -307,9 +379,21 @@ deleteAccountBtn.addEventListener('click', async () => {
     } catch (err) {
         console.error("Failed to delete account:", err);
         if (err.code === 'auth/requires-recent-login') {
-            alert('For security, please log out and log back in, then try deleting your account again.');
+            await showConfirmModal({
+                title: 'Please log in again',
+                message: 'For security, log out and log back in, then try deleting your account again.',
+                confirmText: 'OK',
+                danger: false,
+                singleButton: true
+            });
         } else {
-            alert('Something went wrong deleting your account. Please try again.');
+            await showConfirmModal({
+                title: 'Something went wrong',
+                message: "We couldn't delete your account. Please try again.",
+                confirmText: 'OK',
+                danger: false,
+                singleButton: true
+            });
         }
     }
 });

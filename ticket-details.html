@@ -63,6 +63,13 @@
 
     <div class="actions-row">
       <a class="btn btn-secondary" href="my-tickets.html">Back to My Tickets</a>
+      <!-- Hidden by default; ticket-details.js shows this only when the
+           loaded ticket is refund-eligible (mirrors the same check used
+           in my-tickets.js's desktop card: status === 'issued' &&
+           ticket.paymentId is set). -->
+      <button type="button" id="refundBtn" class="ticket__refund-btn" style="display:none;">
+        Cancel / Request Refund
+      </button>
     </div>
   </div>
 

@@ -280,8 +280,15 @@ async function getRelevantEvents(keyword) {
 
 function detectIntent(message) {
     const m = message.toLowerCase();
-    const asksAboutTickets = /\b(ticket|qr code|my ticket|registered|registration|refund|cancel my)\b/.test(m);
-    const asksAboutEvents = /\b(event|schedule|when is|where is|upcoming|happening|price|cost|how much|fee)\b/.test(m);
+    // NOTE: no trailing \b after "ticket"/"event" — \b requires a boundary
+    // immediately after the match, and "tickets"/"events" (plural) has none
+    // there ("t" and "s" are both word characters), so the old \bticket\b /
+    // \bevent\b patterns silently failed to match the plural forms almost
+    // everyone actually types. Dropping the trailing \b lets these match as
+    // a plain substring instead, so "events"/"tickets" match correctly.
+    // Also added "ongoing", which was missing entirely as an events trigger.
+    const asksAboutTickets = /\b(ticket|qr code|my ticket|registered|registration|refund|cancel my)/.test(m);
+    const asksAboutEvents = /\b(event|schedule|when is|where is|ongoing|upcoming|happening|price|cost|how much|fee)/.test(m);
     return { asksAboutTickets, asksAboutEvents };
 }
 

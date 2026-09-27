@@ -89,6 +89,42 @@ function formatEventDate(timestamp) {
     });
 }
 
+// Just the time portion, e.g. "5:00 AM" — used for the end time, since
+// repeating the full date again ("September 22, 2026, 11:00 PM") would be
+// redundant when start and end fall on the same day.
+function formatTimeOnly(timestamp) {
+    if (!timestamp) return '';
+    const dateObj = typeof timestamp.toDate === 'function' ? timestamp.toDate() : new Date(timestamp);
+    if (isNaN(dateObj.getTime())) return '';
+    return dateObj.toLocaleString('en-PH', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+    });
+}
+
+// Combines start and end into one line, e.g.
+// "September 22, 2026, 5:00 AM – 11:00 PM" when both fall on the same day,
+// or "September 22, 2026, 5:00 AM – September 23, 2026, 1:00 AM" when the
+// event runs past midnight. Falls back to just the start time if there's
+// no end time set on the event yet.
+function formatEventDateRange(startTimestamp, endTimestamp) {
+    const startLabel = formatEventDate(startTimestamp);
+    if (!endTimestamp) return startLabel;
+
+    const startDate = startTimestamp && typeof startTimestamp.toDate === 'function' ? startTimestamp.toDate() : new Date(startTimestamp);
+    const endDate = typeof endTimestamp.toDate === 'function' ? endTimestamp.toDate() : new Date(endTimestamp);
+    if (isNaN(endDate.getTime())) return startLabel;
+
+    const sameDay = !isNaN(startDate.getTime()) &&
+        startDate.getFullYear() === endDate.getFullYear() &&
+        startDate.getMonth() === endDate.getMonth() &&
+        startDate.getDate() === endDate.getDate();
+
+    const endLabel = sameDay ? formatTimeOnly(endTimestamp) : formatEventDate(endTimestamp);
+    return `${startLabel} – ${endLabel}`;
+}
+
 function renderEvent(eventId, event) {
     currentEventId = eventId; // store for the Register button handler
 
@@ -109,7 +145,7 @@ function renderEvent(eventId, event) {
                 </div>
                 <p class="event-hero__desc">${escapeHtml(event.description || '')}</p>
                 <div class="meta-row meta-row--vertical">
-                    <span><i class="fa-solid fa-calendar-days"></i> ${escapeHtml(formatEventDate(event.eventDate))}</span>
+                    <span><i class="fa-solid fa-calendar-days"></i> ${escapeHtml(formatEventDateRange(event.eventDate, event.eventEndDate))}</span>
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(event.venue || '')}</span>
                 </div>
                 <div class="event-hero__actions">

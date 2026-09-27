@@ -35,6 +35,43 @@ function formatDate(eventDate) {
     });
 }
 
+// Just the time portion, e.g. "5:00 AM" — used for the end time so we
+// don't repeat the full date again when start and end fall on the same day.
+function formatTimeOnly(timestamp) {
+    const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
+    if (!timestamp || isNaN(date)) return "";
+    return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit"
+    });
+}
+
+// Combines the event's start date with its end time, e.g.
+// "Sep 22, 2026, 5:00 AM – 11:00 PM" when both fall on the same day, or
+// "Sep 22, 2026 – Sep 23, 2026" when the event spans multiple days.
+// Falls back to just the start date if there's no end date set yet.
+function formatDateRange(eventDate, eventEndDate) {
+    const startLabel = formatDate(eventDate);
+    if (!eventEndDate) return startLabel;
+
+    const startDateObj = eventDate?.toDate ? eventDate.toDate() : new Date(eventDate);
+    const endDateObj = eventEndDate?.toDate ? eventEndDate.toDate() : new Date(eventEndDate);
+    if (isNaN(endDateObj)) return startLabel;
+
+    const sameDay = !isNaN(startDateObj) &&
+        startDateObj.getFullYear() === endDateObj.getFullYear() &&
+        startDateObj.getMonth() === endDateObj.getMonth() &&
+        startDateObj.getDate() === endDateObj.getDate();
+
+    if (sameDay) {
+        const startTime = formatTimeOnly(eventDate);
+        const endTime = formatTimeOnly(eventEndDate);
+        return startTime && endTime ? `${startLabel}, ${startTime} – ${endTime}` : startLabel;
+    }
+
+    return `${startLabel} – ${formatDate(eventEndDate)}`;
+}
+
 function statusLabel(status) {
     return status === "ongoing" ? "Ongoing" : "Upcoming";
 }
@@ -61,7 +98,7 @@ function hasEnded(event) {
 }
 
 function cardHTML(event, index) {
-    const dateStr = formatDate(event.eventDate);
+    const dateStr = formatDateRange(event.eventDate, event.eventEndDate);
     const eventStatus = displayStatus(event);
     const extraClass = index >= COLLAPSED_LIMIT ? " home-events__card--extra" : "";
 

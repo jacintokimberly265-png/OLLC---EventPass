@@ -19,6 +19,7 @@ import {
   arrayUnion,
   updateDoc,
 } from "./firebase-config.js";
+import { resultMeta } from "./scan-log-helpers.js";
 
 // ---------------------------------------------------------------------------
 // DATA MODEL NOTES
@@ -308,24 +309,34 @@ function populateSelect(id, items, allLabel) {
 function wireFilters() {
   document.getElementById("filterEventSelect")?.addEventListener("change", (e) => {
     filters.event = e.target.value;
-    renderAttendanceTable();
+    renderTables();
   });
   document.getElementById("filterCourseSelect")?.addEventListener("change", (e) => {
     filters.course = e.target.value;
-    renderAttendanceTable();
+    renderTables();
   });
   document.getElementById("filterYearSelect")?.addEventListener("change", (e) => {
     filters.year = e.target.value;
-    renderAttendanceTable();
+    renderTables();
   });
   document.getElementById("filterSectionSelect")?.addEventListener("change", (e) => {
     filters.section = e.target.value;
-    renderAttendanceTable();
+    renderTables();
   });
   document.getElementById("attendanceSearchInput")?.addEventListener("input", (e) => {
     filters.search = e.target.value.trim().toLowerCase();
-    renderAttendanceTable();
+    renderTables();
   });
+}
+
+// Search and the Course/Year/Section/Event filters above apply to BOTH
+// tables on this page — the checked-in list and the "not yet checked
+// in" list — so searching a name surfaces that attendee (and their
+// Full History button) no matter which table they're currently sitting
+// in, instead of only ever narrowing the checked-in list.
+function renderTables() {
+  renderAttendanceTable();
+  renderNotCheckedInTable();
 }
 
 function applyFilters(tickets) {
@@ -385,6 +396,27 @@ function renderAttendanceTable() {
       btn.addEventListener("click", () => openHistoryModal(t));
     }
   });
+
+  wireFullHistoryButtons(tbody);
+}
+
+// data attributes carrying enough identity to re-fetch this attendee's
+// full record on click — uid when we have it, email as the fallback key
+// (same orphaned-uid situation enrichWithProfiles() already handles).
+function attendeeDataAttrs(t) {
+  return `data-full-uid="${escapeHtml(t.uid || "")}" data-full-email="${escapeHtml(t.attendeeEmail && t.attendeeEmail !== "—" ? t.attendeeEmail : "")}" data-full-name="${escapeHtml(t.attendeeName || "")}"`;
+}
+
+function wireFullHistoryButtons(scopeEl) {
+  scopeEl.querySelectorAll(".full-history-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openFullHistoryModal({
+        uid: btn.dataset.fullUid || null,
+        email: btn.dataset.fullEmail || null,
+        name: btn.dataset.fullName || "Unknown",
+      });
+    });
+  });
 }
 
 function attendanceRowHtml(t) {
@@ -408,9 +440,14 @@ function attendanceRowHtml(t) {
         <div style="font-size:11px; color:#888; margin-top:2px;">Left ${timesLeft}/${MAX_TIME_OUTS}</div>
       </td>
       <td>
-        <button data-history="${escapeHtml(historyKey)}" style="background:none; border:1px solid #d8dce3; border-radius:6px; padding:4px 10px; font-size:12.5px; cursor:pointer; color:#3b6ee0;">
-          <i class="fa-solid fa-clock-rotate-left"></i> View History
-        </button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button data-history="${escapeHtml(historyKey)}" style="background:none; border:1px solid #d8dce3; border-radius:6px; padding:4px 10px; font-size:12.5px; cursor:pointer; color:#3b6ee0;">
+            <i class="fa-solid fa-clock-rotate-left"></i> View History
+          </button>
+          <button class="full-history-btn" ${attendeeDataAttrs(t)} style="background:none; border:1px solid #d8dce3; border-radius:6px; padding:4px 10px; font-size:12.5px; cursor:pointer; color:#6c4cf1;">
+            <i class="fa-solid fa-id-card-clip"></i> Full History
+          </button>
+        </div>
       </td>
     </tr>
   `;
@@ -554,6 +591,293 @@ async function openHistoryModal(t) {
 }
 
 // ---------------------------------------------------------------------------
+// FULL ATTENDEE HISTORY — a single "real world" record for one attendee,
+// merging every data source this admin panel tracks:
+//   - every ticket they've ever held, any status, any event — fetched the
+//     same way registrations.js/tickets.js do (collectionGroup(db,
+//     "tickets")), not just the ones already loaded into this page's
+//     checked-in/issued lists
+//   - the payment fields living on those same ticket docs (amount,
+//     currency, paymentId, refundRequestedAt/refundedAt) — see
+//     payment-history-admin.js's header note: there's no separate
+//     payments collection, a ticket doc IS the payment record
+//   - every scan_logs entry tied to any of those ticket codes — this is
+//     the one place BOTH successful and rejected scan attempts are
+//     recorded (already used, void, invalid QR, not found, etc.), unlike
+//     a single ticket's own scanHistory array which only logs successful
+//     time_in/time_out state changes
+//
+// Uses getDocs (one-shot), not onSnapshot — this is a point-in-time
+// lookup opened on demand from a button click, not a live dashboard
+// panel that needs to stay subscribed.
+// ---------------------------------------------------------------------------
+let fullHistoryRequestId = 0;
+
+function chunkArray(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+// Same orphaned-uid situation enrichWithProfiles() already handles
+// elsewhere in this file: a ticket bought under a since-deleted account
+// still belongs to this person if the email matches, so both lookups run
+// and results are merged/deduped by their Firestore path.
+async function fetchAttendeeTickets(uid, email) {
+  const byRef = new Map(); // "eventId_ticketId" -> ticket
+
+  if (uid) {
+    try {
+      const snap = await getDocs(query(collectionGroup(db, "tickets"), where("uid", "==", uid)));
+      snap.docs.forEach((d) => {
+        const eventId = d.ref.parent.parent.id;
+        byRef.set(`${eventId}_${d.id}`, { id: d.id, eventId, ...d.data() });
+      });
+    } catch (err) {
+      console.error("Failed to load tickets by uid for full history:", err);
+    }
+  }
+
+  if (email) {
+    try {
+      const snap = await getDocs(query(collectionGroup(db, "tickets"), where("attendeeEmail", "==", email)));
+      snap.docs.forEach((d) => {
+        const eventId = d.ref.parent.parent.id;
+        byRef.set(`${eventId}_${d.id}`, { id: d.id, eventId, ...d.data() });
+      });
+    } catch (err) {
+      console.error("Failed to load tickets by email for full history:", err);
+    }
+  }
+
+  return [...byRef.values()];
+}
+
+async function fetchAttendeeScanLogs(ticketCodes) {
+  if (ticketCodes.length === 0) return [];
+
+  // Firestore's 'in' operator caps at 10 values per query, so an
+  // attendee with more than 10 distinct ticket codes needs multiple
+  // queries merged together.
+  const chunks = chunkArray(ticketCodes, 10);
+  const results = await Promise.all(
+    chunks.map((chunk) =>
+      getDocs(query(collection(db, "scan_logs"), where("ticket_code", "in", chunk))).catch((err) => {
+        console.error("Failed to load a scan_logs chunk for full history:", err);
+        return { docs: [] };
+      })
+    )
+  );
+
+  const logs = results.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  logs.sort((a, b) => {
+    const at = a.created_at?.toMillis ? a.created_at.toMillis() : 0;
+    const bt = b.created_at?.toMillis ? b.created_at.toMillis() : 0;
+    return bt - at; // most recent first
+  });
+  return logs;
+}
+
+function ensureFullHistoryModal() {
+  let overlay = document.getElementById("fullHistoryModalOverlay");
+  if (overlay) return overlay;
+
+  overlay = document.createElement("div");
+  overlay.id = "fullHistoryModalOverlay";
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,20,30,0.5);
+    display:none; align-items:center; justify-content:center; z-index:9999; padding:20px;
+  `;
+  overlay.innerHTML = `
+    <div id="fullHistoryModalBox" style="background:#fff; border-radius:12px; width:min(760px, 96vw); max-height:88vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,0.25);">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; padding:18px 22px; border-bottom:1px solid #eef0f4; flex-shrink:0;">
+        <div>
+          <div id="fullHistoryModalName" style="font-weight:700; font-size:17px;"></div>
+          <div id="fullHistoryModalSub" style="font-size:12.5px; color:#888; margin-top:2px;"></div>
+        </div>
+        <button id="fullHistoryModalClose" style="background:none; border:none; font-size:18px; cursor:pointer; color:#888; flex-shrink:0;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="fullHistoryModalBody" style="overflow-y:auto; padding:18px 22px;"></div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeFullHistoryModal();
+  });
+  overlay.querySelector("#fullHistoryModalClose").addEventListener("click", closeFullHistoryModal);
+  return overlay;
+}
+
+function closeFullHistoryModal() {
+  const overlay = document.getElementById("fullHistoryModalOverlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+async function openFullHistoryModal({ uid, email, name }) {
+  const requestId = ++fullHistoryRequestId;
+
+  const overlay = ensureFullHistoryModal();
+  const nameEl = document.getElementById("fullHistoryModalName");
+  const subEl = document.getElementById("fullHistoryModalSub");
+  const bodyEl = document.getElementById("fullHistoryModalBody");
+
+  nameEl.textContent = name || "Unknown";
+  subEl.textContent = "Loading complete history…";
+  bodyEl.innerHTML = `<p style="text-align:center; color:#888; padding:40px 0;">Loading tickets, payments, and scan activity…</p>`;
+  overlay.style.display = "flex";
+
+  const tickets = await fetchAttendeeTickets(uid, email);
+  if (requestId !== fullHistoryRequestId) return; // superseded by a newer open
+
+  if (tickets.length === 0) {
+    subEl.textContent = email || "—";
+    bodyEl.innerHTML = `<p style="text-align:center; color:#888; padding:40px 0;">No tickets found for this attendee.</p>`;
+    return;
+  }
+
+  // enrichWithProfiles() (defined earlier in this file) stamps
+  // course/yearLevel/section onto each ticket, using the same
+  // uid-then-email lookup/caching as everywhere else on this page.
+  await enrichWithProfiles(tickets);
+  if (requestId !== fullHistoryRequestId) return;
+
+  const primary = tickets.find((t) => t.course) || tickets[0];
+  const courseSection = primary.course
+    ? `${primary.course} ${primary.yearLevel ?? "?"}-${primary.section || "?"}`
+    : "Unassigned";
+  subEl.textContent = `${primary.attendeeEmail || email || "—"} · ${courseSection}`;
+
+  tickets.sort((a, b) => {
+    const at = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+    const bt = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+    return bt - at;
+  });
+
+  const ticketCodes = [...new Set(tickets.map((t) => t.ticketCode || t.id).filter(Boolean))];
+  const scanLogs = await fetchAttendeeScanLogs(ticketCodes);
+  if (requestId !== fullHistoryRequestId) return;
+
+  const staffUids = [...new Set(scanLogs.map((l) => l.scanned_by).filter(Boolean))];
+  await resolveStaffNames(staffUids);
+  if (requestId !== fullHistoryRequestId) return;
+
+  bodyEl.innerHTML = renderFullHistoryBody(tickets, scanLogs);
+}
+
+function getTicketStatusMeta(t) {
+  if (t.status === "issued" && t.refundRequestedAt) return { label: "Refund Requested", color: "#c98a1c" };
+  if (t.status === "void") return { label: "Refunded", color: "#c0392b" };
+  if (t.status === "used") return { label: "Checked In", color: "#1e8449" };
+  return { label: "Valid", color: "#3b6ee0" };
+}
+
+function formatCurrency(amount, currency) {
+  const value = Number(amount || 0);
+  const symbol = currency === "PHP" ? "₱" : `${currency || ""} `;
+  return `${symbol}${value.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+}
+
+function renderFullHistoryBody(tickets, scanLogs) {
+  const eventNameById = new Map(allEvents.map((e) => [e.id, e.name]));
+
+  const totalTickets = tickets.length;
+  const uniqueEvents = new Set(tickets.map((t) => t.eventId)).size;
+  const totalPaid = tickets.reduce((sum, t) => (t.status !== "void" ? sum + Number(t.amount || 0) : sum), 0);
+  const totalRefunded = tickets.reduce((sum, t) => (t.status === "void" ? sum + Number(t.amount || 0) : sum), 0);
+  const currency = tickets.find((t) => t.currency)?.currency || "PHP";
+
+  const statCard = (label, value) => `
+    <div style="flex:1; min-width:120px; background:#f8f9fb; border-radius:10px; padding:12px 14px;">
+      <div style="font-size:11px; color:#888; text-transform:uppercase; letter-spacing:0.04em;">${escapeHtml(label)}</div>
+      <div style="font-size:18px; font-weight:700; margin-top:2px;">${escapeHtml(value)}</div>
+    </div>
+  `;
+
+  const statsHtml = `
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+      ${statCard("Tickets", totalTickets.toLocaleString())}
+      ${statCard("Events Attended", uniqueEvents.toLocaleString())}
+      ${statCard("Total Paid", formatCurrency(totalPaid, currency))}
+      ${statCard("Refunded", formatCurrency(totalRefunded, currency))}
+    </div>
+  `;
+
+  const ticketsRowsHtml = tickets
+    .map((t) => {
+      const meta = getTicketStatusMeta(t);
+      const dateLabel = t.eventDate?.toDate
+        ? t.eventDate.toDate().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+        : "—";
+      return `
+        <tr>
+          <td style="padding:8px 6px; font-size:12.5px; border-bottom:1px solid #f5f6f8;">${escapeHtml(t.eventName || eventNameById.get(t.eventId) || "Untitled Event")}</td>
+          <td style="padding:8px 6px; font-size:12.5px; border-bottom:1px solid #f5f6f8;">${dateLabel}</td>
+          <td style="padding:8px 6px; font-size:12.5px; border-bottom:1px solid #f5f6f8;">${escapeHtml(t.venue || "—")}</td>
+          <td style="padding:8px 6px; font-size:12.5px; border-bottom:1px solid #f5f6f8;"><code>${escapeHtml(t.ticketCode || t.id)}</code></td>
+          <td style="padding:8px 6px; font-size:12.5px; border-bottom:1px solid #f5f6f8;">${formatCurrency(t.amount, t.currency || currency)}</td>
+          <td style="padding:8px 6px; font-size:12.5px; border-bottom:1px solid #f5f6f8;"><span style="color:${meta.color}; font-weight:600;">${escapeHtml(meta.label)}</span></td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  const ticketsTableHtml = `
+    <div style="margin-bottom:22px;">
+      <div style="font-weight:600; font-size:13.5px; margin-bottom:8px;">Tickets &amp; Registrations (every event, any status)</div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+          <thead>
+            <tr style="border-bottom:1px solid #eef0f4; text-align:left;">
+              <th style="padding:6px; font-size:11px; color:#888; text-transform:uppercase;">Event</th>
+              <th style="padding:6px; font-size:11px; color:#888; text-transform:uppercase;">Date</th>
+              <th style="padding:6px; font-size:11px; color:#888; text-transform:uppercase;">Venue</th>
+              <th style="padding:6px; font-size:11px; color:#888; text-transform:uppercase;">Ticket Code</th>
+              <th style="padding:6px; font-size:11px; color:#888; text-transform:uppercase;">Amount</th>
+              <th style="padding:6px; font-size:11px; color:#888; text-transform:uppercase;">Status</th>
+            </tr>
+          </thead>
+          <tbody>${ticketsRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const scanLogsHtml = scanLogs.length
+    ? scanLogs
+        .map((log) => {
+          const meta = resultMeta(log.result);
+          const time = log.created_at?.toDate
+            ? log.created_at.toDate().toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+            : "—";
+          const eventName = eventNameById.get(log.event_id) || (log.event_id ? "Unknown Event" : "—");
+          const staffName = log.scanned_by ? userCache.get(log.scanned_by)?.name || "Unknown staff" : null;
+          return `
+            <div style="display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid #f2f3f6;">
+              <span class="status-pill ${meta.pillClass}" style="flex-shrink:0; white-space:nowrap;">${escapeHtml(meta.label)}</span>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:12.5px; font-weight:500;">${escapeHtml(eventName)} &middot; <code>${escapeHtml(log.ticket_code || "—")}</code></div>
+                <div style="font-size:11.5px; color:#888;">${escapeHtml(time)}${staffName ? ` &middot; scanned by ${escapeHtml(staffName)}` : ""}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("")
+    : `<p style="text-align:center; color:#888; padding:16px 0;">No scan activity recorded for any of this attendee's tickets.</p>`;
+
+  return (
+    statsHtml +
+    ticketsTableHtml +
+    `<div>
+      <div style="font-weight:600; font-size:13.5px; margin-bottom:8px;">Scan Activity — every event, including rejected scans</div>
+      <div>${scanLogsHtml}</div>
+    </div>`
+  );
+}
+
+// ---------------------------------------------------------------------------
 // NOT YET CHECKED IN — read-only view of issued tickets that haven't been
 // scanned in yet. No manual check-in action; attendance is recorded
 // exclusively via QR scan (api/scan-ticket.js). Sorted alphabetically by
@@ -563,10 +887,14 @@ function renderNotCheckedInTable() {
   const tbody = document.getElementById("notCheckedInTableBody");
   if (!tbody) return;
 
-  const rows = sortByName(issuedTickets);
+  const rows = sortByName(applyFilters(issuedTickets));
 
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">Everyone with an issued ticket has been checked in.</td></tr>`;
+    const msg =
+      issuedTickets.length === 0
+        ? "Everyone with an issued ticket has been checked in."
+        : "No one awaiting check-in matches your search/filters.";
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#888;">${msg}</td></tr>`;
     return;
   }
 
@@ -579,11 +907,20 @@ function renderNotCheckedInTable() {
           <td>${escapeHtml(courseSection)}</td>
           <td>${escapeHtml(t.attendeeEmail)}</td>
           <td>${escapeHtml(t.eventName || "—")}</td>
-          <td><span style="color:#888; font-size:12.5px;">Awaiting QR scan</span></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="color:#888; font-size:12.5px;">Awaiting QR scan</span>
+              <button class="full-history-btn" ${attendeeDataAttrs(t)} style="background:none; border:1px solid #d8dce3; border-radius:6px; padding:4px 10px; font-size:12.5px; cursor:pointer; color:#6c4cf1;">
+                <i class="fa-solid fa-id-card-clip"></i> Full History
+              </button>
+            </div>
+          </td>
         </tr>
       `;
     })
     .join("");
+
+  wireFullHistoryButtons(tbody);
 }
 
 function wireToggle() {

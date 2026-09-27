@@ -2718,6 +2718,17 @@ body.ollie-page-body {
     font-family: 'Inter', sans-serif;
 }
 
+/* On phones, start the bubble clear of the fixed bottom tab bar
+   (.bottom-nav, 64px tall + safe-area inset) instead of overlapping it.
+   Only applies until the user drags it (ollie-widget.js switches the
+   widget to inline left/top positioning once dragged, which overrides
+   this bottom value). */
+@media screen and (max-width: 767px) {
+    .ollie-widget {
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px);
+    }
+}
+
 .ollie-widget__bubble {
     width: 56px;
     height: 56px;
@@ -2731,6 +2742,12 @@ body.ollie-page-body {
     cursor: pointer;
     padding: 0;
     transition: transform 0.15s ease;
+    /* Required for pointer-based dragging on touch devices — without
+       this, the browser intercepts the touch to scroll the page instead
+       of letting ollie-widget.js's pointermove handler track the drag. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .ollie-widget__bubble:hover {
