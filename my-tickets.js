@@ -210,14 +210,17 @@ function renderTicketCard(ticket, eventId, ticketId) {
             </details>
         </div>
     </div>
-    <a class="ticket-row-mobile" href="${detailsUrl}">
-        <span class="ticket-row-mobile__icon"><i class="fa-solid fa-ticket"></i></span>
-        <span class="ticket-row-mobile__text">
-            <span class="ticket-row-mobile__title">${escapeHtml(ticket.eventName || "Event")}</span>
-            <span class="ticket-row-mobile__subtitle">${escapeHtml(formattedDate)} &middot; ${escapeHtml(statusLabel)}</span>
-        </span>
-        <span class="ticket-row-mobile__action" aria-label="Open full ticket"><i class="fa-solid fa-chevron-right"></i></span>
-    </a>`;
+    <div class="ticket-mobile">
+        <a class="ticket-row-mobile" href="${detailsUrl}">
+            <span class="ticket-row-mobile__icon"><i class="fa-solid fa-ticket"></i></span>
+            <span class="ticket-row-mobile__text">
+                <span class="ticket-row-mobile__title">${escapeHtml(ticket.eventName || "Event")}</span>
+                <span class="ticket-row-mobile__subtitle">${escapeHtml(formattedDate)} &middot; ${escapeHtml(statusLabel)}</span>
+            </span>
+            <span class="ticket-row-mobile__action" aria-label="Open full ticket"><i class="fa-solid fa-chevron-right"></i></span>
+        </a>
+        ${refundButtonHtml}
+    </div>`;
 }
 
 function escapeHtml(str) {

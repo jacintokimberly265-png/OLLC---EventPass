@@ -7578,6 +7578,10 @@ body.payment-success-page {
     display: none; /* shown only on phones, via the media query below */
 }
 
+.ticket-mobile {
+    display: none; /* shown only on phones, via the media query below */
+}
+
 @media (max-width: 767px) {
     /* Hide the full desktop card, show the compact row in its place */
     .ticket__card {
@@ -7656,6 +7660,36 @@ body.payment-success-page {
         color: var(--blue-1, #3b6bff);
         font-size: 14px;
         background: linear-gradient(135deg, #3b6bff, #0c1374);
+    }
+
+    /* Wrapper holding the compact row + Cancel / Request Refund button */
+    .ticket-mobile {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+    }
+
+    .ticket-mobile .ticket__refund-btn {
+        margin-top: 0;
+        width: 100%;
+        padding: 10px 14px;
+        background: #ffffff;
+        color: #c0392b;
+        border-color: #c0392b;
+        border-radius: 12px;
+    }
+
+    .ticket-mobile .ticket__refund-btn:hover:not(:disabled) {
+        background: #fdecea;
+    }
+
+    .ticket-mobile .ticket__refund-btn:disabled {
+        background: #f1f5f9;
+        color: #94a3b8;
+        border-color: #cbd5e1;
     }
 
     /* Ticket list: single column, tighter gap fits the compact rows */
