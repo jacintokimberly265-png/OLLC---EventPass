@@ -58,7 +58,9 @@ async function logActivity(action, target, details = "") {
 // ENABLE / DISABLE THE PERSON'S FIREBASE AUTH ACCOUNT
 // ---------------------------------------------------------------------------
 async function setAuthAccountDisabled(targetUid, disabled) {
-  const idToken = await auth.currentUser.getIdToken();
+  // true = force a fresh token, so the API sees the admin's latest custom
+  // claims (e.g. the OTP verification claim) instead of a stale cached one.
+  const idToken = await auth.currentUser.getIdToken(true);
 
   const res = await fetch("/api/set-user-disabled", {
     method: "POST",
@@ -144,52 +146,89 @@ const statStaff = document.getElementById("statStaff");
 const statLogins = document.getElementById("statLogins");
 
 // ---------------------------------------------------------------------------
-// CUSTOM CONFIRM MODAL
-// Replaces the native browser confirm() popup (which renders as a generic,
-// scary-looking "[site] says" dialog) with a styled modal that matches the
-// rest of the app. Reuses the .pa-modal-overlay / .pa-modal classes already
-// defined in people-admin.html. Returns a Promise<boolean> just like
-// confirm() did, so call sites just need `await showConfirm(...)` instead
-// of `confirm(...)`.
+// HELPERS
 // ---------------------------------------------------------------------------
-function showConfirm(message, { title = "Please confirm", okText = "OK", danger = false } = {}) {
-  return new Promise((resolve) => {
-    const overlay = document.createElement("div");
-    overlay.className = "pa-modal-overlay open";
-    overlay.innerHTML = `
-      <div class="pa-modal" style="max-width:420px;">
-        <div class="pa-modal__head">
-          <h2>${title}</h2>
-          <button type="button" class="pa-modal__close" data-role="close"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <p style="margin:0 0 4px; font-size:14px; color:#333; line-height:1.5;">${message}</p>
-        <div class="pa-modal__actions">
-          <button type="button" class="btn btn-outline" data-role="cancel">Cancel</button>
-          <button type="button" class="primary-btn" data-role="ok" style="${danger ? "background:#b3261e; border-color:#b3261e;" : ""}">${okText}</button>
-        </div>
-      </div>`;
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
 
-    function cleanup(result) {
+// ---------------------------------------------------------------------------
+// CUSTOM DIALOGS — replace the native browser confirm()/alert() popups.
+// Fully self-contained: all styling is inline, so this doesn't depend on
+// .pa-modal-overlay / .open CSS existing in people-admin.html (if that CSS
+// was missing or different, the old version rendered an invisible popup and
+// the button looked dead). z-index is high so it always sits on top.
+//
+// showConfirm(message, opts) -> Promise<boolean>   (message may contain HTML)
+// showAlert(message, opts)   -> Promise<void>
+//
+// Enter is NOT bound globally any more — the confirm button is auto-focused,
+// so Enter works naturally on it, and pressing Enter on Cancel cancels.
+// ---------------------------------------------------------------------------
+function showDialog({ message, title, okText = "OK", cancelText = null, danger = false, icon = "fa-circle-exclamation" }) {
+  return new Promise((resolve) => {
+    const accent = danger ? "#b3261e" : "#3b6ee0";
+    const accentBg = danger ? "#fdecea" : "#eaf1fd";
+
+    const overlay = document.createElement("div");
+    overlay.style.cssText = `
+      position:fixed; inset:0; background:rgba(15,20,30,0.55);
+      display:flex; align-items:center; justify-content:center; z-index:100000; padding:20px;
+    `;
+    overlay.innerHTML = `
+      <div role="dialog" aria-modal="true" style="background:#fff; border-radius:14px; width:min(440px, 92vw); max-height:85vh; overflow:auto; box-shadow:0 16px 48px rgba(0,0,0,0.3);">
+        <div style="padding:22px 24px 6px; display:flex; gap:14px; align-items:flex-start;">
+          <div style="width:40px; height:40px; border-radius:50%; background:${accentBg}; color:${accent}; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:17px;">
+            <i class="fa-solid ${icon}"></i>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:16px; color:#1c2333;">${escapeHtml(title)}</div>
+            <div style="font-size:13.5px; color:#555; margin-top:6px; line-height:1.5;">${message}</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; padding:18px 24px 20px;">
+          ${cancelText ? `<button type="button" data-act="cancel" style="background:#fff; border:1px solid #d8dce3; border-radius:8px; padding:9px 18px; font-size:13.5px; cursor:pointer; color:#444;">${escapeHtml(cancelText)}</button>` : ""}
+          <button type="button" data-act="ok" style="background:${accent}; color:#fff; border:none; border-radius:8px; padding:9px 18px; font-size:13.5px; font-weight:600; cursor:pointer;">${escapeHtml(okText)}</button>
+        </div>
+      </div>
+    `;
+
+    function finish(result) {
+      document.removeEventListener("keydown", onKey);
       overlay.remove();
-      document.removeEventListener("keydown", onKeydown);
       resolve(result);
     }
-
-    function onKeydown(e) {
-      if (e.key === "Escape") cleanup(false);
-      if (e.key === "Enter") cleanup(true);
+    function onKey(e) {
+      if (e.key === "Escape") finish(false);
     }
 
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) cleanup(false);
+      if (e.target === overlay) finish(false);
     });
-    overlay.querySelector('[data-role="close"]').addEventListener("click", () => cleanup(false));
-    overlay.querySelector('[data-role="cancel"]').addEventListener("click", () => cleanup(false));
-    overlay.querySelector('[data-role="ok"]').addEventListener("click", () => cleanup(true));
+    overlay.querySelector('[data-act="ok"]').addEventListener("click", () => finish(true));
+    overlay.querySelector('[data-act="cancel"]')?.addEventListener("click", () => finish(false));
+    document.addEventListener("keydown", onKey);
 
-    document.addEventListener("keydown", onKeydown);
     document.body.appendChild(overlay);
+    overlay.querySelector('[data-act="ok"]').focus();
   });
+}
+
+function showConfirm(message, { title = "Please confirm", okText = "OK", danger = false, icon } = {}) {
+  return showDialog({
+    message,
+    title,
+    okText,
+    cancelText: "Cancel",
+    danger,
+    icon: icon || (danger ? "fa-triangle-exclamation" : "fa-circle-question"),
+  });
+}
+
+function showAlert(message, { title = "Something went wrong", icon = "fa-circle-exclamation", danger = true } = {}) {
+  return showDialog({ message: escapeHtml(message), title, okText: "Got it", danger, icon });
 }
 
 // ---------------------------------------------------------------------------
@@ -367,12 +406,12 @@ function renderTable() {
               ${
                 isArchived(p)
                   ? `
-                    <button title="Restore" class="restore-btn" data-id="${p.id}"><i class="fa-solid fa-rotate-left"></i></button>
-                    <button title="Delete Permanently" class="danger delete-btn" data-id="${p.id}"><i class="fa-solid fa-trash"></i></button>
+                    <button type="button" title="Restore" class="restore-btn" data-id="${p.id}"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button type="button" title="Delete Permanently" class="danger delete-btn" data-id="${p.id}"><i class="fa-solid fa-trash"></i></button>
                   `
                   : `
-                    <button title="Edit" class="edit-btn" data-id="${p.id}"><i class="fa-solid fa-pen"></i></button>
-                    <button title="Archive" class="archive-btn" data-id="${p.id}"><i class="fa-solid fa-box-archive"></i></button>
+                    <button type="button" title="Edit" class="edit-btn" data-id="${p.id}"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" title="Archive" class="archive-btn" data-id="${p.id}"><i class="fa-solid fa-box-archive"></i></button>
                   `
               }
             </div>
@@ -380,20 +419,22 @@ function renderTable() {
         </tr>`;
     })
     .join("");
-
-  tableBody.querySelectorAll(".edit-btn").forEach((btn) =>
-    btn.addEventListener("click", () => openEditModal(btn.dataset.id))
-  );
-  tableBody.querySelectorAll(".archive-btn").forEach((btn) =>
-    btn.addEventListener("click", () => handleArchive(btn.dataset.id))
-  );
-  tableBody.querySelectorAll(".restore-btn").forEach((btn) =>
-    btn.addEventListener("click", () => handleRestore(btn.dataset.id))
-  );
-  tableBody.querySelectorAll(".delete-btn").forEach((btn) =>
-    btn.addEventListener("click", () => handleDeletePermanent(btn.dataset.id))
-  );
 }
+
+// Row buttons use ONE delegated listener on the table body instead of
+// re-attaching listeners after every render. Works no matter how many times
+// the table re-renders, and clicks on the <i> icon inside a button still
+// resolve to the button via closest().
+tableBody.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-id]");
+  if (!btn || !tableBody.contains(btn)) return;
+
+  const id = btn.dataset.id;
+  if (btn.classList.contains("edit-btn")) openEditModal(id);
+  else if (btn.classList.contains("archive-btn")) handleArchive(id);
+  else if (btn.classList.contains("restore-btn")) handleRestore(id);
+  else if (btn.classList.contains("delete-btn")) handleDeletePermanent(id);
+});
 
 // ---------------------------------------------------------------------------
 // MODAL HANDLING
@@ -452,10 +493,64 @@ modalOverlay.addEventListener("click", (e) => {
 // ---------------------------------------------------------------------------
 // SAVE (create or update)
 // ---------------------------------------------------------------------------
+
+// Turns raw Firebase Auth errors into something an admin can act on.
+function friendlySaveError(err) {
+  switch (err?.code) {
+    case "auth/invalid-email":
+      return "That email address isn't valid. Please check it and try again.";
+    case "auth/weak-password":
+      return "That temporary password is too weak. Use at least 6 characters.";
+    case "auth/network-request-failed":
+      return "Network problem. Check your connection and try again.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a moment and try again.";
+    default:
+      return err?.message || "Something went wrong while saving.";
+  }
+}
+
+// Runs when "Create login" hits auth/email-already-in-use — that email
+// already has a Firebase Auth account (e.g. they signed up as an attendee
+// earlier, or a previous attempt created the account but didn't finish).
+// If the account has a profile in `users`, offer to LINK it to this person
+// and set its role, instead of failing outright. Returns { uid } or null
+// (null = cancelled / couldn't link; the user has already been told why).
+async function linkExistingAccount(email, name, role) {
+  let snap = await getDocs(query(collection(db, "users"), where("email", "==", email), limit(1)));
+  if (snap.empty && email.toLowerCase() !== email) {
+    snap = await getDocs(query(collection(db, "users"), where("email", "==", email.toLowerCase()), limit(1)));
+  }
+
+  if (snap.empty) {
+    await showAlert(
+      `${email} is already registered in Firebase Authentication, but it has no profile in this system, so it can't be linked automatically. ` +
+        `Either delete that account in Firebase Console → Authentication, or use a different email.`,
+      { title: "Email already registered" }
+    );
+    return null;
+  }
+
+  const userDoc = snap.docs[0];
+  const currentRole = userDoc.data().role || "attendee";
+
+  const ok = await showConfirm(
+    `<strong>${escapeHtml(email)}</strong> already has an account (current role: <strong>${escapeHtml(currentRole)}</strong>). ` +
+      `Link it to this person and set the role to <strong>${escapeHtml(role)}</strong>? They keep their existing password, so no new one is needed.`,
+    { title: "Email already has an account", okText: "Link & set role", icon: "fa-link" }
+  );
+  if (!ok) return null;
+
+  await updateDoc(userDoc.ref, { role, name });
+  return { uid: userDoc.id };
+}
+
 personForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const docId = personDocIdInput.value;
+  const existingPerson = docId ? allPeople.find((p) => p.id === docId) : null;
+
   const name = fullNameInput.value.trim();
   const email = emailInput.value.trim();
   const role = roleSelect.value;
@@ -468,32 +563,60 @@ personForm.addEventListener("submit", async (e) => {
 
   const wantsLogin = createLoginCheck.checked && !createLoginCheck.disabled;
 
+  // An admin who demotes their own account would lock themselves out.
+  if (existingPerson?.uid && existingPerson.uid === auth.currentUser?.uid && role !== "admin") {
+    showAlert("You can't change your own role away from Admin — you'd lose access to this panel.", {
+      title: "Can't change your own role",
+    });
+    return;
+  }
+
   const saveBtn = document.getElementById("saveBtn");
   saveBtn.disabled = true;
   saveBtn.textContent = "Saving...";
 
   try {
-    let uid = null;
-    let hasLogin = false;
+    // Start from what's already on the record. (Previously an edit reset
+    // hasLogin to false and dropped the uid for anyone who already had a
+    // login — so they showed "No Login" afterwards, and archiving them
+    // skipped disabling their real login account.)
+    let uid = existingPerson?.uid || null;
+    let hasLogin = !!existingPerson?.hasLogin;
+    let activityNote = "";
 
     if (wantsLogin) {
       const password = tempPasswordInput.value;
       if (!password || password.length < 6) {
-        alert("Temporary password must be at least 6 characters.");
-        saveBtn.disabled = false;
-        saveBtn.textContent = "Save Person";
-        return;
+        showAlert("Temporary password must be at least 6 characters.", { title: "Password too short" });
+        return; // `finally` re-enables the Save button
       }
-      uid = await createLoginAccount(email, password);
-      hasLogin = true;
 
-      await setDoc(doc(db, "users", uid), {
-        uid,
-        name,
-        email,
-        role,
-        createdAt: serverTimestamp(),
-      });
+      try {
+        uid = await createLoginAccount(email, password);
+        await setDoc(doc(db, "users", uid), {
+          uid,
+          name,
+          email,
+          role,
+          createdAt: serverTimestamp(),
+        });
+        hasLogin = true;
+        activityNote = "Created with login account";
+      } catch (authErr) {
+        if (authErr?.code !== "auth/email-already-in-use") throw authErr;
+
+        const linked = await linkExistingAccount(email, name, role);
+        if (!linked) return; // cancelled, or couldn't link — nothing saved
+        uid = linked.uid;
+        hasLogin = true;
+        activityNote = "Linked to existing login account";
+      }
+    } else if (hasLogin && uid) {
+      // Existing login: keep the account's own profile in sync. The role
+      // that actually controls access (admin panel, scanner, etc.) lives
+      // in users/{uid}.role — changing it only on the eventStaff record
+      // did nothing, which is why a role change "didn't work".
+      await updateDoc(doc(db, "users", uid), { role, name });
     }
 
     const payload = {
@@ -508,7 +631,7 @@ personForm.addEventListener("submit", async (e) => {
 
     if (docId) {
       await updateDoc(doc(db, "eventStaff", docId), payload);
-      await logActivity("edited", { id: docId, name, role });
+      await logActivity("edited", { id: docId, name, role }, activityNote);
     } else {
       const newDocRef = await addDoc(collection(db, "eventStaff"), {
         ...payload,
@@ -518,16 +641,17 @@ personForm.addEventListener("submit", async (e) => {
       await logActivity(
         "added",
         { id: newDocRef.id, name, role },
-        wantsLogin ? "Created with login account" : "Created without login"
+        activityNote || "Created without login"
       );
     }
 
     closeModal();
+    await loadUsersMap();
     await loadPeople();
     await loadActivityLog();
   } catch (err) {
     console.error("Error saving person:", err);
-    alert(err.message || "Something went wrong while saving.");
+    showAlert(friendlySaveError(err), { title: "Couldn't save" });
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = "Save Person";
@@ -539,11 +663,14 @@ personForm.addEventListener("submit", async (e) => {
 // ---------------------------------------------------------------------------
 async function handleArchive(docId) {
   const person = allPeople.find((p) => p.id === docId);
+  console.log("[people-admin] Archive clicked:", docId, person);
+
   const ok = await showConfirm(
-    `Archive <strong>${person?.name || "this person"}</strong>? You can restore them later from the archived view.`,
-    { title: "Archive person", okText: "Archive", danger: true }
+    `Archive <strong>${escapeHtml(person?.name || "this person")}</strong>? You can restore them later from the archived view.`,
+    { title: "Archive person", okText: "Archive", danger: true, icon: "fa-box-archive" }
   );
   if (!ok) return;
+
   try {
     if (person?.hasLogin && person?.uid) {
       await setAuthAccountDisabled(person.uid, true);
@@ -558,15 +685,15 @@ async function handleArchive(docId) {
     await loadActivityLog();
   } catch (err) {
     console.error("Error archiving person:", err);
-    alert(err.message || "Something went wrong while archiving.");
+    showAlert(err.message || "Something went wrong while archiving.", { title: "Couldn't archive" });
   }
 }
 
 async function handleRestore(docId) {
   const person = allPeople.find((p) => p.id === docId);
   const ok = await showConfirm(
-    `Restore <strong>${person?.name || "this person"}</strong> to active staff?`,
-    { title: "Restore person", okText: "Restore" }
+    `Restore <strong>${escapeHtml(person?.name || "this person")}</strong> to active staff?`,
+    { title: "Restore person", okText: "Restore", icon: "fa-rotate-left" }
   );
   if (!ok) return;
   try {
@@ -582,17 +709,18 @@ async function handleRestore(docId) {
     await loadActivityLog();
   } catch (err) {
     console.error("Error restoring person:", err);
-    alert(err.message || "Something went wrong while restoring.");
+    showAlert(err.message || "Something went wrong while restoring.", { title: "Couldn't restore" });
   }
 }
 
 async function handleDeletePermanent(docId) {
   const person = allPeople.find((p) => p.id === docId);
+  const safeName = escapeHtml(person?.name || "this person");
   const confirmMsg = person?.hasLogin
-    ? `Permanently delete <strong>${person?.name || "this person"}</strong>? This can't be undone. Their login account will still exist separately — only this staff record is removed.`
-    : `Permanently delete <strong>${person?.name || "this person"}</strong>? This can't be undone.`;
+    ? `Permanently delete <strong>${safeName}</strong>? This can't be undone. Their login account will still exist separately — only this staff record is removed.`
+    : `Permanently delete <strong>${safeName}</strong>? This can't be undone.`;
 
-  const ok = await showConfirm(confirmMsg, { title: "Delete permanently", okText: "Delete", danger: true });
+  const ok = await showConfirm(confirmMsg, { title: "Delete permanently", okText: "Delete", danger: true, icon: "fa-trash" });
   if (!ok) return;
 
   try {
@@ -602,7 +730,7 @@ async function handleDeletePermanent(docId) {
     await loadActivityLog();
   } catch (err) {
     console.error("Error deleting person:", err);
-    alert(err.message || "Something went wrong while deleting.");
+    showAlert(err.message || "Something went wrong while deleting.", { title: "Couldn't delete" });
   }
 }
 
