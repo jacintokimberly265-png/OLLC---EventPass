@@ -178,11 +178,17 @@ function renderTicketCard(ticket, eventId, ticketId) {
         : '';
 
     // Two representations of the same ticket are rendered side by side:
-    // the full desktop card (.ticket__card) and a compact mobile row
-    // (.ticket-row-mobile). CSS shows exactly one of them depending on
+    // the full desktop card (.ticket__card) and a compact mobile card
+    // (.ticket-mobile). CSS shows exactly one of them depending on
     // screen width — see the "MOBILE COMPACT TICKET ROWS" block in
     // style.css. Whichever one is display:none is simply excluded from
     // the grid layout, so this never doubles up visually.
+    //
+    // On mobile, the tappable row (an <a>) and the refund button are
+    // both children of .ticket-mobile__card, which carries the blue
+    // ticket styling. The button is a SIBLING of the <a>, not a child:
+    // a <button> nested inside an <a> is invalid HTML and makes taps
+    // unreliable (the link can fire instead of the button).
     return `
     <div class="ticket__card">
         <div class="ticket__ticket-header">
@@ -211,15 +217,17 @@ function renderTicketCard(ticket, eventId, ticketId) {
         </div>
     </div>
     <div class="ticket-mobile">
-        <a class="ticket-row-mobile" href="${detailsUrl}">
-            <span class="ticket-row-mobile__icon"><i class="fa-solid fa-ticket"></i></span>
-            <span class="ticket-row-mobile__text">
-                <span class="ticket-row-mobile__title">${escapeHtml(ticket.eventName || "Event")}</span>
-                <span class="ticket-row-mobile__subtitle">${escapeHtml(formattedDate)} &middot; ${escapeHtml(statusLabel)}</span>
-            </span>
-            <span class="ticket-row-mobile__action" aria-label="Open full ticket"><i class="fa-solid fa-chevron-right"></i></span>
-        </a>
-        ${refundButtonHtml}
+        <div class="ticket-mobile__card">
+            <a class="ticket-row-mobile" href="${detailsUrl}">
+                <span class="ticket-row-mobile__icon"><i class="fa-solid fa-ticket"></i></span>
+                <span class="ticket-row-mobile__text">
+                    <span class="ticket-row-mobile__title">${escapeHtml(ticket.eventName || "Event")}</span>
+                    <span class="ticket-row-mobile__subtitle">${escapeHtml(formattedDate)} &middot; ${escapeHtml(statusLabel)}</span>
+                </span>
+                <span class="ticket-row-mobile__action" aria-label="Open full ticket"><i class="fa-solid fa-chevron-right"></i></span>
+            </a>
+            ${refundButtonHtml}
+        </div>
     </div>`;
 }
 

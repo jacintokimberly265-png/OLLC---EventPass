@@ -7588,26 +7588,38 @@ body.payment-success-page {
         display: none;
     }
 
+    /* The blue ticket "card" now lives on .ticket-mobile__card so the
+       refund button can sit INSIDE it. The row (an <a>) is just the
+       tappable content area — no background/border of its own. */
+    .ticket-mobile__card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 14px 16px;
+        background: linear-gradient(135deg, #3b6bff, #0c1374);
+        border: 1px solid var(--panel-edge, #1c1f2a);
+        border-radius: 16px;
+        transition: border-color 0.15s ease;
+    }
+
+    .ticket-mobile__card:hover,
+    .ticket-mobile__card:active {
+        border-color: var(--blue-1, #3b6bff);
+    }
+
     .ticket-row-mobile {
         display: flex;
         align-items: center;
         gap: 14px;
         width: 100%;
-        max-width: 420px;
-        margin: 0 auto;
-        padding: 14px 16px;
-        background: linear-gradient(135deg, #3b6bff, #0c1374);
-        border: 1px solid var(--panel-edge, #1c1f2a);
-        border-radius: 16px;
+        margin: 0;
+        padding: 0;
+        background: none;
+        border: 0;
         text-decoration: none;
         box-sizing: border-box;
-        transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .ticket-row-mobile:hover,
-    .ticket-row-mobile:active {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: var(--blue-1, #3b6bff);
     }
 
     .ticket-row-mobile__icon {
@@ -7662,7 +7674,7 @@ body.payment-success-page {
         background: linear-gradient(135deg, #3b6bff, #0c1374);
     }
 
-    /* Wrapper holding the compact row + Cancel / Request Refund button */
+    /* Wrapper around the ticket card (row + Cancel / Request Refund button) */
     .ticket-mobile {
         display: flex;
         flex-direction: column;

@@ -8,6 +8,7 @@ import {
   getSecondaryAuth,
   createUserWithEmailAndPassword,
   signOut as signOutSecondary,
+  sendPasswordResetEmail,
   collection,
   addDoc,
   setDoc,
@@ -411,6 +412,7 @@ function renderTable() {
                   `
                   : `
                     <button type="button" title="Edit" class="edit-btn" data-id="${p.id}"><i class="fa-solid fa-pen"></i></button>
+                    ${p.hasLogin && p.email ? `<button type="button" title="Send password reset email" class="reset-btn" data-id="${p.id}"><i class="fa-solid fa-key"></i></button>` : ""}
                     <button type="button" title="Archive" class="archive-btn" data-id="${p.id}"><i class="fa-solid fa-box-archive"></i></button>
                   `
               }
@@ -431,6 +433,7 @@ tableBody.addEventListener("click", (e) => {
 
   const id = btn.dataset.id;
   if (btn.classList.contains("edit-btn")) openEditModal(id);
+  else if (btn.classList.contains("reset-btn")) handleSendReset(id);
   else if (btn.classList.contains("archive-btn")) handleArchive(id);
   else if (btn.classList.contains("restore-btn")) handleRestore(id);
   else if (btn.classList.contains("delete-btn")) handleDeletePermanent(id);
@@ -510,6 +513,22 @@ function friendlySaveError(err) {
   }
 }
 
+// Turns raw Firebase Auth errors from sendPasswordResetEmail into plain text.
+function friendlyResetError(err) {
+  switch (err?.code) {
+    case "auth/user-not-found":
+      return "No login account exists for that email in Firebase Authentication.";
+    case "auth/invalid-email":
+      return "That email address isn't valid.";
+    case "auth/too-many-requests":
+      return "Too many reset emails were requested. Please wait a few minutes and try again.";
+    case "auth/network-request-failed":
+      return "Network problem. Check your connection and try again.";
+    default:
+      return err?.message || "Couldn't send the password reset email.";
+  }
+}
+
 // Runs when "Create login" hits auth/email-already-in-use — that email
 // already has a Firebase Auth account (e.g. they signed up as an attendee
 // earlier, or a previous attempt created the account but didn't finish).
@@ -536,13 +555,27 @@ async function linkExistingAccount(email, name, role) {
 
   const ok = await showConfirm(
     `<strong>${escapeHtml(email)}</strong> already has an account (current role: <strong>${escapeHtml(currentRole)}</strong>). ` +
-      `Link it to this person and set the role to <strong>${escapeHtml(role)}</strong>? They keep their existing password, so no new one is needed.`,
-    { title: "Email already has an account", okText: "Link & set role", icon: "fa-link" }
+      `Link it to this person and set the role to <strong>${escapeHtml(role)}</strong>? ` +
+      `Their existing password stays the same — the temporary password you typed will NOT be applied. ` +
+      `We'll email them a password reset link so they can set a new one.`,
+    { title: "Email already has an account", okText: "Link, set role & email reset", icon: "fa-link" }
   );
   if (!ok) return null;
 
   await updateDoc(userDoc.ref, { role, name });
-  return { uid: userDoc.id };
+
+  // Send the reset link from the browser (no serverless function needed).
+  // A failure here must not undo the link/role change, so it's isolated.
+  let resetSent = false;
+  let resetError = "";
+  try {
+    await sendPasswordResetEmail(auth, email);
+    resetSent = true;
+  } catch (err) {
+    console.error("Failed to send password reset email:", err);
+    resetError = friendlyResetError(err);
+  }
+  return { uid: userDoc.id, resetSent, resetError };
 }
 
 personForm.addEventListener("submit", async (e) => {
@@ -583,6 +616,8 @@ personForm.addEventListener("submit", async (e) => {
     let uid = existingPerson?.uid || null;
     let hasLogin = !!existingPerson?.hasLogin;
     let activityNote = "";
+    let resetSent = false;
+    let resetError = "";
 
     if (wantsLogin) {
       const password = tempPasswordInput.value;
@@ -609,7 +644,11 @@ personForm.addEventListener("submit", async (e) => {
         if (!linked) return; // cancelled, or couldn't link — nothing saved
         uid = linked.uid;
         hasLogin = true;
-        activityNote = "Linked to existing login account";
+        resetSent = linked.resetSent;
+        resetError = linked.resetError;
+        activityNote = resetSent
+          ? "Linked to existing login account; password reset email sent"
+          : "Linked to existing login account";
       }
     } else if (hasLogin && uid) {
       // Existing login: keep the account's own profile in sync. The role
@@ -649,6 +688,20 @@ personForm.addEventListener("submit", async (e) => {
     await loadUsersMap();
     await loadPeople();
     await loadActivityLog();
+
+    if (resetSent) {
+      await showAlert(
+        `A password reset email was sent to <strong>${escapeHtml(email)}</strong>. ` +
+          `Tell them to open it (check spam too) and set a new password before logging in.`,
+        { title: "Reset email sent", icon: "fa-envelope" }
+      );
+    } else if (resetError) {
+      await showAlert(
+        `The account was linked, but the reset email couldn't be sent: ${escapeHtml(resetError)} ` +
+          `You can try again with the key button on their row.`,
+        { title: "Reset email not sent", icon: "fa-triangle-exclamation" }
+      );
+    }
   } catch (err) {
     console.error("Error saving person:", err);
     showAlert(friendlySaveError(err), { title: "Couldn't save" });
@@ -657,6 +710,36 @@ personForm.addEventListener("submit", async (e) => {
     saveBtn.textContent = "Save Person";
   }
 });
+
+// ---------------------------------------------------------------------------
+// SEND PASSWORD RESET EMAIL
+// Runs entirely in the browser via Firebase Auth's sendPasswordResetEmail,
+// so it needs no serverless function. The person sets their own new
+// password from the emailed link.
+// ---------------------------------------------------------------------------
+async function handleSendReset(docId) {
+  const person = allPeople.find((p) => p.id === docId);
+  if (!person?.email) return;
+
+  const ok = await showConfirm(
+    `Send a password reset email to <strong>${escapeHtml(person.email)}</strong>? They'll get a link to set a new password.`,
+    { title: "Send password reset", okText: "Send email", icon: "fa-key" }
+  );
+  if (!ok) return;
+
+  try {
+    await sendPasswordResetEmail(auth, person.email);
+    await logActivity("edited", person, "Password reset email sent");
+    await loadActivityLog();
+    await showAlert(
+      `Reset email sent to <strong>${escapeHtml(person.email)}</strong>. Ask them to check spam too.`,
+      { title: "Reset email sent", icon: "fa-envelope" }
+    );
+  } catch (err) {
+    console.error("Error sending password reset:", err);
+    showAlert(escapeHtml(friendlyResetError(err)), { title: "Couldn't send reset email" });
+  }
+}
 
 // ---------------------------------------------------------------------------
 // ARCHIVE / RESTORE / PERMANENT DELETE
