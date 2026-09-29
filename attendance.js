@@ -1088,16 +1088,20 @@ async function closeSelectedEvents() {
     .map((e) => e.eventName);
 
   if (stillOnSite.length === 0) {
-    alert("Everyone for the selected event(s) is already checked out.");
+    await showAlert("Nothing to close", "Everyone for the selected event(s) is already checked out.");
     return;
   }
 
-  const confirmed = confirm(
-    `Close ${selectedEventIds.length} event(s)?\n\n` +
-    `${eventNames.join(", ")}\n\n` +
-    `This will mark all ${stillOnSite.length} student(s) still on-site across these events as checked out — ` +
-    `including anyone who already reached the ${MAX_TIME_OUTS}-leave limit. This cannot be undone from this button.`
-  );
+  const confirmed = await showConfirm({
+    title: `Close ${selectedEventIds.length} event${selectedEventIds.length === 1 ? "" : "s"}?`,
+    message:
+      `This will mark all ${stillOnSite.length} student${stillOnSite.length === 1 ? "" : "s"} still on-site as checked out, ` +
+      `including anyone who already reached the ${MAX_TIME_OUTS}-leave limit. This cannot be undone from this button.`,
+    items: eventNames,
+    confirmText: "Close Events",
+    danger: true,
+    icon: "fa-door-closed",
+  });
   if (!confirmed) return;
 
   const confirmBtn = document.getElementById("closeEventConfirmBtn");
@@ -1126,7 +1130,7 @@ async function closeSelectedEvents() {
     renderCloseEventModalList();
   } catch (err) {
     console.error("Failed to close selected events:", err);
-    alert("Couldn't close the selected events. Please try again.");
+    showAlert("Couldn't close events", "Something went wrong while closing the selected events. Please try again.");
     renderCloseEventModalList();
   } finally {
     if (confirmBtn) {
@@ -1275,8 +1279,8 @@ async function toggleEventTracking(eventId, enabled, checkboxEl) {
     renderTrackingModalList();
   } catch (err) {
     console.error("Failed to update attendance tracking for event", eventId, err);
-    alert("Couldn't update attendance tracking for that event. Please try again.");
     if (checkboxEl) checkboxEl.checked = !enabled; // revert the visible toggle
+    showAlert("Couldn't update tracking", "Attendance tracking for that event couldn't be changed. Please try again.");
   } finally {
     if (checkboxEl) checkboxEl.disabled = false;
   }
@@ -1296,7 +1300,7 @@ function exportCsv() {
   const rows = sortByName(applyFilters(checkedInTickets));
 
   if (rows.length === 0) {
-    alert("No attendance records to export for the current filters.");
+    showAlert("Nothing to export", "No attendance records match the current filters.");
     return;
   }
 
@@ -1359,6 +1363,78 @@ function buildExportFilename() {
 function csvEscape(value) {
   const s = String(value ?? "");
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+// ---------------------------------------------------------------------------
+// CUSTOM DIALOGS — replaces the browser's built-in confirm()/alert() popups
+// ("ollc-eventpass.vercel.app says...") with styled modals matching the
+// rest of this page. showConfirm() resolves true/false; showAlert()
+// resolves when dismissed. Both sit above the other modals (z-index 10000)
+// so they work when opened from inside the Close Event modal.
+// ---------------------------------------------------------------------------
+function showDialog({ title, message = "", items = [], confirmText = "OK", cancelText = null, danger = false, icon = "fa-circle-exclamation" }) {
+  return new Promise((resolve) => {
+    const accent = danger ? "#c0392b" : "#3b6ee0";
+    const accentBg = danger ? "#fdecea" : "#eaf1fd";
+
+    const overlay = document.createElement("div");
+    overlay.style.cssText = `
+      position:fixed; inset:0; background:rgba(15,20,30,0.55);
+      display:flex; align-items:center; justify-content:center; z-index:10000; padding:20px;
+    `;
+    overlay.innerHTML = `
+      <div role="dialog" aria-modal="true" style="background:#fff; border-radius:14px; width:min(440px, 92vw); max-height:85vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 16px 48px rgba(0,0,0,0.3);">
+        <div style="padding:22px 24px 8px; display:flex; gap:14px; align-items:flex-start;">
+          <div style="width:40px; height:40px; border-radius:50%; background:${accentBg}; color:${accent}; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:17px;">
+            <i class="fa-solid ${icon}"></i>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:16px; color:#1c2333;">${escapeHtml(title)}</div>
+            ${message ? `<div style="font-size:13.5px; color:#555; margin-top:6px; line-height:1.5; white-space:pre-line;">${escapeHtml(message)}</div>` : ""}
+          </div>
+        </div>
+        ${
+          items.length
+            ? `<div style="margin:8px 24px 0; padding:10px 12px; background:#f8f9fb; border-radius:8px; max-height:160px; overflow-y:auto;">
+                ${items.map((i) => `<div style="font-size:13px; font-weight:500; color:#1c2333; padding:3px 0;">&bull; ${escapeHtml(i)}</div>`).join("")}
+              </div>`
+            : ""
+        }
+        <div style="display:flex; justify-content:flex-end; gap:10px; padding:18px 24px 20px;">
+          ${cancelText ? `<button data-act="cancel" style="background:#fff; border:1px solid #d8dce3; border-radius:8px; padding:9px 18px; font-size:13.5px; cursor:pointer; color:#444;">${escapeHtml(cancelText)}</button>` : ""}
+          <button data-act="ok" style="background:${accent}; color:#fff; border:none; border-radius:8px; padding:9px 18px; font-size:13.5px; font-weight:600; cursor:pointer;">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>
+    `;
+
+    const finish = (result) => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+      resolve(result);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") finish(false);
+      if (e.key === "Enter") finish(true);
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) finish(false);
+    });
+    overlay.querySelector('[data-act="ok"]').addEventListener("click", () => finish(true));
+    overlay.querySelector('[data-act="cancel"]')?.addEventListener("click", () => finish(false));
+    document.addEventListener("keydown", onKey);
+
+    document.body.appendChild(overlay);
+    overlay.querySelector('[data-act="ok"]').focus();
+  });
+}
+
+function showConfirm(opts) {
+  return showDialog({ cancelText: "Cancel", ...opts });
+}
+
+function showAlert(title, message = "") {
+  return showDialog({ title, message, confirmText: "Got it", icon: "fa-circle-info" });
 }
 
 // ---------------------------------------------------------------------------
