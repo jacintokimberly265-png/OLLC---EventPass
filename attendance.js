@@ -1147,6 +1147,10 @@ async function closeSelectedEvents() {
 // Lists ALL events (from allEvents, sourced from the events collection),
 // not just ones with tickets scanned so far — an admin should be able to
 // turn tracking off for a concert before its first scan ever happens.
+//
+// Each row uses a sliding on/off switch (.track-switch). Under the hood
+// it's still a visually hidden checkbox, which carries the on/off state
+// and keeps keyboard/screen-reader support intact.
 // ---------------------------------------------------------------------------
 function wireManageTracking() {
   const btn = document.getElementById("manageTrackingBtn");
@@ -1157,6 +1161,29 @@ function wireManageTracking() {
 function ensureTrackingModal() {
   let overlay = document.getElementById("trackingModalOverlay");
   if (overlay) return overlay;
+
+  if (!document.getElementById("trackingSwitchStyles")) {
+    const style = document.createElement("style");
+    style.id = "trackingSwitchStyles";
+    style.textContent = `
+      .track-switch { position:relative; display:inline-block; width:44px; height:24px; flex-shrink:0; }
+      .track-switch input { opacity:0; width:0; height:0; position:absolute; }
+      .track-switch .slider {
+        position:absolute; inset:0; background:#c9cdd6; border-radius:999px;
+        transition:background 0.2s; cursor:pointer;
+      }
+      .track-switch .slider::before {
+        content:""; position:absolute; height:18px; width:18px; left:3px; top:3px;
+        background:#fff; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,0.3);
+        transition:transform 0.2s;
+      }
+      .track-switch input:checked + .slider { background:#0a9d63; }
+      .track-switch input:checked + .slider::before { transform:translateX(20px); }
+      .track-switch input:disabled + .slider { opacity:0.6; cursor:wait; }
+      .track-switch input:focus-visible + .slider { outline:2px solid #3b6ee0; outline-offset:2px; }
+    `;
+    document.head.appendChild(style);
+  }
 
   overlay = document.createElement("div");
   overlay.id = "trackingModalOverlay";
@@ -1220,7 +1247,10 @@ function renderTrackingModalList() {
             <div style="font-size:13.5px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(e.name)}</div>
             <div style="font-size:12px; color:${isOn ? "#0a9d63" : "#888"};">${isOn ? "Tracking attendance" : "Not tracked — entry only"}</div>
           </div>
-          <input type="checkbox" class="tracking-toggle-checkbox" data-event-id="${escapeHtml(e.id)}" ${isOn ? "checked" : ""}>
+          <span class="track-switch">
+            <input type="checkbox" role="switch" class="tracking-toggle-checkbox" data-event-id="${escapeHtml(e.id)}" ${isOn ? "checked" : ""}>
+            <span class="slider"></span>
+          </span>
         </label>
       `;
     })
