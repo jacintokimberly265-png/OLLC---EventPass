@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { targetUid, disabled } = req.body;
+    const { targetUid, disabled } = req.body || {};
 
     if (!targetUid || typeof disabled !== "boolean") {
       return res.status(400).json({ error: "targetUid and disabled (boolean) are required" });
@@ -35,10 +35,13 @@ module.exports = async (req, res) => {
       callerUid = decoded.uid;
       // The 6-digit code must have been completed for THIS sign-in session.
       if (decoded.otpAuthTime == null || decoded.otpAuthTime !== decoded.auth_time) {
-        return res.status(403).json({ error: "Verification code step not completed" });
+        return res.status(403).json({
+          error:
+            "Verification code step not completed for this session. Sign out, sign back in with your code, then try again.",
+        });
       }
     } catch (err) {
-      return res.status(401).json({ error: "Invalid or expired token" });
+      return res.status(401).json({ error: "Invalid or expired token. Please sign in again." });
     }
 
     // --- Confirm the caller is an admin ---
@@ -51,8 +54,30 @@ module.exports = async (req, res) => {
       return res.status(403).json({ error: "Only admins can change account access" });
     }
 
+    // --- Safety: an admin can't lock themselves out ---
+    if (targetUid === callerUid) {
+      return res.status(400).json({ error: "You can't disable your own account." });
+    }
+
     // --- Perform the disable/enable ---
-    await auth.updateUser(targetUid, { disabled });
+    try {
+      await auth.updateUser(targetUid, { disabled });
+    } catch (err) {
+      if (err.code === "auth/user-not-found") {
+        return res.status(404).json({
+          error: "No login account exists for that person (it may have been deleted from Firebase Authentication).",
+        });
+      }
+      throw err;
+    }
+
+    // Disabling an account does NOT end sessions that are already signed in —
+    // their existing ID token keeps working until it expires (up to ~1 hour).
+    // Revoking refresh tokens stops the account from renewing, so the
+    // archived person is actually locked out shortly after.
+    if (disabled) {
+      await auth.revokeRefreshTokens(targetUid);
+    }
 
     return res.status(200).json({ success: true, targetUid, disabled });
   } catch (err) {

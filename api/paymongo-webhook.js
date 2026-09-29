@@ -39,12 +39,8 @@ const TICKET_SECRET_KEY = process.env.TICKET_SECRET_KEY;
 
 // Vercel Serverless Functions (Node.js runtime) normally auto-parse JSON
 // bodies. We need the RAW body to verify PayMongo's signature, so body
-// parsing is disabled below and we read the raw stream ourselves.
-module.exports.config = {
-    api: {
-        bodyParser: false,
-    },
-};
+// parsing is disabled (see the `module.exports.config` at the very bottom
+// of this file) and we read the raw stream ourselves.
 
 function getRawBody(req) {
     return new Promise((resolve, reject) => {
@@ -561,4 +557,15 @@ module.exports = async (req, res) => {
         // rejected/irrelevant event.
         res.status(500).json({ status: 'error', message: 'Server error' });
     }
+};
+
+// MUST stay AFTER `module.exports = async (req, res) => {...}` above.
+// Assigning module.exports replaces the whole export object, so a
+// `.config` set before that assignment is silently thrown away — Vercel
+// would then auto-parse the body, the raw stream would already be consumed,
+// and getRawBody() would hang until the function times out.
+module.exports.config = {
+    api: {
+        bodyParser: false,
+    },
 };
