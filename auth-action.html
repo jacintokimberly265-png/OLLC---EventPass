@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reset password | EventPass</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="auth-action-page">
+  <main class="aa-card">
+    <h1 id="title">Reset your password</h1>
+    <p id="message" class="aa-message">Loading…</p>
+
+    <button type="button" id="continueBtn" class="aa-btn" hidden>Continue to reset password</button>
+
+    <form id="resetForm" class="aa-form" hidden>
+      <p class="aa-email-line">Account: <strong id="accountEmail"></strong></p>
+
+      <label for="newPassword">New password</label>
+      <input type="password" id="newPassword" minlength="6" autocomplete="new-password" required />
+
+      <label for="confirmPassword">Confirm new password</label>
+      <input type="password" id="confirmPassword" minlength="6" autocomplete="new-password" required />
+
+      <button type="submit" id="submitBtn" class="aa-btn">Save new password</button>
+    </form>
+
+    <a id="loginLink" class="aa-login-link" href="/login.html" hidden>Go to login</a>
+  </main>
+
+  <script type="module" src="auth-action.js"></script>
+</body>
+</html>
