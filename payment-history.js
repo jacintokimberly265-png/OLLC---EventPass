@@ -13,6 +13,10 @@
 // user-dashboard.js and my-tickets.js already use, just without the
 // status == 'issued' filter (we want refunded/used ones to show too).
 //
+// While a refund is in flight the doc is still status 'issued' but has
+// refundRequestedAt set — that in-between state is shown as "Refund
+// pending" until the webhook flips the doc to 'void' ("Refunded").
+//
 // Firestore security rules already allow this: the {path=**}/tickets
 // collection-group "list" rule permits a query filtered to
 // where('uid','==', request.auth.uid) for any signed-in user — no
@@ -44,6 +48,24 @@ const summaryTotalPaidEl = document.getElementById('summaryTotalPaid');
 const summaryCountEl = document.getElementById('summaryCount');
 
 let unsubscribe = null;
+
+// The "Refund pending" badge needs a .payhist__status--pending style. If
+// the page CSS doesn't define one yet, inject a minimal amber fallback so
+// the badge is never unstyled. Safe to delete once the CSS has its own.
+(function ensurePendingBadgeStyle() {
+  if (document.getElementById('payhist-pending-style')) return;
+  const style = document.createElement('style');
+  style.id = 'payhist-pending-style';
+  style.textContent =
+    '.payhist__status--pending{background:rgba(245,158,11,.15);color:#b45309;}';
+  document.head.appendChild(style);
+})();
+
+// A refund is "pending" when the ticket is still issued but a refund was
+// requested/approved and PayMongo's confirmation hasn't flipped it to void.
+function isPendingRefund(p) {
+  return p.status === 'issued' && !!p.refundRequestedAt;
+}
 
 // ---- Sidebar profile: paint instantly from a cached copy so the page
 // never shows the static "Loading.../Student" placeholder while the
@@ -163,10 +185,11 @@ function renderPayments(payments) {
   }
 
   // Total paid excludes refunded (void) tickets — that money was
-  // returned, so it shouldn't count toward what the user actually paid.
+  // returned — and payments with a refund in flight, since that money is
+  // on its way back too.
   let totalPaid = 0;
   payments.forEach((p) => {
-    if (p.status !== 'void') totalPaid += Number(p.amount || 0);
+    if (p.status !== 'void' && !isPendingRefund(p)) totalPaid += Number(p.amount || 0);
   });
 
   summaryEl.style.display = 'grid';
@@ -177,7 +200,7 @@ function renderPayments(payments) {
 }
 
 function renderRow(payment) {
-  const { label, cssClass } = statusBadge(payment.status);
+  const { label, cssClass } = statusBadge(payment);
   const paidOn = payment.createdAt?.toDate ? payment.createdAt.toDate() : null;
   const paidOnLabel = paidOn
     ? paidOn.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
@@ -211,8 +234,11 @@ function renderRow(payment) {
   `;
 }
 
-function statusBadge(status) {
-  switch (status) {
+function statusBadge(payment) {
+  if (isPendingRefund(payment)) {
+    return { label: 'Refund pending', cssClass: 'payhist__status--pending' };
+  }
+  switch (payment.status) {
     case 'void':
       return { label: 'Refunded', cssClass: 'payhist__status--refunded' };
     case 'used':
