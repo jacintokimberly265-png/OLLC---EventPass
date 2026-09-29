@@ -304,51 +304,67 @@ async function findTicketByPaymentId(paymentId) {
 // scanner should reject a 'void' ticket the same way it rejects any other
 // voided ticket — no changes needed on either of those files.
 // ---------------------------------------------------------------------------
-async function handleRefund(resource) {
+// PayMongo's refund-related events don't all carry the same kind of
+// object: some deliver a Refund (has attributes.payment_id), others deliver
+// the Payment itself (id is the payment id, refunds listed in
+// attributes.refunds). Accept either so a refund is never dropped just
+// because of which shape arrived.
+function extractRefundInfo(resource) {
     const attrs = resource?.attributes || {};
-    const paymentId = attrs.payment_id;
-    const refundId = resource?.id;
+    const looksLikePayment = resource?.type === 'payment' || Array.isArray(attrs.refunds);
+
+    let paymentId = attrs.payment_id || null;
+    let refundId = null;
+
+    if (looksLikePayment) {
+        paymentId = paymentId || resource?.id || null;
+        const refunds = Array.isArray(attrs.refunds) ? attrs.refunds : [];
+        const latest = refunds[refunds.length - 1];
+        refundId = latest?.id || null;
+    } else {
+        refundId = resource?.id || null;
+    }
+
+    return { paymentId, refundId };
+}
+
+async function handleRefund(resource) {
+    const { paymentId, refundId } = extractRefundInfo(resource);
 
     if (!paymentId) {
-        console.error('paymongo-webhook: refund event missing payment_id', refundId);
-        return { status: 'error', message: 'Refund event missing payment_id' };
+        console.error('paymongo-webhook: refund event has no payment id', JSON.stringify(resource)?.slice(0, 500));
+        return { status: 'error', message: 'Refund event missing payment id' };
     }
 
     const ticketDoc = await findTicketByPaymentId(paymentId);
 
     if (!ticketDoc) {
-        // Nothing to void — either the payment never became a ticket (e.g.
-        // it failed before the webhook processed it), or it's a refund for
-        // a payment outside this system. Acknowledge either way so
-        // PayMongo doesn't keep retrying.
+        // Nothing to void — either the payment never became a ticket, or it's
+        // a refund for a payment outside this system. Acknowledge either way
+        // so PayMongo doesn't keep retrying.
         console.error('paymongo-webhook: no ticket found for refunded payment', paymentId);
         return { status: 'no_matching_ticket' };
     }
 
-    const ticketData = ticketDoc.data();
+    // Transactional so a duplicate/retried webhook (or refund-ticket.js voiding
+    // the same ticket at the same moment) can never decrement registeredCount
+    // twice. Once void, this is a no-op.
+    const voided = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ticketDoc.ref);
+        if (!snap.exists || snap.data().status === 'void') return false;
 
-    // Idempotent: if this ticket was already voided (e.g. a duplicate
-    // refund webhook, or an admin manually voided it earlier), don't
-    // overwrite refundedAt/refundId on a second delivery.
-    if (ticketData.status === 'void') {
-        return { status: 'already_voided' };
-    }
-
-    await ticketDoc.ref.update({
-        status: 'void',
-        refundedAt: FieldValue.serverTimestamp(),
-        refundId: refundId || null,
+        tx.update(ticketDoc.ref, {
+            status: 'void',
+            refundedAt: FieldValue.serverTimestamp(),
+            refundId: refundId || null,
+        });
+        tx.update(ticketDoc.ref.parent.parent, { registeredCount: FieldValue.increment(-1) });
+        return true;
     });
 
-    // A voided/refunded ticket no longer holds a seat, so it shouldn't
-    // count toward the event's registeredCount (read by admin-dashboard.js
-    // and sidebar-season-capacity.js for the season capacity ring and
-    // per-event stats). The early "already_voided" return above makes this
-    // safe against a retried refund webhook double-decrementing.
-    const eventRef = ticketDoc.ref.parent.parent;
-    await eventRef.update({ registeredCount: FieldValue.increment(-1) });
+    if (!voided) return { status: 'already_voided' };
 
-    return { status: 'voided', ticketCode: ticketData.ticketCode };
+    return { status: 'voided', ticketCode: ticketDoc.data().ticketCode };
 }
 
 module.exports = async (req, res) => {
@@ -378,12 +394,22 @@ module.exports = async (req, res) => {
     const resource = event?.data?.attributes?.data; // Payment resource for payment.paid, Refund resource for refund events
 
     // ---- REFUNDS -----------------------------------------------------------
-    // "payment.refunded" only fires once a refund has actually succeeded
-    // (per PayMongo's docs), so it's safe to act on directly. We also accept
-    // "payment.refund.updated" but only when its status is explicitly
-    // "succeeded" — that event also fires for pending/failed refund states,
-    // which we don't want to treat as a completed refund.
-    if (eventType === 'payment.refunded') {
+    // Logged so the exact event name and payload shape PayMongo sends are
+    // always visible in Vercel logs.
+    console.log('paymongo-webhook: received', eventType, 'resource type:', resource?.type);
+
+    const refundStatus = resource?.attributes?.status;
+    const isRefundEvent =
+        eventType === 'payment.refunded' ||
+        eventType === 'refund.succeeded';
+    const isRefundUpdate =
+        eventType === 'payment.refund.updated' ||
+        eventType === 'refund.updated';
+
+    // "payment.refunded" / "refund.succeeded" only fire once a refund has
+    // succeeded. The *.updated events also fire for pending/failed states, so
+    // those only count when the refund's own status is "succeeded".
+    if (isRefundEvent || (isRefundUpdate && refundStatus === 'succeeded')) {
         try {
             const result = await handleRefund(resource);
             res.status(200).json(result);
@@ -394,19 +420,8 @@ module.exports = async (req, res) => {
         return;
     }
 
-    if (eventType === 'payment.refund.updated') {
-        const refundStatus = resource?.attributes?.status;
-        if (refundStatus !== 'succeeded') {
-            res.status(200).json({ status: 'ignored', reason: `refund status is ${refundStatus || 'unknown'}` });
-            return;
-        }
-        try {
-            const result = await handleRefund(resource);
-            res.status(200).json(result);
-        } catch (err) {
-            console.error('paymongo-webhook: refund handling failed:', err);
-            res.status(500).json({ status: 'error', message: 'Server error' });
-        }
+    if (isRefundUpdate) {
+        res.status(200).json({ status: 'ignored', reason: `refund status is ${refundStatus || 'unknown'}` });
         return;
     }
 

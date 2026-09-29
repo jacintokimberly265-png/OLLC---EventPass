@@ -20,16 +20,23 @@
 //                                     request: clears refundRequestedAt,
 //                                     no PayMongo call, ticket stays valid.
 //
-// IMPORTANT: this endpoint does NOT flip the ticket's status to 'void'
-// itself, for either flow. It only asks PayMongo to refund the underlying
-// payment. The ticket only actually becomes 'void' once
-// paymongo-webhook.js's handleRefund() receives PayMongo's confirmation
-// that the refund succeeded (payment.refunded / payment.refund.updated
-// with status: "succeeded"). This mirrors how create-payment.js never
-// issues a ticket directly either — only the webhook does, after payment
-// is confirmed. Same reasoning here: never trust "I asked for X" as proof
-// that X actually happened; only the payment gateway's own confirmation
-// is trusted to change ticket state.
+// HOW TICKET STATE CHANGES: the normal path is that this endpoint only asks
+// PayMongo to refund the payment, and the ticket becomes 'void' when
+// paymongo-webhook.js's handleRefund() receives PayMongo's confirmation.
+// Two safety nets exist so a missed/failed webhook can't strand a ticket:
+//   1. If PayMongo's create-refund response already says status
+//      "succeeded", the ticket is voided right here.
+//   2. If PayMongo says the payment has no refundable balance left
+//      (parameter_above_maximum), the payment is fetched and, if a
+//      refund really exists on it, the ticket is voided here too.
+// Both go through voidTicket(), which is idempotent and only decrements
+// the event's registeredCount once.
+//
+// STUDENT REFUND MODE: by default a student's request refunds immediately
+// (original behavior). Set the env var REFUND_REQUIRES_APPROVAL=true in
+// Vercel to make a student's request only mark refundRequestedAt, so the
+// admin's Approve/Reject buttons on registrations.html are the only thing
+// that calls PayMongo.
 //
 // STUDENT flow ("request"):
 //   1. Verify the caller's Firebase ID token
@@ -93,6 +100,10 @@ const PAYMONGO_SECRET_KEY = process.env.PAYMONGO_SECRET_KEY;
 // isn't rate-limited against themselves the same way.
 const REFUND_REQUEST_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
 
+// When true, the student "request" flow only records the request; an admin
+// must approve it (action: "approve") before PayMongo is called.
+const STUDENT_REFUNDS_NEED_APPROVAL = process.env.REFUND_REQUIRES_APPROVAL === 'true';
+
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -121,7 +132,7 @@ function friendlyRefundErrorMessage(refundData) {
     // misconfigured). Firestore then still shows the ticket as pending,
     // so approving it again re-attempts a refund that's no longer valid.
     if (code === 'parameter_above_maximum' || /remaining refundable value/i.test(detail)) {
-        return 'This payment may already be refunded on PayMongo\u2019s side. Check the Payments tab in the PayMongo dashboard before retrying \u2014 if it\u2019s already refunded there, this ticket just needs to be marked Void manually.';
+        return 'PayMongo says this payment has no refundable balance left, so it was probably already refunded. Check the Payments tab in the PayMongo dashboard, in the same test/live mode as your API key. If a refund exists there, this ticket needs to be marked Void manually.';
     }
     if (code === 'resource_not_found') {
         return 'The original payment record could not be found on PayMongo. It may have been made with a different mode (test vs live) than the one currently configured.';
@@ -170,6 +181,101 @@ async function callPaymongoRefund(paymentId, amountPesos) {
     });
     const refundData = await refundRes.json();
     return { ok: refundRes.ok, data: refundData };
+}
+
+// Marks a ticket void and releases its seat. Idempotent: if the ticket is
+// already void (e.g. the webhook got there first) nothing changes, so
+// registeredCount is only ever decremented once per ticket.
+async function voidTicket(ticketRef, refundId) {
+    return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ticketRef);
+        if (!snap.exists) return false;
+        if (snap.data().status === 'void') return false;
+
+        tx.update(ticketRef, {
+            status: 'void',
+            refundedAt: FieldValue.serverTimestamp(),
+            refundId: refundId || null,
+        });
+        tx.update(ticketRef.parent.parent, { registeredCount: FieldValue.increment(-1) });
+        return true;
+    });
+}
+
+// Self-heal for "PayMongo says already refunded but Firestore never heard":
+// fetch the payment, and if it really carries a refund, void the ticket.
+async function voidTicketIfRefunded(ticketRef, paymentId) {
+    const r = await fetch(`https://api.paymongo.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+        headers: { 'Authorization': paymongoAuthHeader() },
+    });
+    if (!r.ok) return false;
+
+    const payment = await r.json();
+    const refunds = payment?.data?.attributes?.refunds || [];
+    // Logged once so the exact shape PayMongo returns is visible in Vercel logs.
+    console.log('refund-ticket: refunds on payment', paymentId, JSON.stringify(refunds));
+
+    // Item shape may be {id, attributes:{status}} or flat {id, status}.
+    const refund = refunds.find((x) =>
+        ['succeeded', 'pending'].includes(x?.attributes?.status ?? x?.status)
+    );
+    if (!refund) return false;
+
+    await voidTicket(ticketRef, refund.id || null);
+    return true;
+}
+
+// Sends the refund to PayMongo and works out what to tell the caller.
+// Returns { kind: 'refunded' | 'already_refunded' | 'submitted' | 'error', ... }
+// Only 'error' means the caller should roll back its claim fields.
+async function processRefund(ticketRef, claim) {
+    let result;
+    try {
+        result = await callPaymongoRefund(claim.paymentId, claim.amountPesos);
+    } catch (err) {
+        console.error('PayMongo refund request threw:', err);
+        return { kind: 'error', httpStatus: 502, message: 'Could not reach PayMongo. Please try again.' };
+    }
+
+    const { ok, data } = result;
+
+    if (ok) {
+        const refund = data?.data;
+        const refundId = refund?.id || null;
+
+        // PayMongo already finished the refund — no need to wait for the webhook.
+        if (refund?.attributes?.status === 'succeeded') {
+            try {
+                await voidTicket(ticketRef, refundId);
+                return { kind: 'refunded', refundId };
+            } catch (err) {
+                // The webhook will still void it; don't fail a refund that worked.
+                console.error('refund-ticket: could not void after succeeded refund:', err);
+            }
+        }
+        return { kind: 'submitted', refundId };
+    }
+
+    console.error('PayMongo refund error:', data);
+
+    const err = data?.errors?.[0];
+    if (err?.code === 'parameter_above_maximum' || /remaining refundable value/i.test(err?.detail || '')) {
+        try {
+            if (await voidTicketIfRefunded(ticketRef, claim.paymentId)) {
+                return { kind: 'already_refunded' };
+            }
+        } catch (healErr) {
+            console.error('refund-ticket: self-heal check failed:', healErr);
+        }
+    }
+
+    return { kind: 'error', httpStatus: 502, message: friendlyRefundErrorMessage(data) };
+}
+
+function outcomeMessage(outcome, submittedMessage) {
+    if (outcome.kind === 'refunded') return 'Refund completed. The ticket is now voided.';
+    if (outcome.kind === 'already_refunded') return 'This payment was already refunded on PayMongo. The ticket is now marked Void.';
+    return submittedMessage;
 }
 
 module.exports = async (req, res) => {
@@ -297,19 +403,28 @@ module.exports = async (req, res) => {
                 if (!ticket.paymentId) {
                     return { ok: false, httpStatus: 400, message: 'This ticket has no associated payment to refund.' };
                 }
+                if (!(Number(ticket.amount) > 0)) {
+                    return { ok: false, httpStatus: 400, message: 'This ticket has no recorded payment amount to refund.' };
+                }
 
-                // Covers both cases: approving an existing student request
-                // (refundRequestedAt already set) and an admin voiding a
-                // paid ticket directly (refundRequestedAt not set yet —
-                // set it now so the ticket reads as "refund in progress"
-                // until the webhook confirms).
+                // Remember whether a student request already existed, so a
+                // failed PayMongo call only undoes what THIS click added
+                // (otherwise a direct admin refund that fails would leave a
+                // fake "Refund Requested" behind).
+                const hadPriorRequest = !!ticket.refundRequestedAt;
+
                 tx.update(ticketRef, {
                     refundRequestedAt: ticket.refundRequestedAt || FieldValue.serverTimestamp(),
                     refundApprovedAt: FieldValue.serverTimestamp(),
                     refundApprovedBy: uid,
                 });
 
-                return { ok: true, paymentId: ticket.paymentId, amountPesos: Number(ticket.amount || 0) };
+                return {
+                    ok: true,
+                    paymentId: ticket.paymentId,
+                    amountPesos: Number(ticket.amount),
+                    hadPriorRequest,
+                };
             });
 
             if (!claim.ok) {
@@ -317,25 +432,27 @@ module.exports = async (req, res) => {
                 return;
             }
 
-            const { ok, data: refundData } = await callPaymongoRefund(claim.paymentId, claim.amountPesos);
+            const outcome = await processRefund(ticketRef, claim);
 
-            if (!ok) {
-                console.error('PayMongo refund error:', refundData);
-                await ticketRef.update({
+            if (outcome.kind === 'error') {
+                const rollback = {
                     refundApprovedAt: FieldValue.delete(),
                     refundApprovedBy: FieldValue.delete(),
-                });
-                res.status(502).json({
-                    status: 'error',
-                    message: friendlyRefundErrorMessage(refundData),
-                });
+                };
+                if (!claim.hadPriorRequest) rollback.refundRequestedAt = FieldValue.delete();
+                await ticketRef.update(rollback);
+
+                res.status(outcome.httpStatus).json({ status: 'error', message: outcome.message });
                 return;
             }
 
             res.status(200).json({
                 status: 'success',
-                message: 'Refund approved and sent to PayMongo. The ticket will show as Voided once confirmed.',
-                refundId: refundData?.data?.id || null,
+                message: outcomeMessage(
+                    outcome,
+                    'Refund approved and sent to PayMongo. The ticket will show as Voided once confirmed.'
+                ),
+                refundId: outcome.refundId || null,
             });
         } catch (err) {
             console.error('refund-ticket (admin action) failed:', err);
@@ -345,12 +462,11 @@ module.exports = async (req, res) => {
     }
 
     // =========================================================
-    // STUDENT FLOW — "request" (original behavior, unchanged)
+    // STUDENT FLOW — "request"
     // =========================================================
     try {
-        // ---- 2-5. Look up + validate + claim the ticket, all inside one
-        // transaction so a double-click can't slip two refund requests
-        // through before the first one sets refundRequestedAt. ----
+        // Look up + validate + claim the ticket inside one transaction so a
+        // double-click can't slip two refund requests through.
         const claim = await db.runTransaction(async (tx) => {
             const snap = await tx.get(ticketRef);
 
@@ -361,9 +477,9 @@ module.exports = async (req, res) => {
             const ticket = snap.data();
 
             if (ticket.uid !== uid) {
-                // Same "don't leak existence" posture as other admin/owner
-                // checks in this codebase (e.g. set-user-disabled.js) —
-                // a mismatched owner just looks like "not found" here.
+                // Same "don't leak existence" posture as other owner checks
+                // in this codebase — a mismatched owner just looks like
+                // "not found" here.
                 return { ok: false, httpStatus: 404, message: 'Ticket not found' };
             }
 
@@ -385,6 +501,20 @@ module.exports = async (req, res) => {
                 return { ok: false, httpStatus: 400, message: 'This ticket has no associated payment to refund.' };
             }
 
+            if (!(Number(ticket.amount) > 0)) {
+                return { ok: false, httpStatus: 400, message: 'This ticket has no recorded payment amount to refund.' };
+            }
+
+            // Approval mode: just record the request. A second request while
+            // one is already waiting is refused, since nothing is in flight.
+            if (STUDENT_REFUNDS_NEED_APPROVAL) {
+                if (ticket.refundRequestedAt) {
+                    return { ok: false, httpStatus: 409, message: 'Your refund request is already waiting for admin review.' };
+                }
+                tx.update(ticketRef, { refundRequestedAt: FieldValue.serverTimestamp() });
+                return { ok: true, pendingOnly: true };
+            }
+
             const lastRequestedMs = ticket.refundRequestedAt?.toMillis ? ticket.refundRequestedAt.toMillis() : 0;
             if (lastRequestedMs && Date.now() - lastRequestedMs < REFUND_REQUEST_COOLDOWN_MS) {
                 return {
@@ -396,7 +526,7 @@ module.exports = async (req, res) => {
 
             tx.update(ticketRef, { refundRequestedAt: FieldValue.serverTimestamp() });
 
-            return { ok: true, paymentId: ticket.paymentId, amountPesos: Number(ticket.amount || 0) };
+            return { ok: true, paymentId: ticket.paymentId, amountPesos: Number(ticket.amount) };
         });
 
         if (!claim.ok) {
@@ -404,30 +534,32 @@ module.exports = async (req, res) => {
             return;
         }
 
-        // ---- 6. Ask PayMongo to refund the payment ----
-        const { ok, data: refundData } = await callPaymongoRefund(claim.paymentId, claim.amountPesos);
-
-        if (!ok) {
-            console.error('PayMongo refund error:', refundData);
-
-            // Roll back the cooldown claim so the user isn't locked out for
-            // 2 minutes over a refund that never actually started.
-            await ticketRef.update({ refundRequestedAt: FieldValue.delete() });
-
-            res.status(502).json({
-                status: 'error',
-                message: friendlyRefundErrorMessage(refundData),
+        if (claim.pendingOnly) {
+            res.status(200).json({
+                status: 'success',
+                message: 'Refund request submitted. An admin will review it shortly.',
             });
             return;
         }
 
-        // ---- 7. Refund request accepted by PayMongo. The ticket doc still
-        // shows status: 'issued' right now — it flips to 'void' once
-        // paymongo-webhook.js's handleRefund() receives confirmation. ----
+        const outcome = await processRefund(ticketRef, claim);
+
+        if (outcome.kind === 'error') {
+            // Roll back the cooldown claim so the user isn't locked out for
+            // 2 minutes over a refund that never actually started.
+            await ticketRef.update({ refundRequestedAt: FieldValue.delete() });
+
+            res.status(outcome.httpStatus).json({ status: 'error', message: outcome.message });
+            return;
+        }
+
         res.status(200).json({
             status: 'success',
-            message: 'Refund requested. Your ticket will update automatically once the refund is confirmed.',
-            refundId: refundData?.data?.id || null,
+            message: outcomeMessage(
+                outcome,
+                'Refund requested. Your ticket will update automatically once the refund is confirmed.'
+            ),
+            refundId: outcome.refundId || null,
         });
     } catch (err) {
         console.error('refund-ticket failed:', err);
