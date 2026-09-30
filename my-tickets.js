@@ -144,8 +144,21 @@ async function loadTickets(user) {
     }
 }
 
+// Statuses written by the backend: 'issued' (paid/free ticket created),
+// 'used' (scan-ticket.js on first entry), 'void' (refund confirmed by
+// refund-ticket.js / paymongo-webhook.js). Anything else gets a neutral
+// label instead of being mislabeled as "Used".
+const STATUS_DISPLAY = {
+    issued: { label: 'Valid',    caption: 'Scan at entry' },
+    used:   { label: 'Used',     caption: 'Scan at entry' },
+    void:   { label: 'Refunded', caption: 'Not valid for entry' },
+};
+const FALLBACK_DISPLAY = { label: 'Ticket', caption: 'Scan at entry' };
+
 function renderTicketCard(ticket, eventId, ticketId) {
-    const statusLabel = ticket.status === "issued" ? "Valid" : "Used";
+    const display = STATUS_DISPLAY[ticket.status] || FALLBACK_DISPLAY;
+    const statusLabel = display.label;
+    const statusKey = STATUS_DISPLAY[ticket.status] ? ticket.status : 'unknown';
 
     // eventDate may come back as a Firestore Timestamp (from the event doc)
     // rather than a plain string — format it the same way browse-events.js
@@ -190,7 +203,7 @@ function renderTicketCard(ticket, eventId, ticketId) {
     // a <button> nested inside an <a> is invalid HTML and makes taps
     // unreliable (the link can fire instead of the button).
     return `
-    <div class="ticket__card">
+    <div class="ticket__card" data-status="${escapeHtml(statusKey)}">
         <div class="ticket__ticket-header">
             <span class="ticket__tag">Admit One</span>
             <span class="ticket__status">${escapeHtml(statusLabel)}</span>
@@ -211,13 +224,13 @@ function renderTicketCard(ticket, eventId, ticketId) {
                 </summary>
                 <div class="qr-collapse__body">
                     <img class="ticket__qr-img" src="${escapeHtml(ticket.qrImageUrl || "")}" alt="Ticket QR code" loading="lazy" decoding="async">
-                    <p class="ticket__qr-label">Scan at entry</p>
+                    <p class="ticket__qr-label">${escapeHtml(display.caption)}</p>
                 </div>
             </details>
         </div>
     </div>
     <div class="ticket-mobile">
-        <div class="ticket-mobile__card">
+        <div class="ticket-mobile__card" data-status="${escapeHtml(statusKey)}">
             <a class="ticket-row-mobile" href="${detailsUrl}">
                 <span class="ticket-row-mobile__icon"><i class="fa-solid fa-ticket"></i></span>
                 <span class="ticket-row-mobile__text">

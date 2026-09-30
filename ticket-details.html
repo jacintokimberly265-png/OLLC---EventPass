@@ -31,7 +31,7 @@
 
   <!-- The ticket itself -->
   <div id="ticketState" style="display:none;">
-    <span class="stamp"><i class="fa-solid fa-ticket"></i> <span id="ticketStatusLabel">Ticket</span></span>
+    <span class="stamp"><i id="ticketStatusIcon" class="fa-solid fa-ticket"></i> <span id="ticketStatusLabel">Ticket</span></span>
 
     <div class="ticket">
       <div class="ticket__header">
@@ -51,12 +51,9 @@
           <i class="fa-solid fa-ticket"></i>
         </div>
 
-        <div style="display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:8px;">
-          <img id="ticketQrImg" src="" alt="Ticket QR code"
-               style="width:100%; max-width:260px; aspect-ratio:1/1; object-fit:contain; image-rendering:pixelated; background:#fff; border-radius:12px;">
-          <p style="font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#64748b; margin:0;">
-            Scan at entry
-          </p>
+        <div class="ticket__qr-wrap">
+          <img id="ticketQrImg" class="ticket__qr-img" src="" alt="Ticket QR code">
+          <p id="ticketQrCaption" class="ticket__qr-caption">Scan at entry</p>
         </div>
       </div>
     </div>

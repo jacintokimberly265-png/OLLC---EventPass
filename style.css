@@ -7885,3 +7885,72 @@ body.auth-action-page .aa-login-link {
     font-weight: 600;
     font-size: 14px;
 }
+
+/* ---------- Ticket details: status-aware stamp + QR ---------- */
+.ticket__qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ticket__qr-img {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #fff;
+  border-radius: 12px;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+.ticket__qr-caption {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin: 0;
+}
+
+/* Used: neutral/blue stamp (ticket was scanned at entry) */
+#ticketState[data-status="used"] .stamp {
+  background: rgba(59,130,246,0.12);
+  border-color: rgba(59,130,246,0.4);
+  color: #60a5fa;
+}
+
+/* Void (refunded): red stamp, QR dimmed so it can't be mistaken for a live ticket */
+#ticketState[data-status="void"] .stamp {
+  background: rgba(239,68,68,0.12);
+  border-color: rgba(239,68,68,0.4);
+  color: #f87171;
+}
+#ticketState[data-status="void"] .ticket__qr-img {
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+#ticketState[data-status="void"] .ticket__qr-caption {
+  color: #f87171;
+}
+
+/* Unknown status: neutral stamp */
+#ticketState[data-status="unknown"] .stamp {
+  background: rgba(148,163,184,0.12);
+  border-color: rgba(148,163,184,0.4);
+  color: #94a3b8;
+}
+
+/* ---------- My Tickets: status-aware badge + QR ---------- */
+.ticket__card[data-status="used"] .ticket__status { color: #2563eb; }
+.ticket__card[data-status="void"] .ticket__status { color: #dc2626; }
+.ticket__card[data-status="unknown"] .ticket__status { color: #64748b; }
+
+/* Refunded tickets: dim the QR so it can't be mistaken for a live ticket */
+.ticket__card[data-status="void"] .qr-collapse__body .ticket__qr-img {
+    opacity: 0.2;
+    filter: grayscale(1);
+}
+.ticket__card[data-status="void"] .ticket__qr-label {
+    color: #dc2626;
+}

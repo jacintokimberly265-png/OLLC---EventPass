@@ -11,6 +11,18 @@ const timeoutState = document.getElementById('timeoutState');
 const ticketState = document.getElementById('ticketState');
 const refundBtn = document.getElementById('refundBtn');
 
+// Statuses written by the backend: 'issued' (paymongo-webhook.js /
+// get-ticket.js), 'used' (scan-ticket.js on first entry), 'void'
+// (refund-ticket.js / paymongo-webhook.js once a refund is confirmed).
+// Anything unexpected falls back to a neutral label instead of being
+// mislabeled as "Used".
+const STATUS_DISPLAY = {
+  issued: { label: 'Valid ticket',    icon: 'fa-ticket',       caption: 'Scan at entry' },
+  used:   { label: 'Used ticket',     icon: 'fa-circle-check', caption: 'Scan at entry' },
+  void:   { label: 'Refunded ticket', icon: 'fa-ban',          caption: 'Not valid for entry' },
+};
+const FALLBACK_DISPLAY = { label: 'Ticket', icon: 'fa-ticket', caption: 'Scan at entry' };
+
 const params = new URLSearchParams(window.location.search);
 const eventId = params.get('eventId');
 const ticketId = params.get('ticketId');
@@ -33,8 +45,13 @@ function renderTicket(ticket) {
   document.getElementById('ticketIdValue').textContent = ticket.ticketCode || '—';
   document.getElementById('ticketQrImg').src = ticket.qrImageUrl || '';
 
-  const statusLabel = ticket.status === 'issued' ? 'Valid ticket' : 'Used ticket';
-  document.getElementById('ticketStatusLabel').textContent = statusLabel;
+  const display = STATUS_DISPLAY[ticket.status] || FALLBACK_DISPLAY;
+  document.getElementById('ticketStatusLabel').textContent = display.label;
+  document.getElementById('ticketStatusIcon').className = `fa-solid ${display.icon}`;
+  document.getElementById('ticketQrCaption').textContent = display.caption;
+
+  // CSS keys off this attribute (stamp colour, dimmed QR for void tickets).
+  ticketState.dataset.status = ticket.status || 'unknown';
 
   // Same eligibility rule refund-ticket.js enforces server-side, and the
   // same one my-tickets.js's desktop card uses: only an 'issued' ticket
