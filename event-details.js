@@ -310,6 +310,42 @@ function showGuestSignupModal(redirectTo) {
     });
 }
 
+// Shown when a signed-in user tries to buy a ticket they already own
+// (server responds with 409). Reuses the guest modal styles.
+function showAlreadyOwnedModal() {
+    injectGuestModalStyles();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'guest-modal__overlay';
+    overlay.innerHTML = `
+        <div class="guest-modal__card" role="dialog" aria-modal="true" aria-labelledby="ownedModalTitle">
+            <div class="guest-modal__icon"><i class="fa-solid fa-circle-check"></i></div>
+            <p class="guest-modal__title" id="ownedModalTitle">You already have a ticket</p>
+            <p class="guest-modal__message">You've already bought a ticket for this event. You can find your QR ticket in My Tickets.</p>
+            <div class="guest-modal__actions">
+                <button type="button" class="guest-modal__btn guest-modal__btn--ghost" id="ownedModalClose">Close</button>
+                <button type="button" class="guest-modal__btn guest-modal__btn--primary" id="ownedModalView">View My Tickets</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('guest-modal--visible'));
+
+    function close() {
+        overlay.classList.remove('guest-modal--visible');
+        setTimeout(() => overlay.remove(), 180);
+    }
+
+    overlay.querySelector('#ownedModalClose').addEventListener('click', close);
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) close();
+    });
+    overlay.querySelector('#ownedModalView').addEventListener('click', () => {
+        window.location.href = 'my-tickets.html';
+    });
+}
+
 async function handleRegisterClick() {
     const btn = document.getElementById('registerBtn');
     const user = auth.currentUser;
@@ -345,13 +381,12 @@ async function handleRegisterClick() {
 
         const data = await res.json();
 
-       if (res.status === 409) {
-    alert('You already have a ticket for this event.');
-    btn.disabled = false;
-    btn.textContent = "Buy Ticket";
-    window.location.href = 'my-tickets.html';
-    return;
-}
+        if (res.status === 409) {
+            btn.disabled = false;
+            btn.textContent = "Buy Ticket";
+            showAlreadyOwnedModal();
+            return;
+        }
 
         if (data.status !== 'success' || !data.checkoutUrl) {
             alert(data.message || 'Could not start payment. Please try again.');

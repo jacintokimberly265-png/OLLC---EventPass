@@ -26,6 +26,16 @@ let returnPage = 'profile-edit.html';
 
 const backLink = document.getElementById('backLink');
 
+// settings.html links here with ?from=settings, so admins get the right
+// back link immediately instead of waiting on the role lookup below.
+if (new URLSearchParams(window.location.search).get('from') === 'settings') {
+    returnPage = 'settings.html';
+    if (backLink) {
+        backLink.href = returnPage;
+        backLink.textContent = 'Back to settings';
+    }
+}
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "login.html";
