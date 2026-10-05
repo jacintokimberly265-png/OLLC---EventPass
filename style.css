@@ -3673,12 +3673,6 @@ body.ollie-page-body {
 }
 
 /* ---------- Login page overrides ---------- */
-/* Clear space below the Log In link so it never crowds the phone's
-   bottom gesture nav bar. */
-.login-body {
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    box-sizing: border-box;
-}
 
 /* Reserve room so typed text doesn't run under the eye icon.
    Doubled class so it beats ".login__field input[type=...] { padding: 12px }". */
@@ -3693,12 +3687,6 @@ body.ollie-page-body {
 }
 
 /* ---------- Signup page overrides ---------- */
-/* Clear space below the Log In link so it never crowds the phone's
-   bottom gesture nav bar. */
-.signup-body {
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    box-sizing: border-box;
-}
 
 /* Reserve room so typed text doesn't run under the eye icon.
    Matches the specificity of ".signup__form input[type=...]" above
@@ -3712,6 +3700,32 @@ body.ollie-page-body {
     color: red;
     display: none;
 }
+
+/* Hide the page scrollbar on every page and every screen size EXCEPT the
+   signup page, which keeps its scrollbar. Scrolling still works with
+   touch / mouse wheel / trackpad / keyboard; only the visible bar is
+   removed. Applied to both html and body because body (height:100% +
+   overflow-x:hidden) can act as its own scroll container. Inner scroll
+   areas (tables, modals, dropdowns) are left alone. */
+html:not(:has(.signup-body)),
+body:not(.signup-body) {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html:not(:has(.signup-body))::-webkit-scrollbar,
+body:not(.signup-body)::-webkit-scrollbar {
+    display: none;
+}
+
+/* Signup (desktop): slightly less vertical padding so the form fits on more screens */
+@media (min-width: 768px) {
+    .signup__form-container {
+        padding-top: 30px;
+        padding-bottom: 30px;
+    }
+}
+
 
 /* ---------- Change-password page: show/hide eye icons ---------- */
 .otp__toggle-password {
