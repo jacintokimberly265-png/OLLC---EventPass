@@ -29,8 +29,23 @@ async function loadEvents() {
         const snapshot = await getDocs(q);
 
         const events = [];
+        const now = new Date();
         snapshot.forEach((docSnap) => {
             const e = docSnap.data();
+
+            // Stored status stays "upcoming"/"ongoing" until an admin opens
+            // View All Events, so hide finished events by time here too:
+            // eventEndDate (what add-new-event.js saves), otherwise the end
+            // of the event's start day. Same rule as browse-events.js.
+            const startRaw = e.eventDate?.toDate ? e.eventDate.toDate() : (e.eventDate ? new Date(e.eventDate) : null);
+            const endRaw = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : (e.eventEndDate ? new Date(e.eventEndDate) : null);
+            let cutoff = endRaw;
+            if (!cutoff && startRaw && !isNaN(startRaw)) {
+                cutoff = new Date(startRaw);
+                cutoff.setHours(23, 59, 59, 999);
+            }
+            if (cutoff && !isNaN(cutoff) && cutoff < now) return;
+
             events.push({
                 id: docSnap.id,
                 name: e.name,
