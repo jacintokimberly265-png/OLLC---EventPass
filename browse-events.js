@@ -125,8 +125,24 @@ async function loadEvents() {
         const snapshot = await getDocs(q);
 
         const events = [];
+        const now = new Date();
         snapshot.forEach((docSnap) => {
             const e = docSnap.data();
+
+            // Nothing flips an event's stored status to "ended" when its
+            // date passes, so a stale "upcoming"/"ongoing" status kept
+            // finished events on this page. Hide them by date instead:
+            // eventEndDate (the field add-new-event.js saves), otherwise
+            // treat the event as over once its calendar day is done.
+            const startRaw = e.eventDate?.toDate ? e.eventDate.toDate() : (e.eventDate ? new Date(e.eventDate) : null);
+            const endRaw = e.eventEndDate?.toDate ? e.eventEndDate.toDate() : (e.eventEndDate ? new Date(e.eventEndDate) : null);
+            let cutoff = endRaw;
+            if (!cutoff && startRaw && !isNaN(startRaw)) {
+                cutoff = new Date(startRaw);
+                cutoff.setHours(23, 59, 59, 999);
+            }
+            if (cutoff && !isNaN(cutoff) && cutoff < now) return;
+
             events.push({
                 id: docSnap.id,
                 name: e.name,

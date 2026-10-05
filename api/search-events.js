@@ -67,6 +67,18 @@ module.exports = async (req, res) => {
             };
         });
 
+        // Only events students can actually book: published (not draft/closed)
+        // and not past their end time. Stored status alone isn't enough — it
+        // stays "upcoming" until an admin opens View All Events.
+        const nowMs = Date.now();
+        const openStatuses = ['upcoming', 'ongoing', 'active'];
+        const endedById = new Map(snapshot.docs.map((d) => {
+            const end = d.data().eventEndDate;
+            const endMs = end && end.toDate ? end.toDate().getTime() : NaN;
+            return [d.id, !isNaN(endMs) && endMs <= nowMs];
+        }));
+        events = events.filter((event) => openStatuses.includes(event.status) && !endedById.get(event.id));
+
         if (search) {
             events = events.filter((event) =>
                 (event.name || '').toLowerCase().includes(search) ||
