@@ -3,7 +3,6 @@ import {
     db,
     onAuthStateChanged,
     signOut,
-    deleteUser,
     doc,
     getDoc,
     setDoc,
@@ -359,14 +358,15 @@ function showConfirmModal({ title, message, confirmText = 'Confirm', cancelText 
 }
 
 // ---- Delete account ----
-// Note: Firebase requires a recent sign-in to delete an account. If this
-// throws "auth/requires-recent-login", you'll need to re-authenticate the
-// user (e.g. reauthenticateWithCredential for email/password, or
-// reauthenticateWithPopup for a federated provider) before retrying.
+// Calls /api/set-user-disabled with { action: "delete-self" }. The server
+// removes the profile, tickets and login together (the browser SDK's
+// deleteUser() only removed the login and left the profile + tickets behind).
+// It also requires a recent sign-in; if that's missing it answers with code
+// "requires-recent-login", handled below.
 deleteAccountBtn.addEventListener('click', async () => {
     const confirmed = await showConfirmModal({
         title: 'Delete your account?',
-        message: 'This action is permanent and cannot be undone. All your data, including tickets and profile info, will be lost.',
+        message: 'This action is permanent and cannot be undone. Your login, profile and tickets will be deleted. Records the school must keep, such as payment records, may be retained. If you have an active paid ticket, ask an admin for a refund first.',
         confirmText: 'Delete account',
         cancelText: 'Cancel',
         danger: true
@@ -374,14 +374,38 @@ deleteAccountBtn.addEventListener('click', async () => {
     if (!confirmed) return;
 
     try {
-        await deleteUser(currentUser);
+        const idToken = await currentUser.getIdToken(true);
+        const resp = await fetch('/api/set-user-disabled', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+            },
+            body: JSON.stringify({ action: 'delete-self' })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+            const apiErr = new Error(data.error || 'Delete failed');
+            apiErr.code = data.code || '';
+            apiErr.status = resp.status;
+            throw apiErr;
+        }
+        try { await signOut(auth); } catch (_) { /* login is already gone */ }
         window.location.href = "login.html";
     } catch (err) {
         console.error("Failed to delete account:", err);
-        if (err.code === 'auth/requires-recent-login') {
+        if (err.code === 'requires-recent-login' || err.code === 'auth/requires-recent-login') {
             await showConfirmModal({
                 title: 'Please log in again',
                 message: 'For security, log out and log back in, then try deleting your account again.',
+                confirmText: 'OK',
+                danger: false,
+                singleButton: true
+            });
+        } else if (err.status === 409 || err.status === 403) {
+            await showConfirmModal({
+                title: "Can't delete yet",
+                message: err.message,
                 confirmText: 'OK',
                 danger: false,
                 singleButton: true
