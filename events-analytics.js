@@ -3,8 +3,17 @@ import { protectAdminPage } from "./admin-guard.js";
 import { initSeasonCapacityWidget } from "./sidebar-season-capacity.js";
 import { initTopbarNotifications } from "./topbar-notifications.js";
 import { db, collection, collectionGroup, getDocs } from "./firebase-config.js";
-import { Chart, registerables } from "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/+esm";
-Chart.register(...registerables);
+
+// Chart.js comes from the vendored /vendor/chartjs/chart.umd.js that
+// events-analytics.html already loads before this module runs, so there is
+// no static CDN import here that could take the whole page down if the CDN
+// is unreachable (and no second copy of Chart.js on the page).
+const { Chart } = window;
+if (!Chart) {
+  console.error("Chart.js did not load — check /vendor/chartjs/chart.umd.js");
+} else if (Chart.registerables) {
+  Chart.register(...Chart.registerables);
+}
 
 // Loaded dynamically (not as a static top-level import) on purpose: a
 // failed static `import` throws before ANY code in this module runs —
@@ -51,22 +60,60 @@ protectAdminPage(async (userData, uid) => {
 let allTickets = [];
 let allEvents = [];
 
+function showAnalyticsError(message) {
+  const content = document.querySelector(".content");
+  if (!content) return;
+  let banner = document.getElementById("analyticsError");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "analyticsError";
+    banner.className = "panel";
+    banner.style.cssText = "border-left:4px solid #c0392b; padding:14px 18px; color:#c0392b; font-weight:600;";
+    content.prepend(banner);
+  }
+  banner.textContent = message;
+}
+
+// Runs one render step in isolation so a failure in one chart doesn't stop
+// the others from drawing.
+function safeRender(name, fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(`Analytics: ${name} failed to render`, err);
+  }
+}
+
 async function initAnalytics() {
-  const [ticketsSnap, eventsSnap] = await Promise.all([
-    getDocs(collectionGroup(db, "tickets")),
-    getDocs(collection(db, "events")),
-  ]);
-
-  allTickets = ticketsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  allEvents = eventsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-  renderStats(allTickets, allEvents);
-  renderRegistrationsOverTime(allTickets);
-  renderRevenueByEvent(allTickets);
-  renderStatusBreakdown(allTickets);
-  renderTopEvents(allTickets);
-  renderVenueUtilization(allEvents, allTickets);
+  // Wired first so the Export button works regardless of what happens below.
   wireExport();
+
+  try {
+    const [ticketsSnap, eventsSnap] = await Promise.all([
+      getDocs(collectionGroup(db, "tickets")),
+      getDocs(collection(db, "events")),
+    ]);
+
+    // id goes AFTER the spread so a stray "id" field stored inside a
+    // document can never overwrite the real Firestore document ID.
+    allTickets = ticketsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    allEvents = eventsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  } catch (err) {
+    console.error("Analytics: failed to load data from Firestore", err);
+    showAnalyticsError(
+      err && err.code === "permission-denied"
+        ? "Couldn't load analytics: Firestore denied access (check the rules for the tickets collection group)."
+        : "Couldn't load analytics data. Please refresh and try again."
+    );
+    return;
+  }
+
+  safeRender("stats", () => renderStats(allTickets, allEvents));
+  safeRender("registrations chart", () => renderRegistrationsOverTime(allTickets));
+  safeRender("revenue chart", () => renderRevenueByEvent(allTickets));
+  safeRender("status chart", () => renderStatusBreakdown(allTickets));
+  safeRender("top events chart", () => renderTopEvents(allTickets));
+  safeRender("venue chart", () => renderVenueUtilization(allEvents, allTickets));
 }
 
 function peso(amount) {
@@ -97,9 +144,12 @@ function renderStats(tickets, events) {
   const avgPrice = nonVoided.length ? totalRevenue / nonVoided.length : 0;
 
   document.getElementById("statRevenue").textContent = peso(totalRevenue);
-  document.getElementById("statTicketsIssued").textContent = tickets.length;
+  document.getElementById("statTicketsIssued").textContent = nonVoided.length;
   document.getElementById("statAvgPrice").textContent = peso(avgPrice);
-  document.getElementById("statActiveEvents").textContent = events.length;
+  const activeEvents = events.filter(
+    (e) => String(e.status || "").toLowerCase() === "upcoming"
+  );
+  document.getElementById("statActiveEvents").textContent = activeEvents.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,6 +159,7 @@ function renderRegistrationsOverTime(tickets) {
   const countsByDay = {};
 
   tickets.forEach((t) => {
+    if (isVoided(t.status)) return;
     if (!t.createdAt?.toDate) return;
     const dateKey = t.createdAt.toDate().toLocaleDateString("en-CA");
     countsByDay[dateKey] = (countsByDay[dateKey] || 0) + 1;
@@ -287,7 +338,7 @@ function ensureRowChartHeight(canvas, categoryCount, rowHeight, chromeHeight, mi
 // ---------------------------------------------------------------------------
 function renderTopEvents(tickets) {
   const countByEvent = {};
-  tickets.forEach((t) => {
+  tickets.filter((t) => !isVoided(t.status)).forEach((t) => {
     const name = t.eventName || t.event_name || "Unknown event";
     countByEvent[name] = (countByEvent[name] || 0) + 1;
   });
@@ -370,7 +421,7 @@ function makeVenueSummaryLabelPlugin(filled, capacities, percentages) {
       meta.data.forEach((bar, i) => {
         const cap = capacities[i];
         const pct = percentages[i];
-        if (cap == null && pct == null) return;
+        if (!cap && pct == null) return;
 
         const filledText = Number(filled[i] || 0).toLocaleString("en-PH");
         const capText = cap != null ? Number(cap).toLocaleString("en-PH") : "—";
@@ -567,11 +618,11 @@ function wireExport() {
       return {
         event: ev.name || "Unknown event",
         venue: ev.venue || "—",
-        ticketsIssued: evTickets.length,
+        ticketsIssued: nonVoided.length,
         revenue,
         avgPrice,
         capacity: capacity != null ? capacity : "—",
-        percentFilled: capacity ? `${Math.min(100, Math.round((evTickets.length / capacity) * 100))}%` : "—",
+        percentFilled: capacity ? `${Math.min(100, Math.round((nonVoided.length / capacity) * 100))}%` : "—",
       };
     });
 
@@ -634,7 +685,7 @@ function wireExport() {
 
 function renderVenueUtilization(events, tickets) {
   const ticketCountByVenue = {};
-  tickets.forEach((t) => {
+  tickets.filter((t) => !isVoided(t.status)).forEach((t) => {
     const venue = t.venue || "Unassigned";
     ticketCountByVenue[venue] = (ticketCountByVenue[venue] || 0) + 1;
   });
