@@ -1195,6 +1195,32 @@ body.events-public-page .events {
     box-sizing: border-box;
 }
 
+/* Public events page — "No events found" empty state.
+   script.js renders the message straight into .events__container when
+   there are no events (no .events__card inside). Instead of letting it
+   sit at the top, turn the section into a column that fills the space
+   under the banner and center the message both ways. :has() scopes
+   this to the empty state only, so the normal card grid is untouched.
+   Text is forced white at every screen size. */
+body.events-public-page .events:has(.events__container:not(:has(.events__card))) {
+    display: flex;
+    flex-direction: column;
+}
+
+body.events-public-page .events__container:not(:has(.events__card)) {
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #ffffff;
+}
+
+body.events-public-page .events__container:not(:has(.events__card)) > * {
+    margin: 0;
+    color: #ffffff !important;
+    text-align: center;
+}
+
 .events__card {
     background: #fff;
     border-radius: 20px;
