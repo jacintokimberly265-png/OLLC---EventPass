@@ -15,28 +15,9 @@ if (!Chart) {
   Chart.register(...Chart.registerables);
 }
 
-// Loaded dynamically (not as a static top-level import) on purpose: a
-// failed static `import` throws before ANY code in this module runs —
-// that's what happened last time a bad CDN path here left the sidebar
-// capacity widget stuck on "Loading…" and every chart panel blank, even
-// though none of that is related to this optional plugin. A dynamic
-// import's failure is contained to just this try/catch instead, so the
-// rest of the page still loads normally even if this one CDN request
-// ever fails — the Venue Utilization chart just renders without the
-// inline value labels.
-async function loadDataLabelsPlugin() {
-  try {
-    const module = await import("https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/+esm");
-    Chart.register(module.default);
-  } catch (error) {
-    console.warn("chartjs-plugin-datalabels failed to load — charts will render without inline value labels.", error);
-  }
-}
-
 protectAdminPage(async (userData, uid) => {
   initSeasonCapacityWidget();
   initTopbarNotifications(uid);
-  await loadDataLabelsPlugin();
   initAnalytics();
 });
 
@@ -52,6 +33,13 @@ protectAdminPage(async (userData, uid) => {
 //       and revenue exclusion use loose pattern matching (see isVoided/isUsed
 //       below) rather than hardcoded exact strings. Once you confirm the
 //       real values, this can be tightened to exact matches.
+
+// Re-rendering on filter change creates charts on the same canvases, so any
+// existing chart on that canvas is destroyed first.
+function newChart(canvas, config) {
+  Chart.getChart(canvas)?.destroy();
+  return new Chart(canvas, config);
+}
 
 // Module-scoped (not local to initAnalytics) so wireExport(), called
 // once at page load, can still read the latest tickets/events at the
@@ -107,7 +95,11 @@ async function initAnalytics() {
 
     // id goes AFTER the spread so a stray "id" field stored inside a
     // document can never overwrite the real Firestore document ID.
-    allTickets = ticketsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    allTickets = ticketsSnap.docs.map((d) => ({
+      ...d.data(),
+      id: d.id,
+      parentEventId: d.ref.parent?.parent?.id || null,
+    }));
     allEvents = eventsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
     allVenues = venuesSnap ? venuesSnap.docs.map((d) => ({ ...d.data(), id: d.id })) : [];
 
@@ -128,12 +120,99 @@ async function initAnalytics() {
     return;
   }
 
-  safeRender("stats", () => renderStats(allTickets, allEvents));
-  safeRender("registrations chart", () => renderRegistrationsOverTime(allTickets));
-  safeRender("revenue chart", () => renderRevenueByEvent(allTickets));
-  safeRender("status chart", () => renderStatusBreakdown(allTickets));
-  safeRender("top events chart", () => renderTopEvents(allTickets));
-  safeRender("venue chart", () => renderVenueUtilization(allEvents, allTickets));
+  setupFilters();
+  renderAll();
+}
+
+// ---------------------------------------------------------------------------
+// FILTERS (date range on ticket purchase date + single event)
+// ---------------------------------------------------------------------------
+const filters = { from: "", to: "", eventId: "" };
+
+function ticketEventId(t) {
+  return t.parentEventId || t.eventId || t.event_id || null;
+}
+
+function getFilteredEvents() {
+  return filters.eventId ? allEvents.filter((e) => e.id === filters.eventId) : allEvents;
+}
+
+// Event filter only — used by Venue Utilization, which is about seats sold
+// vs. seats offered overall and so ignores the date range.
+function getEventScopedTickets() {
+  return filters.eventId ? allTickets.filter((t) => ticketEventId(t) === filters.eventId) : allTickets;
+}
+
+function getFilteredTickets() {
+  const from = filters.from ? new Date(`${filters.from}T00:00:00`) : null;
+  const to = filters.to ? new Date(`${filters.to}T23:59:59.999`) : null;
+  return getEventScopedTickets().filter((t) => {
+    if (!from && !to) return true;
+    const d = t.createdAt?.toDate ? t.createdAt.toDate() : null;
+    if (!d) return false;
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+}
+
+function describeFilters() {
+  const parts = [];
+  if (filters.from || filters.to) {
+    parts.push(`Period: ${filters.from || "start"} to ${filters.to || "latest"}`);
+  }
+  if (filters.eventId) {
+    const ev = allEvents.find((e) => e.id === filters.eventId);
+    parts.push(`Event: ${ev?.name || filters.eventId}`);
+  }
+  return parts.join(" · ");
+}
+
+function renderAll() {
+  const tickets = getFilteredTickets();
+  const events = getFilteredEvents();
+  safeRender("stats", () => renderStats(tickets, events));
+  safeRender("registrations chart", () => renderRegistrationsOverTime(tickets));
+  safeRender("revenue chart", () => renderRevenueByEvent(tickets));
+  safeRender("status chart", () => renderStatusBreakdown(tickets));
+  safeRender("top events chart", () => renderTopEvents(tickets));
+  safeRender("venue chart", () => renderVenueUtilization(events, getEventScopedTickets()));
+}
+
+function setupFilters() {
+  const fromEl = document.getElementById("filterFrom");
+  const toEl = document.getElementById("filterTo");
+  const eventEl = document.getElementById("filterEvent");
+  const resetEl = document.getElementById("filterReset");
+  if (!fromEl || !toEl || !eventEl) return;
+
+  [...allEvents]
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+    .forEach((ev) => {
+      const opt = document.createElement("option");
+      opt.value = ev.id;
+      opt.textContent = ev.name || ev.id;
+      eventEl.appendChild(opt);
+    });
+
+  const apply = () => {
+    filters.from = fromEl.value;
+    filters.to = toEl.value;
+    filters.eventId = eventEl.value;
+    toEl.min = fromEl.value || "";
+    fromEl.max = toEl.value || "";
+    renderAll();
+  };
+
+  fromEl.addEventListener("change", apply);
+  toEl.addEventListener("change", apply);
+  eventEl.addEventListener("change", apply);
+  resetEl?.addEventListener("click", () => {
+    fromEl.value = "";
+    toEl.value = "";
+    eventEl.value = "";
+    apply();
+  });
 }
 
 function peso(amount) {
@@ -175,6 +254,24 @@ function renderStats(tickets, events) {
 // ---------------------------------------------------------------------------
 // REGISTRATIONS OVER TIME (line chart, grouped by day)
 // ---------------------------------------------------------------------------
+
+// Every calendar day from the start to the end of the range (the chosen
+// filter dates, else first/last day with data), so quiet days show as 0
+// instead of being skipped. Falls back to just the days with data if the
+// range is empty/inverted or longer than ~2 years.
+function buildDayRange(sortedDates, from, to) {
+  const startKey = from || sortedDates[0];
+  const endKey = to || sortedDates[sortedDates.length - 1];
+  if (!startKey || !endKey || startKey > endKey) return sortedDates;
+  const keys = [];
+  const cursor = new Date(`${startKey}T12:00:00`);
+  const end = new Date(`${endKey}T12:00:00`);
+  while (cursor <= end && keys.length <= 731) {
+    keys.push(cursor.toLocaleDateString("en-CA"));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return keys.length > 731 ? sortedDates : keys;
+}
 function renderRegistrationsOverTime(tickets) {
   const countsByDay = {};
 
@@ -186,12 +283,15 @@ function renderRegistrationsOverTime(tickets) {
   });
 
   const sortedDates = Object.keys(countsByDay).sort();
-  const labels = sortedDates.map((d) =>
-    new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  const dayKeys = buildDayRange(sortedDates, filters.from, filters.to);
+  // T12:00 (local) avoids the UTC-midnight parse that can show the
+  // previous day for users west of UTC.
+  const labels = dayKeys.map((d) =>
+    new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
   );
-  const data = sortedDates.map((d) => countsByDay[d]);
+  const data = dayKeys.map((d) => countsByDay[d] || 0);
 
-  new Chart(document.getElementById("registrationsChart"), {
+  newChart(document.getElementById("registrationsChart"), {
     type: "line",
     data: {
       labels: labels.length ? labels : ["No data yet"],
@@ -228,7 +328,7 @@ function renderRevenueByEvent(tickets) {
 
   const entries = Object.entries(revenueByEvent).sort((a, b) => b[1] - a[1]);
 
-  new Chart(document.getElementById("revenueChart"), {
+  newChart(document.getElementById("revenueChart"), {
     type: "bar",
     data: {
       labels: entries.length ? entries.map((e) => e[0]) : ["No data yet"],
@@ -310,7 +410,7 @@ function renderStatusBreakdown(tickets) {
 
   const entries = Object.entries(counts);
 
-  new Chart(document.getElementById("statusChart"), {
+  newChart(document.getElementById("statusChart"), {
     type: "doughnut",
     data: {
       labels: entries.map(([status]) => status.charAt(0).toUpperCase() + status.slice(1)),
@@ -370,7 +470,7 @@ function renderTopEvents(tickets) {
   const canvas = document.getElementById("topEventsChart");
   ensureRowChartHeight(canvas, ranked.length || 1, 52, 30, 200);
 
-  new Chart(canvas, {
+  newChart(canvas, {
     type: "bar",
     data: {
       labels: ranked.length ? ranked.map(([name]) => name) : ["No data yet"],
@@ -622,14 +722,17 @@ function wireExport() {
   if (!btn) return;
 
   btn.addEventListener("click", () => {
-    if (allEvents.length === 0) {
+    const exportEvents = getFilteredEvents();
+    const exportTickets = getFilteredTickets();
+
+    if (exportEvents.length === 0) {
       alert("Nothing to export.");
       return;
     }
 
     const ticketsByEventId = new Map();
-    allTickets.forEach((t) => {
-      const key = t.eventId || t.event_id;
+    exportTickets.forEach((t) => {
+      const key = ticketEventId(t);
       if (!key) return;
       if (!ticketsByEventId.has(key)) ticketsByEventId.set(key, []);
       ticketsByEventId.get(key).push(t);
@@ -637,7 +740,7 @@ function wireExport() {
 
     const statusCounts = { Issued: 0, Used: 0, Void: 0 };
 
-    const reportRows = allEvents.map((ev) => {
+    const reportRows = exportEvents.map((ev) => {
       const evTickets = ticketsByEventId.get(ev.id) || [];
       const nonVoided = evTickets.filter((t) => !isVoided(t.status));
       const revenue = nonVoided.reduce((sum, t) => sum + getTicketAmount(t), 0);
@@ -661,7 +764,7 @@ function wireExport() {
         revenue,
         avgPrice,
         capacity: capacity != null ? capacity : "—",
-        percentFilled: capacity ? `${Math.min(100, Math.round((nonVoided.length / capacity) * 100))}%` : "—",
+        percentFilled: capacity ? Math.min(1, nonVoided.length / capacity) : null,
       };
     });
 
@@ -677,10 +780,10 @@ function wireExport() {
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 10);
 
-    window.exportFormalReport({
+    Promise.resolve(window.exportFormalReport({
       filename: `event-analytics-${new Date().toISOString().slice(0, 10)}`,
       title: "Event Analytics Report",
-      subtitle: "OLLC EventPass — Admin",
+      subtitle: ["OLLC EventPass — Admin", describeFilters()].filter(Boolean).join(" · "),
       summary: [
         { label: "TOTAL REVENUE", value: document.getElementById("statRevenue")?.textContent || "—" },
         { label: "TICKETS ISSUED", value: document.getElementById("statTicketsIssued")?.textContent || "—" },
@@ -704,7 +807,7 @@ function wireExport() {
               title: "Tickets by Status",
               labels: chartEntries.map(([label]) => label),
               data: chartEntries.map(([, count]) => count),
-              colors: ["#8b3fd1", "#b8860b", "#c0392b"],
+              colors: chartEntries.map(([label]) => getStatusColor(label)),
             }
           : null,
       ],
@@ -715,9 +818,12 @@ function wireExport() {
         { header: "Revenue", key: "revenue", width: 16, format: "currency" },
         { header: "Avg. Price", key: "avgPrice", width: 14, format: "currency" },
         { header: "Capacity", key: "capacity", width: 12 },
-        { header: "% Filled", key: "percentFilled", width: 12 },
+        { header: "% Filled", key: "percentFilled", width: 12, format: "percent" },
       ],
       rows: reportRows,
+    })).catch((err) => {
+      console.error("Export failed", err);
+      alert("Export failed. Please try again.");
     });
   });
 }
@@ -742,7 +848,7 @@ function renderVenueUtilization(events, tickets) {
 
     const fallbackValues = entries.length ? entries.map(([, count]) => count) : [0];
 
-    new Chart(canvas, {
+    newChart(canvas, {
       type: "bar",
       data: {
         labels: entries.length ? entries.map(([venue]) => venue) : ["No data yet"],
@@ -813,7 +919,7 @@ function renderVenueUtilization(events, tickets) {
 
   ensureVenueChartHeight(canvas, labels.length || 1);
 
-  new Chart(canvas, {
+  newChart(canvas, {
     type: "bar",
     data: {
       labels: labels.length ? labels : ["No data yet"],

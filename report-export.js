@@ -24,9 +24,10 @@
 // only way to get an actual visual chart into a plain ExcelJS workbook.
 //
 // Requires these two libraries loaded via <script> tag BEFORE this
-// file, on every page that calls exportFormalReport():
-//   <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-//   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+// file, on every page that calls exportFormalReport() (pages here load
+// the vendored copies):
+//   <script src="/vendor/exceljs/exceljs.min.js"></script>
+//   <script src="/vendor/chartjs/chart.umd.js"></script>
 // Both expose a global (window.ExcelJS, window.Chart). This file is
 // itself a plain (non-module) script for the same reason — loaded
 // before each page's own `type="module"` script, so that script can
@@ -110,6 +111,9 @@
             animation: false,
             plugins: {
               legend: { display: chart.type === 'pie', position: 'right' },
+              // If a page registered chartjs-plugin-datalabels globally, keep
+              // it from stamping value labels onto the exported images.
+              datalabels: { display: false },
               title: { display: !!chart.title, text: chart.title || '', font: { size: 14 } },
             },
             scales:
@@ -218,15 +222,19 @@
     // `chart` (singular) still works for any existing caller that only
     // ever had one.
     const chartList = (charts && charts.length ? charts : chart ? [chart] : []).filter(Boolean);
+    // Charts sit to the RIGHT of the data table (one blank column gap),
+    // stacked vertically, starting level with the table header — so the
+    // table stays at the top of the sheet and the header can be frozen.
+    let chartRow = currentRow - 1; // 0-based row of the table header
     for (const c of chartList) {
       try {
         const imageBase64 = await renderChartToPng(c);
         const imageId = workbook.addImage({ base64: imageBase64, extension: 'png' });
         sheet.addImage(imageId, {
-          tl: { col: 0, row: currentRow - 1 },
+          tl: { col: colCount + 1, row: chartRow },
           ext: { width: 480, height: 227 },
         });
-        currentRow += 14; // reserve rows for the image's visual height
+        chartRow += 14; // next chart starts below this one
       } catch (err) {
         console.error('report-export: chart render failed, continuing without it', err);
       }
@@ -241,7 +249,7 @@
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BRAND_NAVY } };
       cell.alignment = {
         vertical: 'middle',
-        horizontal: col.format === 'currency' || col.format === 'number' ? 'right' : 'left',
+        horizontal: col.format === 'currency' || col.format === 'number' || col.format === 'percent' ? 'right' : 'left',
       };
       cell.border = thinBorder();
     });
@@ -263,8 +271,17 @@
         } else if (col.format === 'number') {
           cell.value = Number(value) || 0;
           cell.alignment = { horizontal: 'right' };
-        } else if (col.format === 'date' && value instanceof Date) {
-          cell.value = value;
+        } else if (col.format === 'percent') {
+          // value is a fraction (0.45 = 45%); null/undefined shows a dash.
+          if (value == null || value === '') {
+            cell.value = '—';
+          } else {
+            cell.value = Number(value) || 0;
+            cell.numFmt = '0%';
+          }
+          cell.alignment = { horizontal: 'right' };
+        } else if (col.format === 'date' && (value instanceof Date || typeof value?.toDate === 'function')) {
+          cell.value = value instanceof Date ? value : value.toDate();
           cell.numFmt = 'mmm d, yyyy h:mm AM/PM';
         } else {
           cell.value = value ?? '';
