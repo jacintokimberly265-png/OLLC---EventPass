@@ -222,16 +222,25 @@
     // `chart` (singular) still works for any existing caller that only
     // ever had one.
     const chartList = (charts && charts.length ? charts : chart ? [chart] : []).filter(Boolean);
-    // Charts sit to the RIGHT of the data table (one blank column gap),
-    // stacked vertically, starting level with the table header — so the
-    // table stays at the top of the sheet and the header can be frozen.
-    let chartRow = currentRow - 1; // 0-based row of the table header
+    // Charts go on their OWN sheet ("Charts"), not beside the table. A single
+    // Excel sheet has one scroll bar, so charts placed next to the table
+    // scroll (and get clipped by the frozen header) along with the rows.
+    // On a separate tab the table and the charts scroll independently.
+    let chartSheet = null;
+    let chartRow = 3; // 0-based row on the Charts sheet, below its title
     for (const c of chartList) {
       try {
         const imageBase64 = await renderChartToPng(c);
         const imageId = workbook.addImage({ base64: imageBase64, extension: 'png' });
-        sheet.addImage(imageId, {
-          tl: { col: colCount + 1, row: chartRow },
+        if (!chartSheet) {
+          chartSheet = workbook.addWorksheet('Charts', { views: [{ showGridLines: false }] });
+          const chartTitle = chartSheet.getCell('A1');
+          chartTitle.value = `${title} — Charts`;
+          chartTitle.font = { size: 16, bold: true, color: { argb: BRAND_NAVY_DARK } };
+          chartSheet.getRow(1).height = 28;
+        }
+        chartSheet.addImage(imageId, {
+          tl: { col: 0, row: chartRow },
           ext: { width: 480, height: 227 },
         });
         chartRow += 14; // next chart starts below this one
