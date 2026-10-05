@@ -3672,6 +3672,26 @@ body.ollie-page-body {
     color: #333;
 }
 
+/* ---------- Login page overrides ---------- */
+/* Clear space below the Log In link so it never crowds the phone's
+   bottom gesture nav bar. */
+.login-body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+}
+
+/* Reserve room so typed text doesn't run under the eye icon.
+   Doubled class so it beats ".login__field input[type=...] { padding: 12px }". */
+.login__field.login__field--password input {
+    padding-right: 40px;
+}
+
+/* Error message (was an inline style on #loginError) */
+#loginError {
+    color: red;
+    display: none;
+}
+
 /* The Dark Background from your code */
 .immersive-hero {
     background: radial-gradient(circle at top right, #0a1128 0%, #000411 100%);

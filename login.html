@@ -4,39 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Log In - OLLC EventPass</title>
-  <style>
-    /* Scoped to this page only: guarantees clear space below the
-       Log In link so it never crowds/overlaps the phone's bottom
-       gesture nav bar (fixes needing to pinch-zoom to see it). */
-    .login-body {
-      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-      box-sizing: border-box;
-    }
-
-    /* Password show/hide eye icon */
-    .login__field--password {
-      position: relative;
-    }
-
-    .login__toggle-password {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer;
-      color: #888;
-      font-size: 0.95em;
-    }
-
-    .login__toggle-password:hover {
-      color: #333;
-    }
-
-    /* Reserve room so typed text doesn't run under the icon */
-    .login__field--password input {
-      padding-right: 40px;
-    }
-  </style>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_7po2vl7po2vl7po2.png">
   <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
@@ -56,7 +23,7 @@
         <h2>Log In</h2>
         <h3>to continue</h3>
 
-        <p id="loginError" style="color:red; display:none;"></p>
+        <p id="loginError"></p>
 
         <div class="login__field">
           <input id="loginEmail" name="email" type="email" placeholder=" " autocomplete="email" required>
