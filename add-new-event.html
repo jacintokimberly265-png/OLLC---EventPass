@@ -329,6 +329,31 @@
 </div>
 
 
+<!-- Banner picker popup (opened from the banner box; logic lives in add-new-event.js) -->
+<div class="bm-overlay" id="bannerModal" role="dialog" aria-modal="true" aria-labelledby="bmTitle">
+  <div class="bm-dialog">
+    <div class="bm-head">
+      <span id="bmTitle">Upload banner image</span>
+      <button type="button" class="bm-close" id="bmClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="bm-body">
+      <div class="bm-zone" id="bmZone">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <div>Drag &amp; drop an image here</div>
+        <div class="bm-hint">PNG or JPG, up to 5MB</div>
+        <button type="button" class="bm-browse" id="bmBrowse">Browse files</button>
+        <input type="file" id="bmFileInput" accept="image/png, image/jpeg" hidden>
+      </div>
+      <div class="bm-preview" id="bmPreview"></div>
+      <div class="bm-error" id="bmError"></div>
+    </div>
+    <div class="bm-foot">
+      <button type="button" class="bm-btn" id="bmCancel">Cancel</button>
+      <button type="button" class="bm-btn bm-btn--primary" id="bmUse" disabled>Use this image</button>
+    </div>
+  </div>
+</div>
+
 <script type="module" src="add-new-event.js"></script>
 
 </body>
