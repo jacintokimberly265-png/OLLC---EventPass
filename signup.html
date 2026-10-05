@@ -4,39 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sign Up - OLLC EventPass</title>
-    <style>
-        /* Scoped to this page only: guarantees clear space below the
-           Log In link so it never crowds/overlaps the phone's bottom
-           gesture nav bar (fixes needing to pinch-zoom to see it). */
-        .signup-body {
-            padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-            box-sizing: border-box;
-        }
-
-        /* Password show/hide eye icon */
-        .signup__field--password {
-            position: relative;
-        }
-
-        .signup__toggle-password {
-            position: absolute;
-            right: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            cursor: pointer;
-            color: #888;
-            font-size: 0.95em;
-        }
-
-        .signup__toggle-password:hover {
-            color: #333;
-        }
-
-        /* Reserve room so typed text doesn't run under the icon */
-        .signup__field--password input {
-            padding-right: 40px;
-        }
-    </style>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_7po2vl7po2vl7po2.png">
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
@@ -54,7 +21,7 @@
                 <form class="signup__form" id="signupForm">
                     <h2>Create Account</h2>
 
-                    <p id="signupError" style="color:red; display:none;"></p>
+                    <p id="signupError"></p>
 
                     <div class="signup__field">
                         <input id="signupFirstName" name="firstName" type="text" placeholder=" " autocomplete="given-name" required>
@@ -123,7 +90,6 @@
     </div>
 
     <script src="script.js"></script>
-    <script src="password-toggle.js"></script>
     <script type="module" src="signup.js"></script>
 </body>
 </html>

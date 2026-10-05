@@ -3692,6 +3692,48 @@ body.ollie-page-body {
     display: none;
 }
 
+/* ---------- Signup page overrides ---------- */
+/* Clear space below the Log In link so it never crowds the phone's
+   bottom gesture nav bar. */
+.signup-body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+}
+
+/* Reserve room so typed text doesn't run under the eye icon.
+   Matches the specificity of ".signup__form input[type=...]" above
+   and comes later, so it wins. */
+.signup__form .signup__field--password input {
+    padding-right: 40px;
+}
+
+/* Error message (was an inline style on #signupError) */
+#signupError {
+    color: red;
+    display: none;
+}
+
+/* ---------- Change-password page: show/hide eye icons ---------- */
+.otp__toggle-password {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #8891CC;
+    font-size: 0.95em;
+}
+
+.otp__toggle-password:hover {
+    color: #0c1374;
+}
+
+/* Reserve room so typed text doesn't run under the icon */
+.otp__field.otp__field--password input {
+    padding-right: 40px;
+}
+
+
 /* The Dark Background from your code */
 .immersive-hero {
     background: radial-gradient(circle at top right, #0a1128 0%, #000411 100%);

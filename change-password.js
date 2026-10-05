@@ -122,3 +122,26 @@ function hideMessages() {
     errorEl.style.display = 'none';
     successEl.style.display = 'none';
 }
+
+// Show/hide password eye icons. This page doesn't load script.js, so the
+// toggle lives here (self-contained, can't double-fire with another script).
+document.querySelectorAll('.otp__toggle-password').forEach((icon) => {
+    const input = document.getElementById(icon.dataset.target);
+    if (!input) return;
+
+    function toggle() {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        icon.classList.toggle('fa-eye', !show);
+        icon.classList.toggle('fa-eye-slash', show);
+        icon.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    }
+
+    icon.addEventListener('click', toggle);
+    icon.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggle();
+        }
+    });
+});
