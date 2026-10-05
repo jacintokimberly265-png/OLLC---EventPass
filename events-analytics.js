@@ -59,6 +59,11 @@ protectAdminPage(async (userData, uid) => {
 // registrations.js uses with its module-scoped allTickets.
 let allTickets = [];
 let allEvents = [];
+let allVenues = [];
+// Lookup of venue info by lowercased venue name AND lowercased doc id, so
+// an event/ticket's "venue" string resolves to the venues collection
+// whether it stores the venue's name or its id.
+let venueByKey = new Map();
 
 function showAnalyticsError(message) {
   const content = document.querySelector(".content");
@@ -89,15 +94,30 @@ async function initAnalytics() {
   wireExport();
 
   try {
-    const [ticketsSnap, eventsSnap] = await Promise.all([
+    const [ticketsSnap, eventsSnap, venuesSnap] = await Promise.all([
       getDocs(collectionGroup(db, "tickets")),
       getDocs(collection(db, "events")),
+      // Venue capacity is the source of truth for utilization %. If this
+      // read fails, the page still loads and falls back to ticket counts.
+      getDocs(collection(db, "venues")).catch((err) => {
+        console.warn("Analytics: could not read venues — utilization % unavailable", err);
+        return null;
+      }),
     ]);
 
     // id goes AFTER the spread so a stray "id" field stored inside a
     // document can never overwrite the real Firestore document ID.
     allTickets = ticketsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
     allEvents = eventsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    allVenues = venuesSnap ? venuesSnap.docs.map((d) => ({ ...d.data(), id: d.id })) : [];
+
+    venueByKey = new Map();
+    allVenues.forEach((v) => {
+      const cap = Number(v.capacity);
+      const info = { name: v.name || v.id, capacity: cap > 0 ? cap : null };
+      if (v.name) venueByKey.set(venueKey(v.name), info);
+      venueByKey.set(venueKey(v.id), info);
+    });
   } catch (err) {
     console.error("Analytics: failed to load data from Firestore", err);
     showAnalyticsError(
@@ -390,8 +410,27 @@ function renderTopEvents(tickets) {
 // since there's no capacity to measure against) instead of breaking or
 // showing misleading 0% everywhere.
 // ---------------------------------------------------------------------------
+function venueKey(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+// Resolves a raw venue string from an event/ticket to the venue's real
+// name from the venues collection (case/whitespace-insensitive), so
+// "Gym", "gym " and the venue doc id all land in the same bucket.
+function canonicalVenueName(raw) {
+  const key = venueKey(raw);
+  if (!key) return "Unassigned";
+  const hit = venueByKey.get(key);
+  return hit ? hit.name : String(raw).trim();
+}
+
+// Capacity for ONE event: the event's own capacity field if it has one
+// (an event can cap attendance below the venue's size), otherwise the
+// capacity of the venue it is hosted at (venues.capacity).
 function getEventCapacity(ev) {
-  return ev.capacity ?? ev.seatCapacity ?? ev.maxCapacity ?? ev.seats ?? ev.totalSeats ?? null;
+  const own = ev.capacity ?? ev.seatCapacity ?? ev.maxCapacity ?? ev.seats ?? ev.totalSeats ?? null;
+  if (own != null && Number(own) > 0) return Number(own);
+  return venueByKey.get(venueKey(ev.venue))?.capacity ?? null;
 }
 
 // Draws each row's "seats filled / total capacity · NN%" summary just
@@ -686,7 +725,7 @@ function wireExport() {
 function renderVenueUtilization(events, tickets) {
   const ticketCountByVenue = {};
   tickets.filter((t) => !isVoided(t.status)).forEach((t) => {
-    const venue = t.venue || "Unassigned";
+    const venue = canonicalVenueName(t.venue);
     ticketCountByVenue[venue] = (ticketCountByVenue[venue] || 0) + 1;
   });
 
@@ -739,7 +778,10 @@ function renderVenueUtilization(events, tickets) {
   // Capacity data exists on at least some events — aggregate properly.
   const byVenue = {};
   events.forEach((ev) => {
-    const venue = ev.venue || "Unassigned";
+    // Seats offered at a venue = the sum of each event's capacity there,
+    // so a venue hosting 3 events offers 3x its seats and tickets from all
+    // 3 events are measured against that, not against a single event's worth.
+    const venue = canonicalVenueName(ev.venue);
     const cap = getEventCapacity(ev);
     if (!byVenue[venue]) byVenue[venue] = { registered: 0, capacity: 0 };
     if (cap != null) byVenue[venue].capacity += Number(cap) || 0;
@@ -747,6 +789,14 @@ function renderVenueUtilization(events, tickets) {
   Object.entries(ticketCountByVenue).forEach(([venue, count]) => {
     if (!byVenue[venue]) byVenue[venue] = { registered: 0, capacity: 0 };
     byVenue[venue].registered = count;
+  });
+
+  // Venues that exist but have no events/tickets yet still show up (0%).
+  allVenues.forEach((v) => {
+    const name = canonicalVenueName(v.name || v.id);
+    if (!byVenue[name]) {
+      byVenue[name] = { registered: 0, capacity: venueByKey.get(venueKey(name))?.capacity || 0 };
+    }
   });
 
   const entries = Object.entries(byVenue);
