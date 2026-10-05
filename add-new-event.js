@@ -338,6 +338,101 @@ bannerInput.addEventListener('change', () => {
   existingImageUrl = null;
 });
 
+// --- Banner picker popup -----------------------------------------------
+const bannerModal = document.getElementById('bannerModal');
+const bmZone = document.getElementById('bmZone');
+const bmBrowse = document.getElementById('bmBrowse');
+const bmFileInput = document.getElementById('bmFileInput');
+const bmPreview = document.getElementById('bmPreview');
+const bmError = document.getElementById('bmError');
+const bmUse = document.getElementById('bmUse');
+const bannerDrop = document.querySelector('.banner-drop');
+
+const BM_MAX_BYTES = 5 * 1024 * 1024;
+let bmSelectedFile = null;
+let bmPreviewUrl = null;
+
+function bmShowError(msg) {
+  bmError.textContent = msg;
+  bmError.classList.toggle('is-visible', !!msg);
+}
+
+function openBannerModal() {
+  bmShowError('');
+  bannerModal.classList.add('is-open');
+}
+
+function closeBannerModal() {
+  bannerModal.classList.remove('is-open');
+  bmSelectedFile = null;
+  bmFileInput.value = '';
+  bmUse.disabled = true;
+  bmPreview.style.backgroundImage = '';
+  bmPreview.classList.remove('is-visible');
+  bmShowError('');
+  if (bmPreviewUrl) { URL.revokeObjectURL(bmPreviewUrl); bmPreviewUrl = null; }
+}
+
+function bmHandleFile(file) {
+  bmShowError('');
+  bmUse.disabled = true;
+  if (!file) return;
+
+  if (!['image/png', 'image/jpeg'].includes(file.type)) {
+    bmShowError('Please choose a PNG or JPG image.');
+    return;
+  }
+  if (file.size > BM_MAX_BYTES) {
+    bmShowError('That image is over 5MB. Please pick a smaller one.');
+    return;
+  }
+
+  bmSelectedFile = file;
+  if (bmPreviewUrl) URL.revokeObjectURL(bmPreviewUrl);
+  bmPreviewUrl = URL.createObjectURL(file);
+  bmPreview.style.backgroundImage = `url('${bmPreviewUrl}')`;
+  bmPreview.classList.add('is-visible');
+  bmUse.disabled = false;
+}
+
+// 1) Banner box opens the popup instead of the native file dialog
+if (bannerDrop) {
+  bannerDrop.addEventListener('click', (e) => {
+    e.preventDefault(); // stops the <label for="eventBanner"> from opening the OS picker
+    if (bannerInput.disabled) return;
+    openBannerModal();
+  });
+}
+
+// 2) Browse + drag & drop inside the popup
+bmBrowse.addEventListener('click', () => bmFileInput.click());
+bmFileInput.addEventListener('change', () => bmHandleFile(bmFileInput.files[0]));
+
+['dragenter', 'dragover'].forEach(evt =>
+  bmZone.addEventListener(evt, (e) => { e.preventDefault(); bmZone.classList.add('is-dragover'); }));
+['dragleave', 'drop'].forEach(evt =>
+  bmZone.addEventListener(evt, (e) => { e.preventDefault(); bmZone.classList.remove('is-dragover'); }));
+bmZone.addEventListener('drop', (e) => bmHandleFile(e.dataTransfer.files[0]));
+
+// 3) "Use this image" -> put the file into the real input, reuse existing preview/upload logic
+bmUse.addEventListener('click', () => {
+  if (!bmSelectedFile) return;
+  const dt = new DataTransfer();
+  dt.items.add(bmSelectedFile);
+  bannerInput.files = dt.files;
+  bannerInput.dispatchEvent(new Event('change'));
+  closeBannerModal();
+});
+
+// 4) Close actions
+document.getElementById('bmClose').addEventListener('click', closeBannerModal);
+document.getElementById('bmCancel').addEventListener('click', closeBannerModal);
+bannerModal.addEventListener('click', (e) => { if (e.target === bannerModal) closeBannerModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && bannerModal.classList.contains('is-open')) closeBannerModal();
+});
+// ---------------------------------------------------------------------
+
 function clearErrors() {
   form.querySelectorAll('.field.has-error').forEach(f => f.classList.remove('has-error'));
 }
