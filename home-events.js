@@ -255,15 +255,14 @@ function setupToggle(btnId, gridEl) {
 
     // Force the correct COLLAPSED starting state on every page
     // load/refresh, regardless of whatever classes/markup shipped in
-    // the HTML. Label reflects what's currently ON SCREEN, not the
-    // click action:
-    // expanded (all cards visible)    -> "View all Events" (already showing all)
-    // collapsed (fewer cards visible) -> "View less" (already showing fewer)
+    // the HTML. Label reflects the click ACTION:
+    // collapsed (fewer cards visible) -> "View all Events" (click to expand)
+    // expanded (all cards visible)    -> "View less" (click to collapse)
     let expanded = false;
     gridEl.classList.remove("home-events__grid--expanded");
     gridEl.classList.add("home-events__grid--collapsed");
     btn.classList.remove("is-open");
-    btn.innerHTML = 'View less <i class="fa-solid fa-chevron-down"></i>';
+    btn.innerHTML = 'View all Events <i class="fa-solid fa-chevron-down"></i>';
 
     btn.addEventListener("click", () => {
         expanded = !expanded;
@@ -271,8 +270,8 @@ function setupToggle(btnId, gridEl) {
         gridEl.classList.toggle("home-events__grid--collapsed", !expanded);
         btn.classList.toggle("is-open", expanded);
         btn.innerHTML = expanded
-            ? 'View all Events <i class="fa-solid fa-chevron-down"></i>'
-            : 'View less <i class="fa-solid fa-chevron-down"></i>';
+            ? 'View less <i class="fa-solid fa-chevron-down"></i>'
+            : 'View all Events <i class="fa-solid fa-chevron-down"></i>';
     });
 }
 

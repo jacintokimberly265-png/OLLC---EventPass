@@ -1093,6 +1093,7 @@ tbody tr:hover{background:#fafbff;}
 .schedule-event.evt-upcoming { background: var(--crimson-600); }
 .schedule-event.evt-draft    { background: var(--amber); color: #3b2a06; }
 .schedule-event.evt-closed   { background: #8b5fbf; }
+.schedule-event.evt-ongoing  { background: var(--green); }
 
 /* ---------------- "+N more" hour popover ---------------- */
 
@@ -1158,6 +1159,7 @@ tbody tr:hover{background:#fafbff;}
 .hour-popover__item.evt-upcoming { background: var(--crimson-600); }
 .hour-popover__item.evt-draft    { background: var(--amber); color: #3b2a06; }
 .hour-popover__item.evt-closed   { background: #8b5fbf; }
+.hour-popover__item.evt-ongoing { background: var(--green); }
 
 .now-line {
   position: absolute;

@@ -19,11 +19,15 @@ protectAdminPage((userData, uid) => {
 // but this stays defensive in case any older docs still have 'Draft'.
 const STATUS_TAG = {
   upcoming: "evt-upcoming",  // crimson
+  ongoing: "evt-ongoing",    // green
+  active: "evt-ongoing",     // legacy alias for ongoing (same as venues.js / home-events.js)
   draft: "evt-draft",        // amber
   closed: "evt-closed",      // purple
 };
 const STATUS_LABEL = {
   upcoming: "Upcoming",
+  ongoing: "Ongoing",
+  active: "Ongoing",
   draft: "Draft",
   closed: "Closed",
 };

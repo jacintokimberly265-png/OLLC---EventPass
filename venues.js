@@ -82,6 +82,7 @@ async function loadVenues() {
                 status,
                 eventsHosted: eventCounts.get(name) || 0,
                 image: v.image || null,
+                createdAt: v.createdAt?.toDate ? v.createdAt.toDate() : null,
                 palette: PALETTE[i % PALETTE.length]
             });
             i++;
@@ -179,6 +180,20 @@ function renderStats() {
     if (cards[1]) cards[1].textContent = available;
     if (cards[2]) cards[2].textContent = occupied;
     if (cards[3]) cards[3].textContent = totalCapacity.toLocaleString('en-US');
+
+    // "+N this month" trend on the Total Venues card: venues whose
+    // createdAt falls in the current calendar month. Older docs without
+    // a createdAt Timestamp simply aren't counted.
+    const now = new Date();
+    const addedThisMonth = allVenues.filter(v =>
+        v.createdAt &&
+        v.createdAt.getFullYear() === now.getFullYear() &&
+        v.createdAt.getMonth() === now.getMonth()
+    ).length;
+    const trendEl = statGrid.querySelector('.stat-card .stat-card__trend');
+    if (trendEl) {
+        trendEl.textContent = addedThisMonth > 0 ? `+${addedThisMonth} this month` : 'No new venues this month';
+    }
 }
 
 function escapeHtml(str) {
