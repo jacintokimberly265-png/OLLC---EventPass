@@ -6,17 +6,22 @@ const messagesEl = document.getElementById('ollie-messages');
 const input = document.getElementById('ollie-input');
 const sendBtn = document.getElementById('ollie-send');
 
-let currentUserUid = null;
+let authReady = false;
 let hasGreeted = false;
 
-// Same session check as the dashboard: no user, no page.
+sendBtn.disabled = true;
+input.disabled = true;
+
+// Wait for Firebase to restore the session before allowing personalized chat.
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     window.location.href = "login.html";
     return;
   }
 
-  currentUserUid = user.uid;
+  authReady = true;
+  input.disabled = false;
+  sendBtn.disabled = false;
 
   if (!hasGreeted) {
     addMessage("Hi! I'm Ollie 👋 Ask me anything about events or tickets on OLLC EventPass!", 'bot');
@@ -34,6 +39,8 @@ function addMessage(text, sender) {
 }
 
 async function sendMessage() {
+  if (!authReady || !auth.currentUser || sendBtn.disabled) return;
+
   const text = input.value.trim();
   if (!text) return;
 

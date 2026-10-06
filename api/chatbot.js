@@ -467,8 +467,16 @@ module.exports = async (req, res) => {
         const { asksAboutTickets, asksAboutEvents } = detectIntent(message);
         const contextParts = [];
 
-        // Public data — always available, guest or logged in.
-        const eventCounts = await getEventStatusCounts();
+        const [eventCounts, profile, activeTicketsCount, tickets, events] = await Promise.all([
+            getEventStatusCounts(),
+            userId ? getUserProfile(userId) : Promise.resolve(null),
+            userId ? getActiveTicketsCount(userId) : Promise.resolve(null),
+            asksAboutTickets && userId ? getUserTickets(userId) : Promise.resolve(null),
+            asksAboutEvents
+                ? getRelevantEvents(message.replace(/[^\w\s]/g, ' ').trim())
+                : Promise.resolve(null),
+        ]);
+
         contextParts.push(
             `Event counts on the platform right now: ${eventCounts.ongoing} ongoing, ` +
             `${eventCounts.upcoming} upcoming (${eventCounts.total} combined). ` +
@@ -476,11 +484,6 @@ module.exports = async (req, res) => {
         );
 
         if (userId) {
-            const [profile, activeTicketsCount] = await Promise.all([
-                getUserProfile(userId),
-                getActiveTicketsCount(userId),
-            ]);
-
             if (profile) {
                 const courseLine = profile.course
                     ? `${profile.course}${profile.yearLevel != null && profile.section ? ` ${profile.yearLevel}-${profile.section}` : ''}`
@@ -510,7 +513,6 @@ module.exports = async (req, res) => {
         // Detailed ticket list (including refund eligibility) — only when
         // they're asking about tickets specifically, and only when logged in.
         if (asksAboutTickets && userId) {
-            const tickets = await getUserTickets(userId);
             if (tickets.length) {
                 contextParts.push(
                     'The user\'s tickets (including refund eligibility):\n' +
@@ -529,7 +531,6 @@ module.exports = async (req, res) => {
 
         // Detailed event list — only when they're asking about events/pricing.
         if (asksAboutEvents) {
-            const events = await getRelevantEvents(message.replace(/[^\w\s]/g, ' ').trim());
             if (events.length) {
                 contextParts.push(
                     `Here are up to 8 relevant events, most recent first:\n` +
