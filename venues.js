@@ -56,7 +56,7 @@ async function loadVenues() {
         // Compute it live from the events collection instead of trusting
         // the stored field, so it always reflects reality. Same pass also
         // tells us which venues currently have a live upcoming booking.
-        const { counts: eventCounts, occupiedVenues } = await getVenueEventData();
+        const { counts: eventCounts, occupiedVenues, bookedCounts } = await getVenueEventData();
 
         allVenues = [];
         let i = 0;
@@ -81,6 +81,7 @@ async function loadVenues() {
                 capacity: v.capacity ?? 0,
                 status,
                 eventsHosted: eventCounts.get(name) || 0,
+                upcomingBookings: bookedCounts.get(name) || 0,
                 image: v.image || null,
                 createdAt: v.createdAt?.toDate ? v.createdAt.toDate() : null,
                 palette: PALETTE[i % PALETTE.length]
@@ -100,8 +101,9 @@ async function loadVenues() {
 
 // Builds two things from the "events" collection in one pass:
 //  - counts: Map of venue name -> total event count (historical, all-time)
-//  - occupiedVenues: Set of venue names with at least one upcoming event
-//    whose end hasn't passed, or an ongoing/legacy active event.
+//  - occupiedVenues: Set of venue names in use RIGHT NOW (an event that has
+//    started and not yet ended).
+//  - bookedCounts: Map of venue name -> number of future events not yet started.
 // Events store venue as a plain name string — whatever was selected in
 // add-new-event.js's Venue dropdown at save time — not a venueId, so
 // matching here is by exact name. Note: renaming a venue on this page
@@ -111,6 +113,7 @@ async function loadVenues() {
 async function getVenueEventData() {
     const counts = new Map();
     const occupiedVenues = new Set();
+    const bookedCounts = new Map();
     const now = new Date();
     // Diagnostics: helps spot why a venue with known events isn't
     // showing as "Occupied" — check the browser console. Common causes
@@ -128,28 +131,40 @@ async function getVenueEventData() {
             if (!ev.venue) return;
             counts.set(ev.venue, (counts.get(ev.venue) || 0) + 1);
 
-            // Upcoming and ongoing events hold a venue as booked. Ongoing
-            // events remain occupied until an admin closes them, matching
-            // the lifecycle used on the admin events page. Keep active as
-            // a legacy alias for ongoing during the migration period.
+            // Upcoming and ongoing events hold a venue as booked. Keep
+            // active as a legacy alias for ongoing.
             if (!['upcoming', 'ongoing', 'active'].includes(ev.status)) {
-                skippedForStatus.add(`${ev.venue} (status: "${ev.status}")`);
+                // 'draft' and 'closed' are expected, valid statuses that never
+                // hold a venue. Only warn about statuses we don't recognize.
+                if (!['draft', 'closed'].includes(ev.status)) {
+                    skippedForStatus.add(`${ev.venue} (status: "${ev.status}")`);
+                }
                 return;
             }
 
-            if (ev.status === 'ongoing' || ev.status === 'active') {
-                occupiedVenues.add(ev.venue);
+            // Published events (upcoming/ongoing/active). The stored status
+            // can lag behind reality (it's only auto-closed when an admin
+            // opens View All Events), so decide from the real dates:
+            //   - not started yet (start > now)  -> a future booking
+            //   - started and not ended          -> venue is in use NOW
+            //   - ended                          -> ignored
+            // If no end time is set, fall back to the start time.
+            const startTs = ev.eventDate?.toDate ? ev.eventDate.toDate() : null;
+            const endTs = ev.eventEndDate?.toDate ? ev.eventEndDate.toDate() : startTs;
+            if (!endTs) {
+                // No usable date: trust a stored ongoing/active status, but
+                // flag upcoming events since we can't tell if they've passed.
+                if (ev.status === 'upcoming') {
+                    skippedForDate.add(`${ev.venue} (eventEndDate/eventDate missing or not a Timestamp)`);
+                } else {
+                    occupiedVenues.add(ev.venue);
+                }
                 return;
             }
-
-            // Upcoming events are occupied through their end time. If no
-            // end time is set, fall back to the start time.
-            const endTs = ev.eventEndDate || ev.eventDate;
-            if (!endTs || !endTs.toDate) {
-                skippedForDate.add(`${ev.venue} (eventEndDate/eventDate missing or not a Timestamp)`);
-                return;
-            }
-            if (endTs.toDate() >= now) {
+            if (endTs <= now) return; // already ended
+            if (startTs && startTs > now) {
+                bookedCounts.set(ev.venue, (bookedCounts.get(ev.venue) || 0) + 1);
+            } else {
                 occupiedVenues.add(ev.venue);
             }
         });
@@ -164,7 +179,7 @@ async function getVenueEventData() {
         console.error("Failed to load event data for venues:", err);
         // Fall back to empty data rather than blocking the venues page.
     }
-    return { counts, occupiedVenues };
+    return { counts, occupiedVenues, bookedCounts };
 }
 
 function renderStats() {
@@ -251,6 +266,10 @@ function renderVenues() {
                         <span class="meta-label">EVENTS HOSTED</span>
                         <span class="meta-value">${v.eventsHosted}</span>
                     </div>
+                    ${v.upcomingBookings ? `<div class="meta-item">
+                        <span class="meta-label">BOOKED</span>
+                        <span class="meta-value">${v.upcomingBookings} upcoming</span>
+                    </div>` : ''}
                 </div>
                 <div class="venue-actions">
                     <button class="btn" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
@@ -566,6 +585,7 @@ document.getElementById('exportVenuesBtn')?.addEventListener('click', async () =
         capacity: Number(v.capacity) || 0,
         status: statusLabel(v.status),
         eventsHosted: v.eventsHosted,
+        upcomingBookings: v.upcomingBookings,
         createdAt: v.createdAt
     }));
 
@@ -594,6 +614,7 @@ document.getElementById('exportVenuesBtn')?.addEventListener('click', async () =
                 { header: 'Capacity', key: 'capacity', width: 14, format: 'number' },
                 { header: 'Status', key: 'status', width: 16 },
                 { header: 'Events Hosted', key: 'eventsHosted', width: 16, format: 'number' },
+                { header: 'Upcoming Bookings', key: 'upcomingBookings', width: 18, format: 'number' },
                 { header: 'Date Added', key: 'createdAt', width: 24, format: 'date' }
             ],
             rows,
