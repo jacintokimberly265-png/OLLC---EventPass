@@ -106,7 +106,11 @@ function renderStatCards(events) {
   setText("statTicketsIssued", totalRegistered.toLocaleString());
   setText("statVenuesInUse", venueSet.size);
 
-  setText("trendActiveEvents", `${events.length} total`);
+  const upcomingCount = events.filter((e) => getDisplayStatus(e) === "upcoming").length;
+  setText(
+    "trendActiveEvents",
+    upcomingCount > 0 ? `${upcomingCount} upcoming` : "None live"
+  );
   setText("trendTicketsIssued", "");
   setText(
     "trendVenuesInUse",
