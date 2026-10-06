@@ -19,9 +19,9 @@ const { FieldValue } = require("firebase-admin/firestore");
 const RECENT_LOGIN_SECONDS = 15 * 60; // delete-self needs a sign-in this fresh
 
 // ---------------------------------------------------------------------------
-// delete-self: removes everything tied to the CALLER's own uid. Order matters:
-// tickets -> event counters -> otp/profile docs -> Firebase Auth login LAST,
-// so a failure part-way leaves a login that can simply retry the deletion.
+// delete-self: removes everything tied to the CALLER's own uid. Paid tickets
+// are retained as anonymized records; other tickets are removed. The login is
+// deleted last so a failure part-way leaves a login that can retry deletion.
 // ---------------------------------------------------------------------------
 async function handleDeleteSelf(req, res) {
   const authHeader = req.headers.authorization || "";
@@ -74,9 +74,11 @@ async function handleDeleteSelf(req, res) {
     });
   }
 
-  // Seats held by non-void tickets are given back to their events.
+  // Keep payment records, but remove identity fields and UID-based claims.
+  // Free tickets are deleted as before.
   const decrementByEvent = new Map();
   ticketsSnap.docs.forEach((d) => {
+    if (Number(d.data().amount) > 0) return;
     if (d.data().status === "void") return; // already decremented when voided
     const eventRef = d.ref.parent.parent;
     const entry = decrementByEvent.get(eventRef.path) || { ref: eventRef, n: 0 };
@@ -84,9 +86,30 @@ async function handleDeleteSelf(req, res) {
     decrementByEvent.set(eventRef.path, entry);
   });
 
-  for (let i = 0; i < ticketsSnap.docs.length; i += 400) {
+  for (let i = 0; i < ticketsSnap.docs.length; i += 200) {
     const batch = db.batch();
-    ticketsSnap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    const chunk = ticketsSnap.docs.slice(i, i + 200);
+    const deletedClaims = new Set();
+
+    chunk.forEach((d) => {
+      if (Number(d.data().amount) > 0) {
+        batch.update(d.ref, {
+          uid: FieldValue.delete(),
+          attendeeName: "",
+          attendee_name: "",
+          attendeeEmail: "",
+        });
+      } else {
+        batch.delete(d.ref);
+      }
+
+      const claimRef = d.ref.parent.parent.collection("ticketClaims").doc(uid);
+      if (!deletedClaims.has(claimRef.path)) {
+        batch.delete(claimRef);
+        deletedClaims.add(claimRef.path);
+      }
+    });
+
     await batch.commit();
   }
 
@@ -188,6 +211,6 @@ module.exports = async (req, res) => {
     return res.status(200).json({ success: true, targetUid, disabled });
   } catch (err) {
     console.error("set-user-disabled error:", err);
-    return res.status(500).json({ error: err.message || "Something went wrong" });
+    return res.status(500).json({ error: "Something went wrong. Please try again." });
   }
 };

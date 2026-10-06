@@ -116,23 +116,29 @@ module.exports = async (req, res) => {
         }
 
         const otpRef = db.collection('otp_codes').doc(uid);
-        const otpSnap = await otpRef.get();
-        const otpData = otpSnap.exists ? otpSnap.data() : {};
+        const attemptResult = await db.runTransaction(async (tx) => {
+            const otpSnap = await tx.get(otpRef);
+            const otpData = otpSnap.exists ? otpSnap.data() : {};
+            const expiresAt = otpData.otp_expires_at;
 
-        const storedHash = otpData.otp_hash;
-        const expiresAt = otpData.otp_expires_at;
-        const failedAttempts = otpData.otp_failed_attempts || 0;
-        const notExpired = expiresAt && expiresAt.toMillis() > Date.now();
+            // Check missing/expired codes before lockout so the response
+            // reflects the actual state of the current code.
+            if (!otpData.otp_hash || !expiresAt || expiresAt.toMillis() <= Date.now()) {
+                return 'invalid';
+            }
 
-        // ---- No code / expired code (checked before lockout so the
-        // message reflects what's actually true) ----
-        if (!storedHash || !notExpired) {
-            res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
-            return;
-        }
+            const failedAttempts = Number(otpData.otp_failed_attempts) || 0;
+            if (failedAttempts >= MAX_FAILED_ATTEMPTS) return 'locked';
 
-        // ---- Lockout check ----
-        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+            if (!otpMatchesHash(uid, enteredOtp, otpData.otp_hash)) {
+                tx.update(otpRef, { otp_failed_attempts: failedAttempts + 1 });
+                return 'invalid';
+            }
+
+            return 'verified';
+        });
+
+        if (attemptResult === 'locked') {
             res.status(429).json({
                 status: 'error',
                 message: 'Too many incorrect attempts. Please request a new code.',
@@ -140,11 +146,7 @@ module.exports = async (req, res) => {
             return;
         }
 
-        // ---- Wrong code: increment attempts, then reject ----
-        if (!otpMatchesHash(uid, enteredOtp, storedHash)) {
-            await otpRef.update({
-                otp_failed_attempts: FieldValue.increment(1),
-            });
+        if (attemptResult === 'invalid') {
             res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
             return;
         }

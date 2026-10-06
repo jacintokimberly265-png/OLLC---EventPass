@@ -40,7 +40,7 @@ module.exports = async (req, res) => {
     }
 
     try {
-        const rawSearch = req.query.q || req.query.search || '';
+        const rawSearch = String(req.query.q || req.query.search || '');
         const search = rawSearch.trim().toLowerCase();
 
         // FIXED: Firestore field is "createdAt" (camelCase), not
