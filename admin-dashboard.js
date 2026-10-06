@@ -100,12 +100,6 @@ function renderStatCards(events) {
   setText("statActiveEvents", ongoingEvents.length);
   setText("statTicketsIssued", totalRegistered.toLocaleString());
   setText("statVenuesInUse", venueSet.size);
-
-  const upcomingCount = events.filter((e) => getDisplayStatus(e) === "upcoming").length;
-  setText(
-    "trendActiveEvents",
-    upcomingCount > 0 ? `${upcomingCount} upcoming` : "No Active Events"
-  );
 }
 
 async function loadRegisteredStudentsCount() {
