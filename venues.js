@@ -549,27 +549,76 @@ document.getElementById('addVenueBtn')?.addEventListener('click', () => {
     openVenueModal(null);
 });
 
-// ---- Export CSV (real data) ----
-document.getElementById('exportVenuesBtn')?.addEventListener('click', () => {
-    if (allVenues.length === 0) {
-        alert('No venues to export.');
+// ---- Export formal Excel report (respects current search + filter) ----
+document.getElementById('exportVenuesBtn')?.addEventListener('click', async () => {
+    if (typeof window.exportFormalReport !== 'function') {
+        alert('Report export is not available. Please refresh the page and try again.');
         return;
     }
 
-    const header = ['Name', 'Address', 'Capacity', 'Status', 'Events Hosted'];
-    const rows = allVenues.map(v => [v.name, v.address, v.capacity, v.status, v.eventsHosted]);
+    const rows = allVenues.filter(v => {
+        const matchesSearch = v.name.toLowerCase().includes(searchTerm);
+        const matchesStatus = activeStatus === 'all' || v.status === activeStatus;
+        return matchesSearch && matchesStatus;
+    }).map(v => ({
+        name: v.name,
+        address: v.address,
+        capacity: Number(v.capacity) || 0,
+        status: statusLabel(v.status),
+        eventsHosted: v.eventsHosted,
+        createdAt: v.createdAt
+    }));
 
-    const csv = [header, ...rows]
-        .map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+    const countStatus = (s) => rows.filter(r => r.status.toLowerCase() === s).length;
+    const totalCapacity = rows.reduce((sum, r) => sum + r.capacity, 0);
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'venues.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    const filterParts = [];
+    if (activeStatus !== 'all') filterParts.push(`Status: ${statusLabel(activeStatus)}`);
+    if (searchTerm) filterParts.push(`Search: "${searchTerm}"`);
+
+    try {
+        await window.exportFormalReport({
+            filename: `OLLC-Venues-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            title: 'OLLC EventPass — Venues Report',
+            subtitle: filterParts.length ? filterParts.join(' · ') : 'All venues',
+            summary: [
+                { label: 'TOTAL VENUES', value: rows.length },
+                { label: 'AVAILABLE', value: countStatus('available') },
+                { label: 'OCCUPIED', value: countStatus('occupied') },
+                { label: 'MAINTENANCE', value: countStatus('maintenance') },
+                { label: 'TOTAL CAPACITY', value: totalCapacity.toLocaleString('en-US') }
+            ],
+            columns: [
+                { header: 'Venue', key: 'name', width: 30 },
+                { header: 'Address', key: 'address', width: 38 },
+                { header: 'Capacity', key: 'capacity', width: 14, format: 'number' },
+                { header: 'Status', key: 'status', width: 16 },
+                { header: 'Events Hosted', key: 'eventsHosted', width: 16, format: 'number' },
+                { header: 'Date Added', key: 'createdAt', width: 24, format: 'date' }
+            ],
+            rows,
+            charts: [
+                {
+                    type: 'pie',
+                    title: 'Venues by Status',
+                    labels: ['Available', 'Occupied', 'Maintenance'],
+                    data: [countStatus('available'), countStatus('occupied'), countStatus('maintenance')],
+                    colors: ['#22c58b', '#f5b942', '#e0345c']
+                },
+                {
+                    type: 'bar',
+                    horizontal: true,
+                    title: 'Capacity by Venue',
+                    label: 'Capacity',
+                    labels: rows.map(r => r.name),
+                    data: rows.map(r => r.capacity)
+                }
+            ]
+        });
+    } catch (err) {
+        console.error('[venues] Export failed:', err);
+        alert('Could not generate the report. Please try again.');
+    }
 });
 
 // ---- Log out ----
