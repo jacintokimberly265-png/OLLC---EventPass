@@ -464,6 +464,11 @@ module.exports = async (req, res) => {
     // =========================================================
     // STUDENT FLOW — "request"
     // =========================================================
+    if (decodedToken.otpAuthTime == null || decodedToken.otpAuthTime !== decodedToken.auth_time) {
+        res.status(403).json({ status: 'error', message: 'Please complete the verification code step first.' });
+        return;
+    }
+
     try {
         // Look up + validate + claim the ticket inside one transaction so a
         // double-click can't slip two refund requests through.

@@ -459,15 +459,15 @@ module.exports = async (req, res) => {
         // all three in sync with exactly one event document.
         const eventRef = db.collection('events').doc(eventId);
 
-        // ---- Idempotency: PayMongo may send the same event more than once.
-        // The ticket doc ID is now a random ticketCode (not deterministic
-        // from uid+eventId, since scan-ticket.js requires the doc ID to be
-        // the ticketCode). So idempotency is checked by paymentId instead
-        // of by doc existence.
+        // The ticket doc ID is a random ticketCode, so paymentId queries
+        // alone cannot prevent two concurrent payments for the same user.
         const eventsRef = eventRef.collection('tickets');
-        const existingForPayment = await eventsRef.where('paymentId', '==', paymentId).limit(1).get();
-        if (!existingForPayment.empty) {
-            res.status(200).json({ status: 'already_processed' });
+        const existingForUser = await eventsRef.where('uid', '==', uid).limit(1).get();
+        if (!existingForUser.empty) {
+            const existingPaymentId = existingForUser.docs[0].data().paymentId;
+            res.status(200).json({
+                status: existingPaymentId === paymentId ? 'already_processed' : 'already_issued',
+            });
             return;
         }
 
@@ -500,14 +500,9 @@ module.exports = async (req, res) => {
         // Doc ID is the ticketCode itself, matching scan-ticket.js's lookup:
         // db.collection('events').doc(eventId).collection('tickets').doc(ticketCode)
         const ticketRef = eventsRef.doc(ticketCode);
+        const claimRef = eventRef.collection('ticketClaims').doc(uid);
 
-        // Batched with the registeredCount bump — same reasoning as
-        // get-ticket.js: admin-dashboard.js and sidebar-season-capacity.js
-        // read event.registeredCount, so a paid ticket must never be saved
-        // without it, or that field stays permanently out of sync with the
-        // real ticket count.
-        const batch = db.batch();
-        batch.set(ticketRef, {
+        const ticketData = {
             ticketCode,
             eventId,
             uid,
@@ -529,9 +524,45 @@ module.exports = async (req, res) => {
             qrImageUrl,
             status: 'issued',
             createdAt: FieldValue.serverTimestamp(),
+        };
+
+        // The deterministic claim is the concurrency guard: duplicate
+        // deliveries and separate payments for this user/event all contend
+        // on the same document. Create it with the ticket and count bump so
+        // none of those writes can succeed independently.
+        const issuance = await db.runTransaction(async (tx) => {
+            const claimSnap = await tx.get(claimRef);
+            if (claimSnap.exists) {
+                return {
+                    created: false,
+                    samePayment: claimSnap.data().paymentId === paymentId,
+                };
+            }
+
+            tx.create(claimRef, {
+                uid,
+                paymentId,
+                ticketCode,
+                createdAt: FieldValue.serverTimestamp(),
+            });
+            tx.create(ticketRef, ticketData);
+            tx.update(eventRef, { registeredCount: FieldValue.increment(1) });
+            return { created: true };
         });
-        batch.update(eventRef, { registeredCount: FieldValue.increment(1) });
-        await batch.commit();
+
+        if (!issuance.created) {
+            if (!issuance.samePayment) {
+                console.error('paymongo-webhook: another payment already issued a ticket for this user/event', {
+                    uid,
+                    eventId,
+                    paymentId,
+                });
+            }
+            res.status(200).json({
+                status: issuance.samePayment ? 'already_processed' : 'already_issued',
+            });
+            return;
+        }
 
         // ---- Receipt email — proof of successful payment ----
         // Isolated on purpose: the payment already succeeded and the ticket

@@ -87,6 +87,11 @@ module.exports = async (req, res) => {
         return;
     }
 
+    if (decodedToken.otpAuthTime == null || decodedToken.otpAuthTime !== decodedToken.auth_time) {
+        res.status(403).json({ status: 'error', message: 'Please complete the verification code step first.' });
+        return;
+    }
+
     const uid = decodedToken.uid;
     const eventId = String(req.body?.eventId || '').trim();
 

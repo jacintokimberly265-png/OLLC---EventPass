@@ -106,6 +106,11 @@ module.exports = async (req, res) => {
             return;
         }
 
+        if (decodedToken.otpAuthTime == null || decodedToken.otpAuthTime !== decodedToken.auth_time) {
+            res.status(403).json({ status: 'error', message: 'Please complete the verification code step first.' });
+            return;
+        }
+
         const uid = decodedToken.uid;
 
         // ---- 2. Look up the event ----
@@ -218,16 +223,67 @@ module.exports = async (req, res) => {
         // already uses for paid tickets.
         const newTicketRef = ticketsRef.doc(ticketCode);
 
-        // Batched with the registeredCount bump so a ticket is never saved
-        // without the parent event's count reflecting it (or vice versa).
-        // admin-dashboard.js and sidebar-season-capacity.js both read
-        // event.registeredCount to drive the season capacity ring and
-        // per-event "registered / capacity" stats — without this, that
-        // field never gets created and those widgets stay stuck at 0.
-        const batch = db.batch();
-        batch.set(newTicketRef, ticketData);
-        batch.update(eventRef, { registeredCount: FieldValue.increment(1) });
-        await batch.commit();
+        const claimRef = eventRef.collection('ticketClaims').doc(uid);
+        const issuance = await db.runTransaction(async (tx) => {
+            const [claimSnap, currentEventSnap] = await Promise.all([
+                tx.get(claimRef),
+                tx.get(eventRef),
+            ]);
+
+            if (claimSnap.exists) {
+                return { status: 'duplicate', ticketId: claimSnap.data().ticketCode };
+            }
+            if (!currentEventSnap.exists) return { status: 'missing_event' };
+
+            const currentEvent = currentEventSnap.data();
+            if (Number(currentEvent.price) > 0) return { status: 'requires_payment' };
+            if (!['upcoming', 'ongoing', 'active'].includes(currentEvent.status)) {
+                return { status: 'closed' };
+            }
+
+            const currentEndTs = currentEvent.eventEndDate?.toDate
+                ? currentEvent.eventEndDate.toDate()
+                : currentEvent.eventEndDate
+                    ? new Date(currentEvent.eventEndDate)
+                    : null;
+            if (currentEndTs && currentEndTs <= new Date()) return { status: 'ended' };
+
+            const currentCapacity = Number(currentEvent.capacity) || 0;
+            const currentCount = Number(currentEvent.registeredCount) || 0;
+            if (currentCapacity > 0 && currentCount >= currentCapacity) {
+                return { status: 'sold_out' };
+            }
+
+            tx.create(claimRef, {
+                uid,
+                ticketCode,
+                createdAt: FieldValue.serverTimestamp(),
+            });
+            tx.create(newTicketRef, ticketData);
+            tx.update(eventRef, { registeredCount: FieldValue.increment(1) });
+            return { status: 'ok' };
+        });
+
+        if (issuance.status === 'duplicate') {
+            res.status(200).json({
+                status: 'duplicate',
+                message: 'You already have a ticket for this event.',
+                ticketId: issuance.ticketId,
+            });
+            return;
+        }
+        if (issuance.status !== 'ok') {
+            const responses = {
+                missing_event: [404, 'Event not found.'],
+                requires_payment: [403, 'This event requires payment. Please use Buy Ticket.'],
+                closed: [400, 'This event is not open for registration.'],
+                ended: [400, 'This event has already ended.'],
+                sold_out: [409, 'This event is sold out.'],
+            };
+            const [statusCode, message] = responses[issuance.status];
+            res.status(statusCode).json({ status: 'error', message });
+            return;
+        }
 
         res.status(200).json({
             status: 'ok',

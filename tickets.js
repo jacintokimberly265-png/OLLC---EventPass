@@ -223,7 +223,6 @@ function render() {
     }
   } else {
     tbody.innerHTML = filtered.map((t) => ticketRowHtml(t)).join("");
-    // No row actions to wire anymore — see actionButtons()'s comment.
   }
 
   updateStats();
@@ -250,20 +249,9 @@ function ticketRowHtml(t) {
       <td class="event-name">${escapeHtml(t.eventName || "—")}</td>
       <td class="price">${money(t.amount)}</td>
       <td>${badge(meta)}</td>
-      <td><div class="actions">${actionButtons(t, meta)}</div></td>
+      <td>${t.status === "void" ? escapeHtml(formatEventDate(t.refundedAt) || "—") : "—"}</td>
     </tr>
   `;
-}
-
-function actionButtons(t, meta) {
-  // Neither check-in nor voiding is an admin button here anymore.
-  // Check-in only happens via an actual QR scan (see scan-logs.js), and
-  // cancellation only happens through Approve/Reject on an actual
-  // student refund request, reviewed from the Registrations page. This
-  // page is a status view — nothing to action from here.
-  void t;
-  void meta;
-  return "";
 }
 
 function badge(meta) {
