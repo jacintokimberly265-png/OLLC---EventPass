@@ -109,7 +109,7 @@ function renderStatCards(events) {
   const upcomingCount = events.filter((e) => getDisplayStatus(e) === "upcoming").length;
   setText(
     "trendActiveEvents",
-    upcomingCount > 0 ? `${upcomingCount} upcoming` : "None live"
+    upcomingCount > 0 ? `${upcomingCount} upcoming` : "No Active Events"
   );
   setText("trendTicketsIssued", "");
   setText(
