@@ -172,7 +172,7 @@ function formatReceiptDate(date) {
     });
 }
 
-async function sendReceiptEmail({ toEmail, attendeeName, eventName, eventDate, venue, amountPesos, ticketCode, paymentId, qrImageUrl }) {
+async function sendReceiptEmail({ toEmail, attendeeName, eventName, eventDate, venue, amountPesos, ticketCode, paymentId, qrImageUrl, isTestMode = false }) {
     if (!toEmail) {
         console.error('paymongo-webhook: no attendee email on file, skipping receipt email for', ticketCode);
         return;
@@ -188,9 +188,13 @@ async function sendReceiptEmail({ toEmail, attendeeName, eventName, eventDate, v
         <div style="font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75;">OLLC EventPass</div>
         <div style="font-size: 20px; font-weight: 700; margin-top: 4px;">Payment Receipt</div>
       </div>
+      ${isTestMode ? `
+      <div style="background: #fff4d6; color: #8a5a00; padding: 10px 28px; font-size: 12px; font-weight: 700; text-align: center;">
+        TEST MODE — sandbox payment. No real money was charged and this is not an official receipt.
+      </div>` : ''}
       <div style="padding: 24px 28px;">
         <p style="margin: 0 0 18px; color: #1a1a2e; font-size: 14px;">
-          Hi ${escapeHtmlEmail(attendeeName)}, your payment was successful and your ticket has been issued. Keep this email as your official proof of payment.
+          Hi ${escapeHtmlEmail(attendeeName)}, your payment was successful and your ticket has been issued. ${isTestMode ? 'This was a test payment made in sandbox mode.' : 'Keep this email as your official proof of payment.'}
         </p>
         <table style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
           <tr>
@@ -243,6 +247,7 @@ async function sendReceiptEmail({ toEmail, attendeeName, eventName, eventDate, v
     const text = [
         `OLLC EventPass — Payment Receipt`,
         ``,
+        ...(isTestMode ? ['*** TEST MODE — sandbox payment, not an official receipt ***', ''] : []),
         `Hi ${attendeeName}, your payment was successful and your ticket has been issued.`,
         ``,
         `Event: ${eventName}`,
@@ -262,7 +267,7 @@ async function sendReceiptEmail({ toEmail, attendeeName, eventName, eventDate, v
     await transporter.sendMail({
         from: `"OLLC EventPass" <${process.env.GMAIL_USER}>`,
         to: toEmail,
-        subject: `Payment Receipt — ${eventName}`,
+        subject: `${isTestMode ? '[TEST] ' : ''}Payment Receipt — ${eventName}`,
         text,
         html,
     });
@@ -535,6 +540,12 @@ module.exports = async (req, res) => {
         // that already fully succeeded, and could double-process the
         // ticket logic above). Log and move on.
         try {
+            // Test-mode payments get a banner on the receipt. Goes away on its own
+            // once live keys are in use (livemode true / sk_live_ key).
+            const isTestMode =
+                attrs.livemode === false ||
+                (process.env.PAYMONGO_SECRET_KEY || '').startsWith('sk_test_');
+
             await sendReceiptEmail({
                 toEmail: userData.email || '',
                 attendeeName,
@@ -545,6 +556,7 @@ module.exports = async (req, res) => {
                 ticketCode,
                 paymentId,
                 qrImageUrl,
+                isTestMode,
             });
         } catch (emailErr) {
             console.error('paymongo-webhook: receipt email failed to send for ticket', ticketCode, emailErr);

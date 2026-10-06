@@ -149,7 +149,7 @@ service cloud.firestore {
     // EVENTS — public read (browse page). Only admin manages events.
     //
     // NOTE: this is intentionally NOT a full eventIsValidShape() the way
-    // eventStaff/venues/messages have — this rules file doesn't have
+    // eventStaff/venues have — this rules file doesn't have
     // visibility into every field add-new-event.js writes (title, date,
     // venue, capacity, banner, status, etc.), so a blanket shape/allowlist
     // check here risks silently rejecting legitimate event-creation writes
@@ -253,103 +253,6 @@ service cloud.firestore {
     match /scan_logs/{logId} {
       allow read: if isAdmin();
       allow write: if false;
-    }
-
-    // MESSAGES — support inbox. Threads are created by the public
-    // support.html form (support-form.js), which works for both signed-in
-    // users and logged-out visitors. Only admins read/manage the inbox
-    // (admin-inbox.js); a signed-in user can also read back their own
-    // thread if userId was tagged on create, for a future "my tickets"
-    // style view.
-    function messageThreadKnownFields() {
-      return ['name', 'email', 'subject', 'status', 'createdAt', 'lastMessageAt', 'userId'];
-    }
-
-    function messageThreadIsValidShape(data) {
-      return data.keys().hasAll(['name', 'email', 'subject', 'status', 'createdAt', 'lastMessageAt', 'userId']) &&
-             data.keys().hasOnly(messageThreadKnownFields()) &&
-             data.name is string && data.name.size() > 0 &&
-             data.email is string && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
-             data.subject is string && data.subject.size() > 0 &&
-             data.status in ['open', 'replied'] &&
-             (data.userId == null || data.userId is string);
-    }
-
-    function messageThreadIsValidCreate(data) {
-      return messageThreadIsValidShape(data) &&
-             data.status == 'open' &&
-             data.createdAt == request.time &&
-             data.lastMessageAt == request.time &&
-             (data.userId == null ||
-              (isSignedIn() && data.userId == request.auth.uid));
-    }
-
-    function messageThreadIsValidAdminUpdate(before, after) {
-      return messageThreadIsValidShape(after) &&
-             after.name == before.name &&
-             after.email == before.email &&
-             after.subject == before.subject &&
-             after.createdAt == before.createdAt &&
-             after.userId == before.userId &&
-             after.lastMessageAt == request.time;
-    }
-
-    // Shared by the /thread create rule below: a non-admin "user" message
-    // may only land on a thread the caller actually owns — either it's
-    // anonymous (userId == null, matching the public support form's own
-    // logic) or the caller's uid matches the thread's userId — and only
-    // while the thread is still open. This stops someone from writing
-    // into a thread that isn't theirs just by knowing/guessing its
-    // threadId.
-    function threadOwnedByCaller(threadData) {
-      return threadData.status == 'open' &&
-             (threadData.userId == null ||
-              (isSignedIn() && threadData.userId == request.auth.uid));
-    }
-
-    match /messages/{threadId} {
-      allow read: if isAdmin() ||
-        (isSignedIn() && 'userId' in resource.data && resource.data.userId == request.auth.uid);
-
-      // Open to anyone, including logged-out visitors — this is the
-      // public support.html contact form.
-      allow create: if messageThreadIsValidCreate(request.resource.data);
-
-      allow update: if isAdmin() && messageThreadIsValidAdminUpdate(resource.data, request.resource.data);
-
-      allow delete: if isAdmin();
-
-      // THREAD — individual messages inside a support conversation.
-      function threadMsgKnownFields() {
-        return ['from', 'body', 'timestamp'];
-      }
-
-      function threadMsgIsValidShape(data) {
-        return data.keys().hasAll(threadMsgKnownFields()) &&
-               data.keys().hasOnly(threadMsgKnownFields()) &&
-               data.from in ['user', 'admin'] &&
-               data.body is string && data.body.size() > 0 &&
-               data.timestamp == request.time;
-      }
-
-      match /thread/{messageId} {
-        allow read: if isAdmin() ||
-          (isSignedIn() && 'userId' in get(/databases/$(database)/documents/messages/$(threadId)).data &&
-           get(/databases/$(database)/documents/messages/$(threadId)).data.userId == request.auth.uid);
-
-        // Admin replies come in as from:"admin"; the original visitor's
-        // first message comes in as from:"user". A non-admin "user"
-        // message is only allowed onto a thread they actually own (or an
-        // anonymous thread, matching how the support form itself works) —
-        // this stops someone from writing into a thread that isn't theirs
-        // just by knowing/guessing its threadId.
-        allow create: if threadMsgIsValidShape(request.resource.data) &&
-          (request.resource.data.from == 'admin'
-            ? isAdmin()
-            : threadOwnedByCaller(get(/databases/$(database)/documents/messages/$(threadId)).data));
-
-        allow update, delete: if false; // append-only, same pattern as activityLogs
-      }
     }
 
     // VENUES — locations events can be hosted at. Admin-only end to end;

@@ -2385,3 +2385,36 @@ body.reg-page {
 
 html[data-theme="dark"] .bm-browse,
 html[data-theme="dark"] .bm-browse:hover { color: var(--accent-purple-light); }
+
+/* ============================================
+   STATUS PILL FIX (light + dark)
+   The unscoped legend rules ".status-draft{background:var(--amber)}" and
+   ".status-closed{background:#8b5fbf}" leak onto every .status-pill
+   (dashboard table, scan logs, recent scan activity), which left
+   amber-on-amber and grey-on-purple text. These scoped rules restore the
+   soft pill look. Event-card pills keep their own translucent rules.
+   ============================================ */
+:root{
+  --pill-draft-bg:#fff4e0;    --pill-draft-text:#b3760a;
+  --pill-closed-bg:#f0f0f5;   --pill-closed-text:#5b628f;
+  --pill-upcoming-bg:#ffe0eb; --pill-upcoming-text:#a10a48;
+  --pill-ongoing-bg:#e3f9ef;  --pill-ongoing-text:#0a9d63;
+}
+html[data-theme="dark"]{
+  --pill-draft-bg:#3d3112;    --pill-draft-text:#f5c562;
+  --pill-closed-bg:#2c3160;   --pill-closed-text:#c3c8ec;
+  --pill-upcoming-bg:#3a1428; --pill-upcoming-text:#ff8fb4;
+  --pill-ongoing-bg:#0f2e24;  --pill-ongoing-text:#3ddc97;
+}
+.status-pill:not(.event-card__status).status-draft{ background:var(--pill-draft-bg); color:var(--pill-draft-text); }
+.status-pill:not(.event-card__status).status-draft::before{ background:var(--pill-draft-text); }
+.status-pill:not(.event-card__status).status-closed{ background:var(--pill-closed-bg); color:var(--pill-closed-text); }
+.status-pill:not(.event-card__status).status-closed::before{ background:var(--pill-closed-text); }
+.status-pill:not(.event-card__status).status-upcoming{ background:var(--pill-upcoming-bg); color:var(--pill-upcoming-text); }
+.status-pill:not(.event-card__status).status-upcoming::before{ background:var(--pill-upcoming-text); }
+.status-pill:not(.event-card__status).status-ongoing{ background:var(--pill-ongoing-bg); color:var(--pill-ongoing-text); }
+.status-pill:not(.event-card__status).status-ongoing::before{ background:var(--pill-ongoing-text); }
+
+/* event-card "Closed" pill sits on a light translucent chip even in dark mode */
+html[data-theme="dark"] .event-card__status.status-closed{ color:#5b628f; }
+html[data-theme="dark"] .event-card__status.status-closed::before{ background:#5b628f; }
