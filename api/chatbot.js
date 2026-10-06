@@ -84,6 +84,8 @@ function clientIp(req) {
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_ENDPOINT =
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
+const GEMINI_FALLBACK_ENDPOINT =
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -332,9 +334,8 @@ const BUY_TICKET_FLOW_INFO = `How buying a ticket works on OLLC EventPass:
 // ---- Gemini call --------------------------------------------------------
 
 // Retries transient Gemini errors (503 UNAVAILABLE / 429 rate-limited)
-// with short exponential backoff before giving up. Anything else
-// (4xx auth/config errors, bad response shape) fails immediately since
-// retrying won't help.
+// with short exponential backoff before giving up. If the primary model
+// remains unavailable, the stable fallback model is tried once.
 async function askGemini(message, contextBlock, retries = 2) {
     const prompt = `You are Ollie, the friendly chatbot for OLLC EventPass, a campus event ticketing platform.
 
@@ -392,6 +393,29 @@ User's question: "${message}"`;
             );
             await new Promise((resolve) => setTimeout(resolve, delayMs));
             continue;
+        }
+
+        if (response.status === 503) {
+            console.warn('askGemini: primary model remains unavailable; trying fallback model');
+            const fallbackResponse = await fetch(`${GEMINI_FALLBACK_ENDPOINT}?key=${GEMINI_API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                }),
+            });
+
+            if (fallbackResponse.ok) {
+                const data = await fallbackResponse.json();
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!reply) {
+                    throw new Error('Gemini fallback returned no reply text.');
+                }
+                return reply.trim();
+            }
+
+            const fallbackErrText = await fallbackResponse.text();
+            throw new Error(`Gemini fallback API error ${fallbackResponse.status}: ${fallbackErrText}`);
         }
 
         throw new Error(`Gemini API error ${response.status}: ${errText}`);
