@@ -2418,3 +2418,65 @@ html[data-theme="dark"]{
 /* event-card "Closed" pill sits on a light translucent chip even in dark mode */
 html[data-theme="dark"] .event-card__status.status-closed{ color:#5b628f; }
 html[data-theme="dark"] .event-card__status.status-closed::before{ background:#5b628f; }
+/* ============================================
+   ATTENDANCE PAGE MODALS — DARK MODE FIX
+   attendance.js builds its popups (View History, Full History,
+   Manage Tracking, Close Events, confirm/alert dialogs) with inline
+   styles that hardcode a white background and light-theme greys.
+   The text inherits the theme color (near-white in dark mode), so it
+   vanished on the white box. These rules re-theme those popups using
+   the shared tokens. !important is required because inline styles
+   otherwise win over stylesheet rules.
+   ============================================ */
+html[data-theme="dark"] #historyModalBox,
+html[data-theme="dark"] #fullHistoryModalBox,
+html[data-theme="dark"] #trackingModalBox,
+html[data-theme="dark"] #closeEventModalBox,
+html[data-theme="dark"] [role="dialog"][aria-modal="true"]{
+  background: var(--card) !important;
+  color: var(--ink-900) !important;
+  border: 1px solid var(--border);
+}
+
+/* divider lines (#eef0f4 / #f2f3f6 / #f5f6f8 in the inline styles) */
+html[data-theme="dark"] #historyModalBox [style*="#eef0f4"],
+html[data-theme="dark"] #historyModalBox [style*="#f2f3f6"],
+html[data-theme="dark"] #fullHistoryModalBox [style*="#eef0f4"],
+html[data-theme="dark"] #fullHistoryModalBox [style*="#f2f3f6"],
+html[data-theme="dark"] #fullHistoryModalBox [style*="#f5f6f8"],
+html[data-theme="dark"] #trackingModalBox [style*="#eef0f4"],
+html[data-theme="dark"] #trackingModalBox [style*="#f2f3f6"],
+html[data-theme="dark"] #closeEventModalBox [style*="#eef0f4"],
+html[data-theme="dark"] #closeEventModalBox [style*="#f2f3f6"]{
+  border-color: var(--border) !important;
+}
+
+/* muted sub-text, close buttons, empty/loading messages (#888 / #555) */
+html[data-theme="dark"] #historyModalBox [style*="#888"],
+html[data-theme="dark"] #fullHistoryModalBox [style*="#888"],
+html[data-theme="dark"] #trackingModalBox [style*="#888"],
+html[data-theme="dark"] #closeEventModalBox [style*="#888"],
+html[data-theme="dark"] [role="dialog"][aria-modal="true"] [style*="#555"]{
+  color: var(--ink-500) !important;
+}
+
+/* stat tiles in Full History + the event list box in confirm dialogs */
+html[data-theme="dark"] #fullHistoryModalBox [style*="#f8f9fb"],
+html[data-theme="dark"] [role="dialog"][aria-modal="true"] [style*="#f8f9fb"]{
+  background: var(--surface) !important;
+}
+
+/* confirm / alert dialog text + cancel button */
+html[data-theme="dark"] [role="dialog"][aria-modal="true"] [style*="#1c2333"]{
+  color: var(--ink-900) !important;
+}
+html[data-theme="dark"] [role="dialog"][aria-modal="true"] button[data-act="cancel"]{
+  background: var(--card) !important;
+  color: var(--ink-900) !important;
+  border-color: var(--border) !important;
+}
+
+/* disabled ("All checked out") event names in Close Events */
+html[data-theme="dark"] #closeEventModalBox [style*="color:#aaa"]{
+  color: var(--ink-500) !important;
+}

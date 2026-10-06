@@ -97,11 +97,6 @@ function renderStatCards(events) {
   const totalRegistered = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
   const venueSet = new Set(events.map((e) => e.venue).filter(Boolean));
 
-  const venueTotals = getVenueTotals(events);
-  const nearCapacityCount = venueTotals.filter(
-    (v) => v.capacity > 0 && v.registered / v.capacity >= 0.9
-  ).length;
-
   setText("statActiveEvents", ongoingEvents.length);
   setText("statTicketsIssued", totalRegistered.toLocaleString());
   setText("statVenuesInUse", venueSet.size);
@@ -110,11 +105,6 @@ function renderStatCards(events) {
   setText(
     "trendActiveEvents",
     upcomingCount > 0 ? `${upcomingCount} upcoming` : "No Active Events"
-  );
-  setText("trendTicketsIssued", "");
-  setText(
-    "trendVenuesInUse",
-    nearCapacityCount > 0 ? `${nearCapacityCount} near capacity` : "All clear"
   );
 }
 
