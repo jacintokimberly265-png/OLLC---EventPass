@@ -82,10 +82,13 @@ function clientIp(req) {
 }
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_ENDPOINT =
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
-const GEMINI_FALLBACK_ENDPOINT =
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+// Models are tried in order. Override the first with GEMINI_MODEL in Vercel.
+const GEMINI_MODELS = [
+    process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+];
+const geminiUrl = (model) =>
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -363,63 +366,43 @@ ${contextBlock || 'No specific event or ticket data was pulled for this question
 
 User's question: "${message}"`;
 
-    for (let attempt = 0; attempt <= retries; attempt++) {
-        const response = await fetch(`${GEMINI_ENDPOINT}?key=${GEMINI_API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-            }),
-        });
+    let lastError = null;
 
-        if (response.ok) {
-            const data = await response.json();
-            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-            if (!reply) {
-                throw new Error('Gemini returned no reply text.');
-            }
-
-            return reply.trim();
-        }
-
-        const errText = await response.text();
-        const isRetryable = response.status === 503 || response.status === 429;
-
-        if (isRetryable && attempt < retries) {
-            const delayMs = 500 * Math.pow(2, attempt); // 500ms, then 1000ms
-            console.warn(
-                `askGemini: got ${response.status}, retrying in ${delayMs}ms (attempt ${attempt + 1}/${retries})`
-            );
-            await new Promise((resolve) => setTimeout(resolve, delayMs));
-            continue;
-        }
-
-        if (response.status === 503) {
-            console.warn('askGemini: primary model remains unavailable; trying fallback model');
-            const fallbackResponse = await fetch(`${GEMINI_FALLBACK_ENDPOINT}?key=${GEMINI_API_KEY}`, {
+    for (const model of GEMINI_MODELS) {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+            const response = await fetch(geminiUrl(model), {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': GEMINI_API_KEY,
+                },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }] }],
                 }),
             });
 
-            if (fallbackResponse.ok) {
-                const data = await fallbackResponse.json();
+            if (response.ok) {
+                const data = await response.json();
                 const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!reply) {
-                    throw new Error('Gemini fallback returned no reply text.');
-                }
-                return reply.trim();
+                if (reply) return reply.trim();
+                lastError = new Error(`Gemini (${model}) returned no reply text.`);
+                break; // try next model
             }
 
-            const fallbackErrText = await fallbackResponse.text();
-            throw new Error(`Gemini fallback API error ${fallbackResponse.status}: ${fallbackErrText}`);
-        }
+            const errText = await response.text();
+            const retryable = response.status === 503 || response.status === 429;
+            lastError = new Error(`Gemini API error ${response.status} (${model}): ${errText}`);
+            console.error(lastError.message);
 
-        throw new Error(`Gemini API error ${response.status}: ${errText}`);
+            if (retryable && attempt < retries) {
+                await new Promise((r) => setTimeout(r, 500 * Math.pow(2, attempt)));
+                continue;
+            }
+            break; // 404 / 400 / 5xx / out of retries -> try next model
+        }
     }
+
+    throw lastError || new Error('Gemini request failed.');
 }
 
 // ---- Handler -------------------------------------------------------------
