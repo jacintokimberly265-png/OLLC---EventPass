@@ -11,7 +11,7 @@
 // Data model:
 //   users/{uid}.status               -> 'active' | 'suspended' (etc.)
 //   users/{uid}.role                 -> 'attendee' | 'staff' | 'admin'
-//   otp_codes/{uid}.otp_code            -> string, 6 digits
+//   otp_codes/{uid}.otp_hash            -> HMAC-SHA256 of the 6-digit code (never the code itself)
 //   otp_codes/{uid}.otp_expires_at      -> Firestore Timestamp
 //   otp_codes/{uid}.otp_failed_attempts -> number, resets to 0 on each new code
 //
@@ -20,7 +20,7 @@
 // code out of their user doc and skip verification entirely.
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
-const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
@@ -48,6 +48,17 @@ const transporter = nodemailer.createTransport({
 
 const OTP_TTL_MS = 5 * 60 * 1000;       // 5 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000;   // 60 seconds between sends
+
+// Secret used to hash codes before they are stored. Set OTP_HASH_SECRET in the
+// Vercel environment variables; verify-otp.js must use the exact same value.
+const OTP_HASH_SECRET = process.env.OTP_HASH_SECRET;
+
+// HMAC-SHA256 of "uid|code". A plain hash of a 6-digit code could be reversed in
+// seconds. Keying it with a secret that only lives in Vercel means someone who
+// can read the otp_codes collection still can't recover the code.
+function hashOtp(uid, otp) {
+    return crypto.createHmac('sha256', OTP_HASH_SECRET).update(`${uid}|${otp}`).digest('hex');
+}
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -85,6 +96,12 @@ module.exports = async (req, res) => {
     }
 
     const uid = decodedToken.uid;
+
+    if (!OTP_HASH_SECRET) {
+        console.error('send-otp: OTP_HASH_SECRET is not set');
+        res.status(500).json({ status: 'error', message: 'Could not send code, try again' });
+        return;
+    }
 
     try {
         const userRef = db.collection('users').doc(uid);
@@ -142,7 +159,8 @@ module.exports = async (req, res) => {
         // penalized by earlier wrong guesses on the old code.
         // set(..., { merge: true }) since the doc may not exist yet.
         await otpRef.set({
-            otp_code: otp,
+            otp_hash: hashOtp(uid, otp),
+            otp_code: FieldValue.delete(), // drop any plain-text code left from before hashing
             otp_expires_at: expiresAt,
             otp_failed_attempts: 0,
         }, { merge: true });

@@ -6,7 +6,8 @@
 //
 // Includes brute-force protection: locks out after 5 failed attempts
 // per code (reset whenever send-otp.js issues a new one), and uses a
-// timing-safe comparison for the OTP check.
+// timing-safe comparison for the OTP check. Codes are stored only as HMAC
+// hashes (keyed with OTP_HASH_SECRET), never in plain text.
 //
 // OTP fields live in otp_codes/{uid}, separate from users/{uid} — see
 // the note in send-otp.js and firestore.rules for why.
@@ -37,11 +38,18 @@ function setCors(res) {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
-// Timing-safe 6-digit OTP comparison
-function otpsMatch(entered, stored) {
-    if (!entered || !stored) return false;
-    const enteredBuf = Buffer.from(String(entered).padEnd(6, ' '));
-    const storedBuf = Buffer.from(String(stored).padEnd(6, ' '));
+// Same secret and formula as send-otp.js — the two files must match exactly.
+const OTP_HASH_SECRET = process.env.OTP_HASH_SECRET;
+
+function hashOtp(uid, otp) {
+    return crypto.createHmac('sha256', OTP_HASH_SECRET).update(`${uid}|${otp}`).digest('hex');
+}
+
+// Timing-safe check of the entered 6-digit code against the stored hash.
+function otpMatchesHash(uid, entered, storedHash) {
+    if (!/^\d{6}$/.test(String(entered || '')) || typeof storedHash !== 'string') return false;
+    const enteredBuf = Buffer.from(hashOtp(uid, entered), 'hex');
+    const storedBuf = Buffer.from(storedHash, 'hex');
     return enteredBuf.length === storedBuf.length &&
         crypto.timingSafeEqual(enteredBuf, storedBuf);
 }
@@ -84,6 +92,12 @@ module.exports = async (req, res) => {
     }
 
     try {
+        if (!OTP_HASH_SECRET) {
+            console.error('verify-otp: OTP_HASH_SECRET is not set');
+            res.status(500).json({ status: 'error', message: 'Server error, try again' });
+            return;
+        }
+
         const userRef = db.collection('users').doc(uid);
         const userSnap = await userRef.get();
 
@@ -105,14 +119,14 @@ module.exports = async (req, res) => {
         const otpSnap = await otpRef.get();
         const otpData = otpSnap.exists ? otpSnap.data() : {};
 
-        const storedOtp = otpData.otp_code;
+        const storedHash = otpData.otp_hash;
         const expiresAt = otpData.otp_expires_at;
         const failedAttempts = otpData.otp_failed_attempts || 0;
         const notExpired = expiresAt && expiresAt.toMillis() > Date.now();
 
         // ---- No code / expired code (checked before lockout so the
         // message reflects what's actually true) ----
-        if (!storedOtp || !notExpired) {
+        if (!storedHash || !notExpired) {
             res.status(400).json({ status: 'error', message: 'Invalid or expired code. Please try again.' });
             return;
         }
@@ -127,7 +141,7 @@ module.exports = async (req, res) => {
         }
 
         // ---- Wrong code: increment attempts, then reject ----
-        if (!otpsMatch(enteredOtp, storedOtp)) {
+        if (!otpMatchesHash(uid, enteredOtp, storedHash)) {
             await otpRef.update({
                 otp_failed_attempts: FieldValue.increment(1),
             });
@@ -150,7 +164,8 @@ module.exports = async (req, res) => {
 
         // ---- Success: clear the code and the attempt counter ----
         await otpRef.update({
-            otp_code: FieldValue.delete(),
+            otp_hash: FieldValue.delete(),
+            otp_code: FieldValue.delete(), // also clears any legacy plain-text code
             otp_expires_at: FieldValue.delete(),
             otp_failed_attempts: FieldValue.delete(),
         });
