@@ -368,6 +368,100 @@ async function handleRefund(resource) {
     return { status: 'voided', ticketCode: ticketDoc.data().ticketCode };
 }
 
+async function requestCapacityRefund(paymentId, amountCentavos, outcomeRef) {
+    if (!(Number(amountCentavos) > 0)) {
+        throw new Error('Cannot refund capacity-exceeded payment without a valid amount');
+    }
+
+    const claim = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(outcomeRef);
+        if (!snap.exists) throw new Error('Capacity refund record not found');
+
+        const outcome = snap.data();
+        if (outcome.status === 'refund_submitted') return 'submitted';
+
+        const startedAt = outcome.refundStartedAt?.toMillis ? outcome.refundStartedAt.toMillis() : 0;
+        if (outcome.status === 'refund_processing' && Date.now() - startedAt < 30_000) {
+            return 'processing';
+        }
+
+        tx.update(outcomeRef, {
+            status: 'refund_processing',
+            refundStartedAt: FieldValue.serverTimestamp(),
+        });
+        return 'claimed';
+    });
+
+    if (claim !== 'claimed') return claim;
+
+    const authorization = `Basic ${Buffer.from(`${process.env.PAYMONGO_SECRET_KEY}:`).toString('base64')}`;
+
+    try {
+        // Check for a refund created by an earlier attempt whose response
+        // was lost, so webhook retries do not submit a second refund.
+        const paymentResponse = await fetch(
+            `https://api.paymongo.com/v1/payments/${encodeURIComponent(paymentId)}`,
+            { headers: { Authorization: authorization } }
+        );
+        if (!paymentResponse.ok) throw new Error(`Could not verify payment before refund (${paymentResponse.status})`);
+
+        const paymentPayload = await paymentResponse.json();
+        const refunds = paymentPayload?.data?.attributes?.refunds || [];
+        const existingRefund = refunds.find((refund) =>
+            ['pending', 'processing', 'succeeded'].includes(refund?.attributes?.status ?? refund?.status)
+        );
+
+        let refundId = existingRefund?.id || null;
+        if (!existingRefund) {
+            const refundResponse = await fetch('https://api.paymongo.com/v1/refunds', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: authorization,
+                },
+                body: JSON.stringify({
+                    data: {
+                        attributes: {
+                            amount: Number(amountCentavos),
+                            payment_id: paymentId,
+                            reason: 'requested_by_customer',
+                        },
+                    },
+                }),
+            });
+            const refundPayload = await refundResponse.json();
+            if (!refundResponse.ok) {
+                throw new Error(`PayMongo capacity refund failed (${refundResponse.status})`);
+            }
+
+            const refund = refundPayload?.data;
+            const status = refund?.attributes?.status;
+            if (!['pending', 'processing', 'succeeded'].includes(status)) {
+                throw new Error(`PayMongo returned unexpected refund status: ${status || 'unknown'}`);
+            }
+            refundId = refund.id || null;
+        }
+
+        await outcomeRef.update({
+            status: 'refund_submitted',
+            refundId,
+            refundStartedAt: FieldValue.delete(),
+            refundSubmittedAt: FieldValue.serverTimestamp(),
+        });
+        return 'submitted';
+    } catch (err) {
+        try {
+            await outcomeRef.update({
+                status: 'refund_pending',
+                refundStartedAt: FieldValue.delete(),
+            });
+        } catch (updateErr) {
+            console.error('paymongo-webhook: failed to release capacity refund claim:', updateErr);
+        }
+        throw err;
+    }
+}
+
 module.exports = async (req, res) => {
     if (req.method !== 'POST') {
         res.status(405).json({ status: 'error', message: 'Method not allowed' });
@@ -501,6 +595,7 @@ module.exports = async (req, res) => {
         // db.collection('events').doc(eventId).collection('tickets').doc(ticketCode)
         const ticketRef = eventsRef.doc(ticketCode);
         const claimRef = eventRef.collection('ticketClaims').doc(uid);
+        const paymentOutcomeRef = db.collection('payment_outcomes').doc(paymentId);
 
         const ticketData = {
             ticketCode,
@@ -526,17 +621,34 @@ module.exports = async (req, res) => {
             createdAt: FieldValue.serverTimestamp(),
         };
 
-        // The deterministic claim is the concurrency guard: duplicate
-        // deliveries and separate payments for this user/event all contend
-        // on the same document. Create it with the ticket and count bump so
-        // none of those writes can succeed independently.
+        // The deterministic user claim prevents duplicate tickets, while
+        // the event read makes capacity authoritative at issuance time.
         const issuance = await db.runTransaction(async (tx) => {
-            const claimSnap = await tx.get(claimRef);
+            const [paymentOutcomeSnap, claimSnap, currentEventSnap] = await Promise.all([
+                tx.get(paymentOutcomeRef),
+                tx.get(claimRef),
+                tx.get(eventRef),
+            ]);
+
+            if (paymentOutcomeSnap.exists) return { status: 'capacity_refund' };
             if (claimSnap.exists) {
-                return {
-                    created: false,
-                    samePayment: claimSnap.data().paymentId === paymentId,
-                };
+                return { status: 'already_issued' };
+            }
+            if (!currentEventSnap.exists) return { status: 'event_missing' };
+
+            const currentEvent = currentEventSnap.data();
+            const capacity = Number(currentEvent.capacity) || 0;
+            const registeredCount = Number(currentEvent.registeredCount) || 0;
+            if (capacity > 0 && registeredCount >= capacity) {
+                tx.create(paymentOutcomeRef, {
+                    eventId,
+                    paymentId,
+                    amountCentavos: Number(attrs.amount) || 0,
+                    reason: 'capacity_exceeded',
+                    status: 'refund_pending',
+                    createdAt: FieldValue.serverTimestamp(),
+                });
+                return { status: 'capacity_full' };
             }
 
             tx.create(claimRef, {
@@ -547,20 +659,34 @@ module.exports = async (req, res) => {
             });
             tx.create(ticketRef, ticketData);
             tx.update(eventRef, { registeredCount: FieldValue.increment(1) });
-            return { created: true };
+            return { status: 'created' };
         });
 
-        if (!issuance.created) {
-            if (!issuance.samePayment) {
-                console.error('paymongo-webhook: another payment already issued a ticket for this user/event', {
-                    uid,
-                    eventId,
-                    paymentId,
+        if (issuance.status === 'capacity_full' || issuance.status === 'capacity_refund') {
+            const refundStatus = await requestCapacityRefund(
+                paymentId,
+                attrs.amount,
+                paymentOutcomeRef
+            );
+            if (refundStatus === 'processing') {
+                res.status(503).json({
+                    status: 'retry',
+                    message: 'Capacity refund is still processing. Please retry this webhook.',
                 });
+                return;
             }
             res.status(200).json({
-                status: issuance.samePayment ? 'already_processed' : 'already_issued',
+                status: 'capacity_refund_submitted',
             });
+            return;
+        }
+
+        if (issuance.status === 'event_missing') {
+            throw new Error(`Event ${eventId} no longer exists for paid payment ${paymentId}`);
+        }
+
+        if (issuance.status === 'already_issued') {
+            res.status(200).json({ status: 'already_issued' });
             return;
         }
 

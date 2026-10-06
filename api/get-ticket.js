@@ -230,9 +230,6 @@ module.exports = async (req, res) => {
                 tx.get(eventRef),
             ]);
 
-            if (claimSnap.exists) {
-                return { status: 'duplicate', ticketId: claimSnap.data().ticketCode };
-            }
             if (!currentEventSnap.exists) return { status: 'missing_event' };
 
             const currentEvent = currentEventSnap.data();
@@ -252,6 +249,10 @@ module.exports = async (req, res) => {
             const currentCount = Number(currentEvent.registeredCount) || 0;
             if (currentCapacity > 0 && currentCount >= currentCapacity) {
                 return { status: 'sold_out' };
+            }
+
+            if (claimSnap.exists) {
+                return { status: 'duplicate', ticketId: claimSnap.data().ticketCode };
             }
 
             tx.create(claimRef, {
