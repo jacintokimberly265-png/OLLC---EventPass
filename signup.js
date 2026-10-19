@@ -137,6 +137,10 @@ if (!form) {
         message = "Please enter a valid email address.";
       } else if (error.code === 'auth/weak-password') {
         message = "Password is too weak. Please choose a stronger password.";
+      } else if (error.code === 'auth/password-does-not-meet-requirements') {
+        // Thrown when the project's Firebase password policy rejects the
+        // password (e.g. minimum length 8) — shown instead of Firebase's raw text.
+        message = "Your password doesn't meet the requirements. Use at least 8 characters and choose a stronger password.";
       } else if (error.code === 'auth/unauthorized-domain') {
         message = "This domain isn't authorized for sign up yet. Please contact the site admin.";
       }

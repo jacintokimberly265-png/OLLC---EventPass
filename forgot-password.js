@@ -39,11 +39,15 @@ form.addEventListener('submit', async (e) => {
   } catch (error) {
     if (error.code === 'auth/invalid-email') {
       showError("Please enter a valid email address.");
+    } else if (error.code === 'auth/user-not-found') {
+      // Only thrown when Firebase's email enumeration protection is off.
+      // Show the same generic success message as a real account so this
+      // form can't be used to discover which emails are registered.
+      showSuccess("If an account exists for that email, a reset link has been sent.");
+      form.reset();
     } else if (error.code === 'auth/too-many-requests') {
       showError("Too many attempts. Please try again later.");
     } else {
-      // Don't leak auth/user-not-found here either — keep the generic
-      // success message above for that case so enumeration stays blocked.
       showError("Something went wrong. Please try again.");
     }
   } finally {
