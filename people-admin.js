@@ -14,7 +14,6 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  deleteField,
   doc,
   getDocs,
   query,
@@ -163,15 +162,15 @@ function escapeHtml(str) {
 // the button looked dead). z-index is high so it always sits on top.
 //
 // showConfirm(message, opts) -> Promise<boolean>   (message may contain HTML)
-// showAlert(message, opts)   -> Promise<void>
+// showAlert(message, opts)   -> Promise<void>      (message may contain HTML)
 //
 // Enter is NOT bound globally any more — the confirm button is auto-focused,
 // so Enter works naturally on it, and pressing Enter on Cancel cancels.
 // ---------------------------------------------------------------------------
-function showDialog({ message, title, okText = "OK", cancelText = null, danger = false, icon = "fa-circle-exclamation" }) {
+function showDialog({ message, title, okText = "OK", cancelText = null, danger = false, success = false, icon = "fa-circle-exclamation" }) {
   return new Promise((resolve) => {
-    const accent = danger ? "#b3261e" : "#3b6ee0";
-    const accentBg = danger ? "#fdecea" : "#eaf1fd";
+    const accent = danger ? "#b3261e" : success ? "#17803d" : "#3b6ee0";
+    const accentBg = danger ? "#fdecea" : success ? "#e1f6ea" : "#eaf1fd";
 
     const overlay = document.createElement("div");
     overlay.style.cssText = `
@@ -228,8 +227,12 @@ function showConfirm(message, { title = "Please confirm", okText = "OK", danger 
   });
 }
 
-function showAlert(message, { title = "Something went wrong", icon = "fa-circle-exclamation", danger = true } = {}) {
-  return showDialog({ message: escapeHtml(message), title, okText: "Got it", danger, icon });
+// message is treated as HTML (like showConfirm), so callers can use <strong>.
+// Any dynamic value (emails, names, error text) MUST go through escapeHtml()
+// before being placed in the message.
+// Pass success: true for a green confirmation (e.g. "email sent").
+function showAlert(message, { title = "Something went wrong", icon = "fa-circle-exclamation", danger = true, success = false } = {}) {
+  return showDialog({ message, title, okText: "Got it", danger: success ? false : danger, success, icon });
 }
 
 // ---------------------------------------------------------------------------
@@ -305,8 +308,8 @@ async function loadActivityLog() {
       return `
         <tr>
           <td>${actionLabels[log.action] || log.action}</td>
-          <td>${log.targetName || "—"}${log.targetRole ? ` <span class="role-badge role-${log.targetRole}">${log.targetRole === "admin" ? "Admin" : "Staff"}</span>` : ""}</td>
-          <td>${log.performedByEmail || "Unknown"}</td>
+          <td>${escapeHtml(log.targetName || "—")}${log.targetRole ? ` <span class="role-badge role-${log.targetRole === "admin" ? "admin" : "staff"}">${log.targetRole === "admin" ? "Admin" : "Staff"}</span>` : ""}</td>
+          <td>${escapeHtml(log.performedByEmail || "Unknown")}</td>
           <td>${formatDate(log.timestamp)}</td>
         </tr>`;
     })
@@ -392,13 +395,13 @@ function renderTable() {
             <div class="event-cell">
               <div class="event-thumb" style="display:flex; align-items:center; justify-content:center; background:#eee; font-weight:600; color:#555;">${initials}</div>
               <div>
-                <div class="title">${p.name || "—"}</div>
-                <div class="venue">${p.email || "—"}</div>
+                <div class="title">${escapeHtml(p.name || "—")}</div>
+                <div class="venue">${escapeHtml(p.email || "—")}</div>
               </div>
             </div>
           </td>
           <td><span class="role-badge role-${p.role}">${p.role === "admin" ? "Admin" : "Staff"}</span></td>
-          <td>${p.role === "admin" ? "—" : (p.eventName || "—")}</td>
+          <td>${p.role === "admin" ? "—" : (escapeHtml(p.eventName || "—"))}</td>
           <td><span class="login-badge ${p.hasLogin ? "login-yes" : "login-no"}">${p.hasLogin ? "Has Login" : "No Login"}</span></td>
           <td>${lastLoginDisplay}</td>
           <td>${formatDate(p.createdAt)}</td>
@@ -503,7 +506,7 @@ function friendlySaveError(err) {
     case "auth/invalid-email":
       return "That email address isn't valid. Please check it and try again.";
     case "auth/weak-password":
-      return "That temporary password is too weak. Use at least 6 characters.";
+      return "That temporary password is too weak. Use at least 8 characters.";
     case "auth/network-request-failed":
       return "Network problem. Check your connection and try again.";
     case "auth/too-many-requests":
@@ -543,7 +546,7 @@ async function linkExistingAccount(email, name, role) {
 
   if (snap.empty) {
     await showAlert(
-      `${email} is already registered in Firebase Authentication, but it has no profile in this system, so it can't be linked automatically. ` +
+      `<strong>${escapeHtml(email)}</strong> is already registered in Firebase Authentication, but it has no profile in this system, so it can't be linked automatically. ` +
         `Either delete that account in Firebase Console → Authentication, or use a different email.`,
       { title: "Email already registered" }
     );
@@ -621,8 +624,8 @@ personForm.addEventListener("submit", async (e) => {
 
     if (wantsLogin) {
       const password = tempPasswordInput.value;
-      if (!password || password.length < 6) {
-        showAlert("Temporary password must be at least 6 characters.", { title: "Password too short" });
+      if (!password || password.length < 8) {
+        showAlert("Temporary password must be at least 8 characters.", { title: "Password too short" });
         return; // `finally` re-enables the Save button
       }
 
@@ -693,7 +696,7 @@ personForm.addEventListener("submit", async (e) => {
       await showAlert(
         `A password reset email was sent to <strong>${escapeHtml(email)}</strong>. ` +
           `Tell them to open it (check spam too) and set a new password before logging in.`,
-        { title: "Reset email sent", icon: "fa-envelope" }
+        { title: "Reset email sent", icon: "fa-circle-check", success: true }
       );
     } else if (resetError) {
       await showAlert(
@@ -704,7 +707,7 @@ personForm.addEventListener("submit", async (e) => {
     }
   } catch (err) {
     console.error("Error saving person:", err);
-    showAlert(friendlySaveError(err), { title: "Couldn't save" });
+    showAlert(escapeHtml(friendlySaveError(err)), { title: "Couldn't save" });
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = "Save Person";
@@ -733,7 +736,7 @@ async function handleSendReset(docId) {
     await loadActivityLog();
     await showAlert(
       `Reset email sent to <strong>${escapeHtml(person.email)}</strong>. Ask them to check spam too.`,
-      { title: "Reset email sent", icon: "fa-envelope" }
+      { title: "Reset email sent", icon: "fa-circle-check", success: true }
     );
   } catch (err) {
     console.error("Error sending password reset:", err);
@@ -756,8 +759,8 @@ async function handleArchive(docId) {
 
   try {
     if (person?.hasLogin && person?.uid) {
+      // The API route also sets users/{uid}.status = "suspended" server-side.
       await setAuthAccountDisabled(person.uid, true);
-      await updateDoc(doc(db, "users", person.uid), { status: "suspended" });
     }
     await updateDoc(doc(db, "eventStaff", docId), {
       status: "archived",
@@ -768,7 +771,7 @@ async function handleArchive(docId) {
     await loadActivityLog();
   } catch (err) {
     console.error("Error archiving person:", err);
-    showAlert(err.message || "Something went wrong while archiving.", { title: "Couldn't archive" });
+    showAlert(escapeHtml(err.message || "Something went wrong while archiving."), { title: "Couldn't archive" });
   }
 }
 
@@ -781,8 +784,8 @@ async function handleRestore(docId) {
   if (!ok) return;
   try {
     if (person?.hasLogin && person?.uid) {
+      // The API route also sets users/{uid}.status = "active" server-side.
       await setAuthAccountDisabled(person.uid, false);
-      await updateDoc(doc(db, "users", person.uid), { status: deleteField() });
     }
     await updateDoc(doc(db, "eventStaff", docId), {
       status: "active",
@@ -792,7 +795,7 @@ async function handleRestore(docId) {
     await loadActivityLog();
   } catch (err) {
     console.error("Error restoring person:", err);
-    showAlert(err.message || "Something went wrong while restoring.", { title: "Couldn't restore" });
+    showAlert(escapeHtml(err.message || "Something went wrong while restoring."), { title: "Couldn't restore" });
   }
 }
 
@@ -813,7 +816,7 @@ async function handleDeletePermanent(docId) {
     await loadActivityLog();
   } catch (err) {
     console.error("Error deleting person:", err);
-    showAlert(err.message || "Something went wrong while deleting.", { title: "Couldn't delete" });
+    showAlert(escapeHtml(err.message || "Something went wrong while deleting."), { title: "Couldn't delete" });
   }
 }
 

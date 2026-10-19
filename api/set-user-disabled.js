@@ -32,7 +32,7 @@ async function handleDeleteSelf(req, res) {
 
   let decoded;
   try {
-    decoded = await auth.verifyIdToken(idToken);
+    decoded = await auth.verifyIdToken(idToken, true);
   } catch (err) {
     return res.status(401).json({ error: "Invalid or expired token. Please sign in again." });
   }
@@ -160,7 +160,7 @@ module.exports = async (req, res) => {
 
     let callerUid;
     try {
-      const decoded = await auth.verifyIdToken(idToken);
+      const decoded = await auth.verifyIdToken(idToken, true);
       callerUid = decoded.uid;
       // The 6-digit code must have been completed for THIS sign-in session.
       if (decoded.otpAuthTime == null || decoded.otpAuthTime !== decoded.auth_time) {
@@ -181,6 +181,10 @@ module.exports = async (req, res) => {
 
     if (!callerSnap.exists || callerSnap.data().role !== "admin") {
       return res.status(403).json({ error: "Only admins can change account access" });
+    }
+
+    if (callerSnap.data().status === "suspended") {
+      return res.status(403).json({ error: "This account has been suspended." });
     }
 
     // --- Safety: an admin can't lock themselves out ---
@@ -206,6 +210,20 @@ module.exports = async (req, res) => {
     // archived person is actually locked out shortly after.
     if (disabled) {
       await auth.revokeRefreshTokens(targetUid);
+    }
+
+    // Mirror the state into Firestore. firestore.rules (isActive) and the
+    // send-otp / verify-otp routes read users/{uid}.status, and Firestore rules
+    // do NOT check token revocation, so without this a suspended staff/admin
+    // keeps Firestore access until their ID token expires. Done last so a
+    // failure here leaves the account disabled (fail-safe) and a retry is safe.
+    try {
+      await db
+        .collection("users")
+        .doc(targetUid)
+        .update({ status: disabled ? "suspended" : "active" });
+    } catch (err) {
+      if (err.code !== 5) throw err; // 5 = NOT_FOUND: no users doc for this person
     }
 
     return res.status(200).json({ success: true, targetUid, disabled });

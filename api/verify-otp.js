@@ -4,8 +4,9 @@
 // against the one stored in Firestore, and clears it once used.
 // Replaces the verification half of verify-otp.php.
 //
-// Includes brute-force protection: locks out after 5 failed attempts
-// per code (reset whenever send-otp.js issues a new one), and uses a
+// Includes brute-force protection: locks the account for 15 minutes after
+// 5 failed attempts in total (the count survives new codes, so requesting a
+// fresh code does not reset it), and uses a
 // timing-safe comparison for the OTP check. Codes are stored only as HMAC
 // hashes (keyed with OTP_HASH_SECRET), never in plain text.
 //
@@ -13,7 +14,7 @@
 // the note in send-otp.js and firestore.rules for why.
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const crypto = require('crypto');
 
@@ -31,6 +32,7 @@ const db = getFirestore();
 const auth = getAuth();
 
 const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_MS = 15 * 60 * 1000; // 15-minute account lock
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -77,7 +79,9 @@ module.exports = async (req, res) => {
 
     let decodedToken;
     try {
-        decodedToken = await auth.verifyIdToken(idToken);
+        // second arg = checkRevoked: rejects tokens issued before revokeRefreshTokens()
+        // (and tokens of disabled accounts), so suspended users are cut off immediately.
+        decodedToken = await auth.verifyIdToken(idToken, true);
     } catch (err) {
         res.status(401).json({ status: 'error', message: 'Not authorized' });
         return;
@@ -119,19 +123,27 @@ module.exports = async (req, res) => {
         const attemptResult = await db.runTransaction(async (tx) => {
             const otpSnap = await tx.get(otpRef);
             const otpData = otpSnap.exists ? otpSnap.data() : {};
-            const expiresAt = otpData.otp_expires_at;
 
-            // Check missing/expired codes before lockout so the response
-            // reflects the actual state of the current code.
+            // Account-level lock comes first and survives new codes.
+            const lockedUntil = otpData.otp_locked_until;
+            if (lockedUntil && lockedUntil.toMillis() > Date.now()) return 'locked';
+
+            const expiresAt = otpData.otp_expires_at;
             if (!otpData.otp_hash || !expiresAt || expiresAt.toMillis() <= Date.now()) {
                 return 'invalid';
             }
 
-            const failedAttempts = Number(otpData.otp_failed_attempts) || 0;
-            if (failedAttempts >= MAX_FAILED_ATTEMPTS) return 'locked';
-
             if (!otpMatchesHash(uid, enteredOtp, otpData.otp_hash)) {
-                tx.update(otpRef, { otp_failed_attempts: failedAttempts + 1 });
+                const total = (Number(otpData.otp_total_failures) || 0) + 1;
+                if (total >= MAX_FAILED_ATTEMPTS) {
+                    tx.update(otpRef, {
+                        otp_total_failures: 0,
+                        otp_locked_until: Timestamp.fromMillis(Date.now() + LOCK_MS),
+                        otp_hash: FieldValue.delete(), // kill the current code too
+                    });
+                    return 'locked';
+                }
+                tx.update(otpRef, { otp_total_failures: total });
                 return 'invalid';
             }
 
@@ -141,7 +153,7 @@ module.exports = async (req, res) => {
         if (attemptResult === 'locked') {
             res.status(429).json({
                 status: 'error',
-                message: 'Too many incorrect attempts. Please request a new code.',
+                message: 'Too many incorrect attempts. Please try again in 15 minutes.',
             });
             return;
         }
@@ -170,6 +182,8 @@ module.exports = async (req, res) => {
             otp_code: FieldValue.delete(), // also clears any legacy plain-text code
             otp_expires_at: FieldValue.delete(),
             otp_failed_attempts: FieldValue.delete(),
+            otp_total_failures: FieldValue.delete(),
+            otp_locked_until: FieldValue.delete(),
         });
 
         // ---- Record lastLogin here, not in login.js ----

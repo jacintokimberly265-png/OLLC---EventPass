@@ -14,6 +14,8 @@
 //   otp_codes/{uid}.otp_hash            -> HMAC-SHA256 of the 6-digit code (never the code itself)
 //   otp_codes/{uid}.otp_expires_at      -> Firestore Timestamp
 //   otp_codes/{uid}.otp_failed_attempts -> number, resets to 0 on each new code
+//   otp_codes/{uid}.otp_total_failures  -> number, wrong guesses across ALL codes (never reset here)
+//   otp_codes/{uid}.otp_locked_until    -> Firestore Timestamp, set by verify-otp.js after 5 total failures
 //
 // otp_codes is a separate collection (never client-readable per
 // firestore.rules) so a signed-in user can't just read their own
@@ -89,7 +91,9 @@ module.exports = async (req, res) => {
 
     let decodedToken;
     try {
-        decodedToken = await auth.verifyIdToken(idToken);
+        // second arg = checkRevoked: rejects tokens issued before revokeRefreshTokens()
+        // (and tokens of disabled accounts), so suspended users are cut off immediately.
+        decodedToken = await auth.verifyIdToken(idToken, true);
     } catch (err) {
         res.status(401).json({ status: 'error', message: 'Not authorized' });
         return;
@@ -135,6 +139,18 @@ module.exports = async (req, res) => {
         const otpSnap = await otpRef.get();
         const otpData = otpSnap.exists ? otpSnap.data() : null;
 
+        // ---- Account lock: no new codes while locked out ----
+        // Set by verify-otp.js after 5 total wrong guesses. Checked before the
+        // cooldown so a locked account can't get around it by requesting codes.
+        if (otpData?.otp_locked_until && otpData.otp_locked_until.toMillis() > Date.now()) {
+            const waitMin = Math.ceil((otpData.otp_locked_until.toMillis() - Date.now()) / 60000);
+            res.status(429).json({
+                status: 'error',
+                message: `Too many incorrect attempts. Try again in ${waitMin} minute(s).`,
+            });
+            return;
+        }
+
         // ---- Rate limit: block resend within cooldown window ----
         // last-sent time = expiry timestamp minus the TTL we originally set
         if (otpData?.otp_expires_at) {
@@ -155,9 +171,9 @@ module.exports = async (req, res) => {
         const otp = String(crypto.randomInt(100000, 1000000));
         const expiresAt = Timestamp.fromMillis(Date.now() + OTP_TTL_MS);
 
-        // New code = fresh attempt counter, so a legit resend isn't
-        // penalized by earlier wrong guesses on the old code.
-        // set(..., { merge: true }) since the doc may not exist yet.
+        // New code = fresh per-code counter. NOTE: otp_total_failures is
+        // deliberately NOT reset here, otherwise requesting a new code would
+        // wipe the brute-force lock. set(..., { merge: true }) leaves it alone.
         await otpRef.set({
             otp_hash: hashOtp(uid, otp),
             otp_code: FieldValue.delete(), // drop any plain-text code left from before hashing

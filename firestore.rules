@@ -16,11 +16,19 @@ service cloud.firestore {
       return 'otpAuthTime' in request.auth.token &&
              request.auth.token.otpAuthTime == request.auth.token.auth_time;
     }
+    // Suspended accounts lose staff/admin access immediately, even if they
+    // already have an OTP-verified session. send-otp.js / verify-otp.js only
+    // block NEW verifications; this covers sessions that already exist.
+    // Missing status is treated as active.
+    function isActive() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+        .data.get('status', 'active') != 'suspended';
+    }
     function isStaff() {
-      return isSignedIn() && otpVerified() && getUserRole() == 'staff';
+      return isSignedIn() && otpVerified() && isActive() && getUserRole() == 'staff';
     }
     function isAdmin() {
-      return isSignedIn() && otpVerified() && getUserRole() == 'admin';
+      return isSignedIn() && otpVerified() && isActive() && getUserRole() == 'admin';
     }
 
     // TICKETS — one-way status transition, "issued" -> "used"/"void".
