@@ -57,6 +57,20 @@ const REFUND_LIMIT = 15;
 const SCAN_ERROR_LIMIT = 15;
 const MAX_LIST_ITEMS = 20; // combined cap across refunds + scan errors shown in the dropdown
 
+// Age cutoffs — items older than this are hidden from the bell (the
+// underlying data is NOT deleted, so scan_logs stays intact as an audit
+// trail). Set to null to disable the cutoff for that source.
+//
+// Refunds default to null on purpose: a refund request is still awaiting
+// admin action no matter how old it is, so hiding it could mean a
+// customer never gets an answer. Set to e.g. 14 if you want it hidden too.
+const SCAN_ERROR_MAX_AGE_DAYS = 14;
+const REFUND_MAX_AGE_DAYS = null;
+
+function cutoffDate(days) {
+  return days == null ? null : new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
 // Scan results that mean the scan did NOT admit the attendee — see
 // scan-logs.js / scan-log-helpers.js for the full result vocabulary.
 const FAILURE_RESULTS = ["already_used", "void", "not_found", "invalid_signature", "error"];
@@ -204,7 +218,15 @@ function listenToRefundRequests() {
 // ---------------------------------------------------------------------
 function listenToScanErrors() {
   const logsRef = collection(db, "scan_logs");
-  const q = query(logsRef, where("result", "in", FAILURE_RESULTS), orderBy("created_at", "desc"), limit(SCAN_ERROR_LIMIT));
+  const cutoff = cutoffDate(SCAN_ERROR_MAX_AGE_DAYS);
+
+  // The range filter is on created_at, the same field as the orderBy, so
+  // the existing (result, created_at desc) index still serves this query.
+  const constraints = [where("result", "in", FAILURE_RESULTS)];
+  if (cutoff) constraints.push(where("created_at", ">=", cutoff));
+  constraints.push(orderBy("created_at", "desc"), limit(SCAN_ERROR_LIMIT));
+
+  const q = query(logsRef, ...constraints);
 
   onSnapshot(
     q,
@@ -248,8 +270,15 @@ function render() {
   const list = document.getElementById("notificationsList");
   if (!list) return;
 
+  const scanCutoff = cutoffDate(SCAN_ERROR_MAX_AGE_DAYS);
+  const refundCutoff = cutoffDate(REFUND_MAX_AGE_DAYS);
+
   const timedItems = [...refundItems, ...scanErrorItems]
     .filter((i) => i.ts)
+    .filter((i) => {
+      const cutoff = i.type === "refund" ? refundCutoff : scanCutoff;
+      return !cutoff || i.ts >= cutoff;
+    })
     .sort((a, b) => b.ts - a.ts)
     .slice(0, MAX_LIST_ITEMS);
 
@@ -294,9 +323,15 @@ function renderBadge() {
 
   // Capacity alerts never count toward unread — they're a live status,
   // always visible, not a discrete thing to "catch up on".
-  const unreadCount = [...refundItems, ...scanErrorItems].filter(
-    (i) => i.ts && (!lastSeenAt || i.ts > lastSeenAt)
-  ).length;
+  const scanCutoff = cutoffDate(SCAN_ERROR_MAX_AGE_DAYS);
+  const refundCutoff = cutoffDate(REFUND_MAX_AGE_DAYS);
+
+  const unreadCount = [...refundItems, ...scanErrorItems].filter((i) => {
+    if (!i.ts) return false;
+    const cutoff = i.type === "refund" ? refundCutoff : scanCutoff;
+    if (cutoff && i.ts < cutoff) return false;
+    return !lastSeenAt || i.ts > lastSeenAt;
+  }).length;
 
   if (unreadCount > 0) {
     badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
